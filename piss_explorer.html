@@ -1481,8 +1481,8 @@ function pickerHtml(R){
   if(bi<0) cands=cands.filter(c=>!c.B||slotGroup(c.B)===g);
   cands.sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
   const tabs=[["start","Starter"],["b1","Backup 1"],["b2","Backup 2"]].map(([k,l])=>`<button class="chip" data-pm="${k}" aria-pressed="${mode===k}">${l}</button>`).join(" ");
-  const head=bi<0?`<b>${esc(A.slot)}</b>: ${esc(cur?cur.name:A.name)}. Choose a replacement from your roster (${GROUPNAME[g]||g}). If he already starts at another spot, the two swap places.`
-    :`Backup ${bi+1} for <b>${esc(A.slot)}</b> (${esc(cur?cur.name:A.name)}). Backups are shown on the chart but do not count in the lineup ratings.${bk[bi]?` Now: ${esc(bk[bi])}. <button class="btn" data-bclear="1">Clear</button>`:""}`;
+  const head=bi<0?`<b>${esc(dcLabel(A.slot,A.unit,eff))}</b>: ${esc(cur?cur.name:A.name)}. Choose a replacement from your roster (${GROUPNAME[g]||g}). If he already starts at another spot, the two swap places.`
+    :`Backup ${bi+1} for <b>${esc(dcLabel(A.slot,A.unit,eff))}</b> (${esc(cur?cur.name:A.name)}). Backups are shown on the chart but do not count in the lineup ratings.${bk[bi]?` Now: ${esc(bk[bi])}. <button class="btn" data-bclear="1">Clear</button>`:""}`;
   const btn=c=>bi<0?`<button class="btn primary" data-swap="${c.x.id}">${c.B?"Swap":"Use"}</button>`:(bk[bi]===c.x.name?'<span class="dim">Current</span>':`<button class="btn primary" data-bset="${c.x.id}">Set</button>`);
   return `<div class="panel pick"><div class="group" style="margin-bottom:6px">${tabs} <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div><div class="note" style="margin-bottom:6px">${head}</div>
   <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th><th class="num">Grade</th><th class="num">Madden</th><th class="num hm">Year 3</th><th></th></tr></thead><tbody>
@@ -1514,17 +1514,23 @@ function depthLayout(unit,list){
   } else { put(list.find(x=>/^K/.test(k(x))),38,50); put(list.find(x=>/^P/.test(k(x))),62,50); }
   return out;
 }
+function dcLabel(slot,unit,eff){ if(unit!=="Defense") return slot; const k=String(slot).toUpperCase().replace(/[\s\-_]/g,"");
+  if(k==="SS/SLOT"||k==="SSSLOT") return "SS"; if(k==="CB3") return "Slot CB";
+  if(k==="EDGE1") return "L Edge"; if(k==="EDGE2") return "R Edge";
+  const m=k.match(/^LB(\d)$/); if(m){ const e=eff||S._eff||[], n=e.filter(x=>x.unit==="Defense"&&/^LB\d?$/.test(String(x.slot).toUpperCase().replace(/[\s\-_]/g,""))).length, i=+m[1]-1;
+    if(n===3&&i<3) return ["LOLB","MLB","ROLB"][i]; if(n===2&&i<2) return ["LILB","RILB"][i]; }
+  return slot; }
 function depthNode(n){ const x=n.x, r=x.m&&x.m.r; const md=r?mval(r):null, w=dcWork(S.tmTeam), bm=dcMap(S.rost,S.tmTeam);
   const bks=(w.bk[x.nk]||[]).map((nm,i)=>nm&&nm!==x.name?`<span class="fb2" title="Backup ${i+1}: ${esc(nm)}">${i+1}. ${esc(lastNm(nm))}</span>`:"").join("");
-  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(x.slot)}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${md==null?'<span class="dim">–</span>':bigPill(md)}</span><span class="fy">Y3 ${r&&r.proj_y3!=null?Math.round(r.proj_y3):"–"}</span>${bks}</div>`; }
+  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(dcLabel(x.slot,x.unit))}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${md==null?'<span class="dim">–</span>':bigPill(md)}</span><span class="fy">Y3 ${r&&r.proj_y3!=null?Math.round(r.proj_y3):"–"}</span>${bks}</div>`; }
 function backupsTable(R){
   const team=S.tmTeam, w=dcWork(team), bm=dcMap(R,team), eff=effStarters(R,team); if(!eff.length) return "";
   const cell=nm=>{ const y=nm&&bm.get(nm), r=y&&y.m&&y.m.r; if(!nm) return '<span class="dim">–</span>'; return r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${mval(r)==null?"":pill(mval(r))}`:esc(nm)+' <small class="dim">no data</small>'; };
-  const rows=eff.map(n=>{ const b=w.bk[n.nk]||[], r=n.m&&n.m.r; return `<tr><td class="dim">${esc(n.slot)}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${mval(r)==null?"":pill(mval(r))}`:`<span class="nodata">${esc(n.name)}</span>`}</td><td style="white-space:normal">${cell(b[0]&&b[0]!==n.name?b[0]:null)}</td><td style="white-space:normal">${cell(b[1]&&b[1]!==n.name?b[1]:null)}</td></tr>`; }).join("");
+  const rows=eff.map(n=>{ const b=w.bk[n.nk]||[], r=n.m&&n.m.r; return `<tr><td class="dim">${esc(dcLabel(n.slot,n.unit,eff))}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${mval(r)==null?"":pill(mval(r))}`:`<span class="nodata">${esc(n.name)}</span>`}</td><td style="white-space:normal">${cell(b[0]&&b[0]!==n.name?b[0]:null)}</td><td style="white-space:normal">${cell(b[1]&&b[1]!==n.name?b[1]:null)}</td></tr>`; }).join("");
   return `<h3 style="margin:14px 0 4px">Starters and backups</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Starter</th><th>Backup 1</th><th>Backup 2</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note" style="margin-top:6px">Backups are your own picks (use Edit depth chart, then pick a slot). They do not count in the lineup ratings or in Team needs.</div>`;
 }
 function depthHtml(R){
-  const list=effStarters(R,S.tmTeam);
+  const list=effStarters(R,S.tmTeam); S._eff=list;
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
   return editBar(R)+part("Offense",580)+part("Defense",620)+part("Special teams",130)+xPanel(R)+backupsTable(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
 }
@@ -1703,7 +1709,7 @@ function rosterHtml(R){
 /* ---------- depth chart "next up" slots (EDGE3, CB3 slot, CB4 ...) and roster assignments ---------- */
 const XSLOTS={Offense:["QB2","RB2","WR4","WR5","TE2","T3","G3","C2"],Defense:["EDGE3","EDGE4","DT3","DT4","LB4","CB3","CB4","S3","S4"]};
 const XPOS={QB:[["QB"]],RB:[["RB"]],WR:[["WR"]],TE:[["TE"]],T:[["OT"],["IOL"]],G:[["IOL"],["OT"]],C:[["IOL"],["OT"]],EDGE:[["EDGE"],["DL","LB"]],DT:[["DL"],["EDGE"]],LB:[["LB"],["EDGE"]],CB:[["CB"],["S"]],S:[["S"],["CB"]]};
-const XLABEL={CB3:"CB3 (slot)"};
+const XLABEL={CB3:"Slot CB"};
 const xNorm=k=>{ k=String(k||"").toUpperCase().replace(/[\s\-_]/g,""); if(k==="CBSL"||k==="CB4/SLOT") return k==="CBSL"?"CB3":"CB4"; return k.replace(/\/SLOT$/,""); };
 function xAssign(R,team,w){
   w=w||dcWork(team); const eff=effStarters(R,team,w), bm=dcMap(R,team), have=new Set(eff.map(n=>n.nk)), used=new Set(eff.map(n=>n.rid).filter(i=>i>=0)), out=[];
@@ -1720,14 +1726,14 @@ function xAssign(R,team,w){
 }
 function dcAssign(R,team){ const w=dcWork(team), eff=effStarters(R,team,w), bm=dcMap(R,team), m=new Map(); let o=0;
   const put=(id,v)=>{ if(id>=0&&!m.has(id)) m.set(id,Object.assign({ord:o++},v)); };
-  for(const n of eff) put(n.rid,{unit:n.unit,slot:n.slot,role:0});
-  for(const n of eff) for(let i=0;i<2;i++){ const nm=(w.bk[n.nk]||[])[i], y=nm&&bm.get(nm); if(y&&nm!==n.name) put(y.id,{unit:n.unit,slot:n.slot,role:2,b:i+1}); }
+  for(const n of eff) put(n.rid,{unit:n.unit,slot:dcLabel(n.slot,n.unit,eff),role:0});
+  for(const n of eff) for(let i=0;i<2;i++){ const nm=(w.bk[n.nk]||[])[i], y=nm&&bm.get(nm); if(y&&nm!==n.name) put(y.id,{unit:n.unit,slot:dcLabel(n.slot,n.unit,eff),role:2,b:i+1}); }
   for(const x of xAssign(R,team,w)) if(x.y) put(x.y.id,{unit:x.unit,slot:x.label,role:1});
   return m; }
 function xPanel(R){
   const w=dcWork(S.tmTeam), xs=xAssign(R,S.tmTeam,w); if(!xs.length) return "";
   const tbl=u=>{ const rows=xs.filter(x=>x.unit===u); return `<div><h3 style="margin:10px 0 4px">${u}</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Player</th><th class="num">Madden</th><th class="num hm">Year 3</th></tr></thead><tbody>${rows.map(x=>`<tr class="${S.tmEdit?"clickrow":""} ${S.tmEdit&&S.tmPick==="x:"+x.nk?"picked":""}" ${S.tmEdit?`data-xk="${esc(x.nk)}"`:""}><td class="dim">${esc(x.label)}</td><td>${x.r?`<a href="#" class="tgt" data-pi="${x.r._i}">${esc(x.r.name)}</a> <small class="dim">${esc(x.r.position)}</small>${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}`:'<span class="dim">'+(x.empty?"empty":"nobody available")+'</span>'}</td><td class="num">${x.r&&mval(x.r)!=null?bigPill(mval(x.r)):"–"}</td><td class="num hm">${x.r?pv(x.r.proj_y3):"–"}</td></tr>`).join("")}</tbody></table></div></div>`; };
-  return `<h3 style="margin:16px 0 4px">Next up</h3><div class="note" style="margin-bottom:6px">The players behind the starters at each spot: EDGE3 and EDGE4, the slot corner (CB3) and CB4, a third defensive tackle and so on. They come from the matching slots on your roster sheet, then the best player left at that position. They do not count in the lineup ratings.${S.tmEdit?" Click a row to change who is there.":""}</div><div class="xgrid">${tbl("Offense")}${tbl("Defense")}</div>`;
+  return `<h3 style="margin:16px 0 4px">Next up</h3><div class="note" style="margin-bottom:6px">The players behind the starters at each spot: EDGE3 and EDGE4, the Slot CB and CB4, a third defensive tackle and so on. They come from the matching slots on your roster sheet, then the best player left at that position. They do not count in the lineup ratings.${S.tmEdit?" Click a row to change who is there.":""}</div><div class="xgrid">${tbl("Offense")}${tbl("Defense")}</div>`;
 }
 function xPickerHtml(R){
   const team=S.tmTeam, w=dcWork(team), nk=S.tmPick.slice(2), X=xAssign(R,team,w).find(x=>x.nk===nk); if(!X) return "";
