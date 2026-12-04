@@ -269,6 +269,8 @@ th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
 }
 @media (prefers-reduced-motion:no-preference){aside.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
 
+.tcount{display:inline-block;min-width:16px;padding:0 5px;border-radius:999px;background:var(--b70-bg);color:var(--b70-fg);font-size:11px;font-weight:700;text-align:center}
+.tmtabs .chip{padding:5px 14px;font-size:13px}
 .dcrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-bottom:8px}.dcrow label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dcrow input[type=text]{width:230px;max-width:100%}.dcrow select{min-width:170px}
 .dcflag{font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--b70-fg);background:var(--b70-bg);padding:1px 8px;border-radius:999px;margin-left:8px}
 .fn .fb2{display:block;color:var(--muted);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dotted var(--line);margin-top:1px;padding-top:1px}
@@ -331,7 +333,7 @@ const NOPROJ=new Set(["K","P","LS"]);
 const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
 let ROWS=[], STATS={}, loadedAt="";
 const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
-         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",tmTeam:"",tmUnit:"All",tmView:"list",team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
+         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",tmTeam:"",tmUnit:"All",tmView:"list",tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"overview";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
   mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:""}};
 let KEYIDX={};
 
@@ -1450,7 +1452,7 @@ function applyShare(){ const o=S.shareIn; if(!o||!S.rost||!S.rost.length) return
   for(const k of Object.keys(o.o||{})) if(ok(k)&&typeof o.o[k]==="string"&&o.o[k].length<80) ov[k]=o.o[k];
   for(const k of Object.keys(o.b||{})) if(ok(k)&&Array.isArray(o.b[k])) bk[k]=o.b[k].slice(0,2).map(v=>typeof v==="string"&&v.length<80?v:null);
   S.dc=S.dc||{}; S.dc[team]={id:null,name:String(o.n||"Shared depth chart").slice(0,60),scheme:SCHEMES[o.s]?o.s:"sheet",ov,bk,shared:true};
-  S.tmTeam=team; S.view="teams"; S.tmView="depth"; S.tmPick=""; S.dcMsg="This is a depth chart someone shared with you. It is not saved yet. Press Save to keep a copy."; render(); }
+  S.tmTeam=team; S.view="teams"; S.tmView="depth"; S.tmTab="depth"; S.tmPick=""; S.dcMsg="This is a depth chart someone shared with you. It is not saved yet. Press Save to keep a copy."; render(); }
 function dcSave(asNew){ const team=S.tmTeam, w=dcWork(team), t=dcTeam(team), inp=($("#dc-name")||{}).value||"";
   let name=inp.trim()||(w.id?w.name:(SCHEMES[w.scheme]?SCHEMES[w.scheme].label:"My depth chart")); name=name.slice(0,60);
   if(t.charts.some(c=>c.name===name&&(asNew||c.id!==w.id))) name=name+" (2)";
@@ -1471,11 +1473,15 @@ function dcImport(text){ let o; try{ o=JSON.parse(text); }catch(e){ S.dcMsg="Tha
       const ex=t.charts.find(x=>x.name===data.name); if(ex){ Object.assign(ex,data); rep++; if(S.dc&&S.dc[team]&&S.dc[team].id===ex.id) delete S.dc[team]; }
       else { let id=String(c.id||"c"+Date.now().toString(36)+add); while(t.charts.some(x=>x.id===id)) id+="x"; t.charts.push(Object.assign({id},data)); add++; } } }
   S.dcMsg=(add||rep)?`Imported ${add} new and ${rep} updated depth chart${add+rep>1?"s":""}.`+(dcPersist()?"":" Could not save them in this browser."):"No depth charts were found in that file."; renderTeams(); }
+function dcOpts(team,w){ const t=dcTeam(team), lg=dcLeague(team);
+  return '<option value="">Roster sheet lineup</option>'+(t.charts.length?`<optgroup label="Saved in this browser">${t.charts.map(c=>`<option value="${esc(c.id)}" ${c.id===w.id&&!w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:"")
+    +(lg.length?`<optgroup label="Shared with the league">${lg.map(c=>`<option value="L:${esc(c.id)}" ${c.id===w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:""); }
+function dcSelect(val){ const team=S.tmTeam; if(dcDirty(team)){ S.dcMsg="Save or discard your changes first."; return renderTeams(); }
+  if(String(val).startsWith("L:")){ const c=dcLeague(team).find(x=>"L:"+x.id===val); if(c){ S.dc[team]={id:null,name:c.name,scheme:c.scheme,ov:Object.assign({},c.ov),bk:JSON.parse(JSON.stringify(c.bk)),lg:c.id}; S.tmPick=""; S.dcLink=""; S.dcMsg="This chart comes from the league's shared file. You can edit it, then press Save to keep your own copy."; renderTeams(); } return; }
+  const t=dcTeam(team); t.active=val||null; dcPersist(); delete S.dc[team]; S.tmPick=""; S.dcLink=""; renderTeams(); }
 function dcBar(R){
   const team=S.tmTeam, t=dcTeam(team), w=dcWork(team), dirty=dcDirty(team);
-  const lg=dcLeague(team);
-  const opts='<option value="">Roster sheet lineup</option>'+(t.charts.length?`<optgroup label="Saved in this browser">${t.charts.map(c=>`<option value="${esc(c.id)}" ${c.id===w.id&&!w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:"")
-    +(lg.length?`<optgroup label="Shared with the league">${lg.map(c=>`<option value="L:${esc(c.id)}" ${c.id===w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:"");
+  const opts=dcOpts(team,w);
   const sch='<option value="sheet">As on your sheet</option>'+Object.keys(SCHEMES).map(k=>`<option value="${k}" ${w.scheme===k?"selected":""}>${esc(SCHEMES[k].label)}</option>`).join("");
   const msg=S.dcMsg||""; S.dcMsg="";
   return `<div class="panel" id="dc-panel"><h3>Depth charts${dirty?' <span class="dcflag">Unsaved changes</span>':""}</h3>
@@ -1489,9 +1495,10 @@ function dcBar(R){
 }
 function wireDC(){
   const team=S.tmTeam, R=S.rost, w=dcWork(team), q=id=>document.getElementById(id);
+  const qs=q("dc-qsel"); if(qs) qs.onchange=e=>dcSelect(e.target.value);
   const sel=q("dc-sel"); if(!sel) return;
   const guard=()=>{ if(dcDirty(team)){ S.dcMsg="Save or discard your changes first."; renderTeams(); return true; } return false; };
-  sel.onchange=e=>{ if(guard()) return; if(String(e.target.value).startsWith("L:")){ const c=dcLeague(team).find(x=>"L:"+x.id===e.target.value); if(c){ S.dc[team]={id:null,name:c.name,scheme:c.scheme,ov:Object.assign({},c.ov),bk:JSON.parse(JSON.stringify(c.bk)),lg:c.id}; S.tmPick=""; S.dcLink=""; S.dcMsg="This chart comes from the league's shared file. You can edit it, then press Save to keep your own copy."; renderTeams(); } return; } const t=dcTeam(team); t.active=e.target.value||null; dcPersist(); delete S.dc[team]; S.tmPick=""; S.dcLink=""; renderTeams(); };
+  sel.onchange=e=>dcSelect(e.target.value);
   q("dc-scheme").onchange=e=>{ w.scheme=e.target.value; schemeFill(R,team,w); S.tmPick=""; renderTeams(); };
   q("dc-save").onclick=()=>dcSave(false);
   const sa=q("dc-saveas"); if(sa) sa.onclick=()=>dcSave(true);
@@ -1579,7 +1586,32 @@ function needsPanel(R){
   return `<div class="panel" style="padding:10px 12px"><div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px"><h3 style="margin:0">Team needs</h3>
    <span class="ofg"><label>Targets from class</label><select id="tm-ncls" aria-label="Draft class for targets">${yrs.map(y=>`<option value="${y}" ${String(y)===S.needCls?"selected":""}>${y}</option>`).join("")}</select></span></div>
    <div class="tablewrap"><table><thead><tr><th>Group</th><th class="num">Need</th><th class="num" title="Average outlook of the starters">Avg outlook</th><th class="num hm" title="Outlook of the weakest starter">Weakest</th><th class="hm">Why</th><th>Top prospects</th></tr></thead><tbody>${nd.map(row).join("")}</tbody></table></div>
-   <div class="note" style="margin-top:6px">Outlook for each starter is the average of his latest actual Madden rating and his projected year 3 rating, so a young player who is expected to improve counts for more than his current number. A group's need score blends its average outlook with its weakest starter (a hole hurts more than a low average), measured against 80. High need is a score of 8 or more, Medium is 4 to 8. Kickers and punters count half. A starter missing from your results counts as a 62, and a starter with no rating or projection (most kickers and punters) is left out of the math. Top prospects are the highest prospect grades at that position group in the class you pick, with the grade beside each name. This follows the lineup shown above, so it updates when you edit the depth chart.</div></div>`;
+   <div class="note" style="margin-top:6px">Outlook for each starter is the average of his latest actual Madden rating and his projected year 3 rating, so a young player who is expected to improve counts for more than his current number. A group's need score blends its average outlook with its weakest starter (a hole hurts more than a low average), measured against 80. High need is a score of 8 or more, Medium is 4 to 8. Kickers and punters count half. A starter missing from your results counts as a 62, and a starter with no rating or projection (most kickers and punters) is left out of the math. Top prospects are the highest prospect grades at that position group in the class you pick, with the grade beside each name. This follows the active depth chart, so it updates when you edit or switch it.</div></div>`;
+}
+const tmUnsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
+const TMTABS=[["overview","Overview"],["compare","Compare"],["roster","Roster"],["depth","Depth chart"],["needs","Needs"]];
+function rosterHtml(R){
+  let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||x.unit===S.tmUnit));
+  const unsure=tmUnsure;
+  const nrev=rows.filter(x=>!x.m||unsure(x)).length;
+  if(S.tmRev) rows=rows.filter(x=>!x.m||unsure(x));
+  return `<div class="group" style="margin-bottom:8px">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}</div><div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
+   <div class="tablewrap"><table><thead><tr><th>Slot</th><th>Player</th><th class="num hm">Class</th><th class="num hm">Cons.</th><th class="num">Grade</th><th class="num primary" title="Latest actual Madden overall">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th><th class="hm">Match</th></tr></thead><tbody>
+   ${rows.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow ${unsure(x)?"rev":""}" data-i="${r._i}"><td class="dim">${esc(x.slot)}</td><td class="name">${esc(r.name)}${x.unit==="Practice squad"&&S.tmUnit==="All"?'<span class="unit">PS</span>':""}<small>${esc(r.position)} · ${esc(r.school||"")}${S.tmUnit==="All"&&x.unit!=="Practice squad"?" · "+esc(x.unit):""}</small></td><td class="num hm">${r.draft_year}</td><td class="num hm">${r.consensus_rank??"–"}</td><td class="num">${gradeChip(r.prospect_grade)}</td><td class="num primary" title="${r.madden_last_season?"Madden "+r.madden_last_season:""}">${bigPill(r.madden_last_ovr??r.madden_ovr)}</td><td class="num hm">${pill(r.proj_y1)}</td><td class="num hm">${pill(r.proj_y2)}</td><td class="num">${pill(r.proj_y3)}</td><td class="hm dim">${esc(x.m.how)}${x.name!==r.name?" ("+esc(x.name)+")":""}</td></tr>`
+      :`<tr class="rev"><td class="dim">${esc(x.slot)}</td><td class="name">${esc(x.name)}<small class="nodata">not found in results${x.year?" (class "+esc(x.year)+")":""}</small></td><td class="num hm">${esc(x.year)}</td><td class="num hm">–</td><td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td><td class="hm dim">no match</td></tr>`; }).join("")||'<tr><td colspan="10" class="note">Nothing here.</td></tr>'}</tbody></table></div>`;
+}
+
+function overviewHtml(R,teams,stats){
+  const nd=teamNeeds(R,S.tmTeam).filter(n=>n.level==="High"||n.level==="Medium").slice(0,3);
+  const top=`<div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 6px">Top needs for ${esc(S.tmTeam)}</h3>${nd.length?nd.map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin-right:6px">${n.g} · ${n.level}</span>`).join(""):'<span class="dim">No high or medium needs.</span>'} <button class="btn" data-tab="needs" style="margin-left:6px">See all needs</button></div>`;
+  return `<div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">Players</th><th class="num hm">Found</th><th class="num">80+</th><th class="num">75+</th><th class="num">Avg grade</th><th class="num">Avg Madden</th><th class="num hm">Avg Y3</th></tr></thead><tbody>
+   ${teams.map(t=>{const x=stats(t); return `<tr class="clickrow ${t===S.tmTeam?"picked":""}" data-t="${esc(t)}"><td><b>${esc(t)}</b></td><td class="num">${x.n}</td><td class="num hm">${x.m}</td><td class="num">${x.b80}</td><td class="num">${x.b75}</td><td class="num">${x.pg==null?"–":gradeChip(x.pg)}</td><td class="num">${x.md==null?"–":pill(x.md)}</td><td class="num hm">${x.y3==null?"–":pill(x.y3)}</td></tr>`;}).join("")}</tbody></table></div>
+   <div class="note" style="margin:6px 0 10px">80+ and 75+ count players projected at that level by year 3. Averages cover the players found in your results. Madden is each player's latest actual rating, so it is blank for players not in the Madden file.</div>
+   ${top}${startersPanel(R)}<div class="btnrow"><button class="btn" id="tm-load">Import new roster file…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><button class="btn" id="tm-clear">Remove rosters</button><span class="note" id="tm-msg"></span></div>`;
+}
+function activeLine(R){
+  const team=S.tmTeam, w=dcWork(team), dirty=dcDirty(team), msg=S.dcMsg||""; S.dcMsg="";
+  return `<div class="note" style="margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center">Active depth chart: <select id="dc-qsel" aria-label="Active depth chart">${dcOpts(team,w)}</select>${dirty?'<span class="dcflag">Unsaved changes</span>':""}<button class="btn" data-tab="depth">Open depth chart</button>${msg?`<span>${esc(msg)}</span>`:""}</div>`;
 }
 function renderTeams(){
   rosterInit(); const R=S.rost;
@@ -1590,22 +1622,12 @@ function renderTeams(){
     wireTeamsLoad(); return; }
   const teams=[...new Set(R.map(x=>x.team))]; if(!S.tmTeam||!teams.includes(S.tmTeam)) S.tmTeam=teams[0];
   const stats=t=>{ const rr=R.filter(x=>x.team===t&&x.m); const g=rr.map(x=>x.m.r); return {n:R.filter(x=>x.team===t).length,m:rr.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75).length,pg:avgOf(g.map(r=>r.prospect_grade)),y3:avgOf(g.map(r=>r.proj_y3)),md:avgOf(g.map(r=>r.madden_last_ovr??r.madden_ovr))}; };
-  let h=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2>
-   <div class="btnrow"><button class="btn" id="tm-load">Import new roster file…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><button class="btn" id="tm-clear">Remove rosters</button><span class="note" id="tm-msg"></span></div>
-   <div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">Players</th><th class="num hm">Found</th><th class="num">80+</th><th class="num">75+</th><th class="num">Avg grade</th><th class="num">Avg Madden</th><th class="num hm">Avg Y3</th></tr></thead><tbody>
-   ${teams.map(t=>{const x=stats(t); return `<tr class="clickrow ${t===S.tmTeam?"picked":""}" data-t="${esc(t)}"><td><b>${esc(t)}</b></td><td class="num">${x.n}</td><td class="num hm">${x.m}</td><td class="num">${x.b80}</td><td class="num">${x.b75}</td><td class="num">${x.pg==null?"–":gradeChip(x.pg)}</td><td class="num">${x.md==null?"–":pill(x.md)}</td><td class="num hm">${x.y3==null?"–":pill(x.y3)}</td></tr>`;}).join("")}</tbody></table></div>
-   <div class="note" style="margin:6px 0 10px">80+ and 75+ count players projected at that level by year 3. Averages cover the players found in your results. Madden is each player's latest actual rating, so it is blank for players not in the Madden file.</div>
-   ${radarPanel(R)}<h2>${esc(S.tmTeam)}</h2>${dcBar(R)}${startersPanel(R)}${needsPanel(R)}<div class="group" style="margin-bottom:8px">${[["list","List"],["depth","Depth chart"]].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${(S.tmView||"list")===k}">${l}</button>`).join("")}</div><div class="group" style="margin-bottom:8px${S.tmView==="depth"?";display:none":""}">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}</div>`;
-  if(S.tmView==="depth"){ h+=depthHtml(R)+"</div>"; wireTeams(h); return; }
-  let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||x.unit===S.tmUnit));
-  const unsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
-  const nrev=rows.filter(x=>!x.m||unsure(x)).length;
-  if(S.tmRev) rows=rows.filter(x=>!x.m||unsure(x));
-  h+=`<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
-   <div class="tablewrap"><table><thead><tr><th>Slot</th><th>Player</th><th class="num hm">Class</th><th class="num hm">Cons.</th><th class="num">Grade</th><th class="num primary" title="Latest actual Madden overall">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th><th class="hm">Match</th></tr></thead><tbody>
-   ${rows.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow ${unsure(x)?"rev":""}" data-i="${r._i}"><td class="dim">${esc(x.slot)}</td><td class="name">${esc(r.name)}${x.unit==="Practice squad"&&S.tmUnit==="All"?'<span class="unit">PS</span>':""}<small>${esc(r.position)} · ${esc(r.school||"")}${S.tmUnit==="All"&&x.unit!=="Practice squad"?" · "+esc(x.unit):""}</small></td><td class="num hm">${r.draft_year}</td><td class="num hm">${r.consensus_rank??"–"}</td><td class="num">${gradeChip(r.prospect_grade)}</td><td class="num primary" title="${r.madden_last_season?"Madden "+r.madden_last_season:""}">${bigPill(r.madden_last_ovr??r.madden_ovr)}</td><td class="num hm">${pill(r.proj_y1)}</td><td class="num hm">${pill(r.proj_y2)}</td><td class="num">${pill(r.proj_y3)}</td><td class="hm dim">${esc(x.m.how)}${x.name!==r.name?" ("+esc(x.name)+")":""}</td></tr>`
-      :`<tr class="rev"><td class="dim">${esc(x.slot)}</td><td class="name">${esc(x.name)}<small class="nodata">not found in results${x.year?" (class "+esc(x.year)+")":""}</small></td><td class="num hm">${esc(x.year)}</td><td class="num hm">–</td><td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td><td class="hm dim">no match</td></tr>`; }).join("")||'<tr><td colspan="10" class="note">Nothing here.</td></tr>'}</tbody></table></div></div>`;
-  wireTeams(h);
+  if(!TMTABS.some(t=>t[0]===S.tmTab)) S.tmTab="overview";
+  const tab=S.tmTab, toCheck=R.filter(x=>x.team===S.tmTeam&&(!x.m||tmUnsure(x))).length;
+  const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}"><span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>${esc(t)}</button>`).join(" ");
+  const tabs=TMTABS.map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${tab===k}">${l}${k==="roster"&&toCheck?` <span class="tcount" title="${toCheck} rows to double-check">${toCheck}</span>`:""}</button>`).join(" ");
+  const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):overviewHtml(R,teams,stats);
+  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"?"":activeLine(R)}${body}</div>`);
 }
 function wireTeams(h){
   $("#main").innerHTML=h; wireTeamsLoad();
@@ -1629,7 +1651,9 @@ function wireTeams(h){
   document.querySelectorAll("#main a.tgt").forEach(a=>a.onclick=e=>{e.preventDefault();openPlayer(+a.dataset.pi);});
   const rv=$("#tm-rev"); if(rv) rv.onchange=e=>{S.tmRev=e.target.checked;renderTeams();};
   document.querySelectorAll("#main .chip[data-vw]").forEach(b=>b.onclick=()=>{S.tmView=b.dataset.vw;renderTeams();});
-  $("#tm-clear").onclick=()=>{ S.rost=null; try{localStorage.removeItem(RLS);}catch(e){} renderTeams(); };
+  document.querySelectorAll("#main [data-tt]").forEach(b=>b.onclick=()=>{ S.tmTeam=b.dataset.tt; S.tmPick=""; S.dcLink=""; renderTeams(); });
+  document.querySelectorAll("#main [data-tab]").forEach(b=>b.onclick=()=>{ S.tmTab=b.dataset.tab; S.tmPick=""; try{localStorage.setItem("pissTeamTab.v1",S.tmTab);}catch(e){} renderTeams(); window.scrollTo({top:0}); });
+  const tcl=$("#tm-clear"); if(tcl) tcl.onclick=()=>{ S.rost=null; try{localStorage.removeItem(RLS);}catch(e){} renderTeams(); };
 }
 function wireTeamsLoad(){
   const b=$("#tm-load"), f=$("#tm-file"); if(!b||!f) return; b.onclick=()=>f.click();
@@ -1694,7 +1718,7 @@ function renderGuide(){
   <h2>Class leaderboards</h2>
   <p>On the Classes tab, pick a measure to rank the class by it. <b>Athletic</b> measures use combine and pro-day testing: 40-yard time, RAS, vertical and broad jump. <b>PFF skill grades</b> are the individual PFF grades (pass blocking, run blocking, route running, hands, rushing, passing, pass rush, run defense, coverage, tackling), averaged over the player's last three college seasons and weighted by snaps. <b>Key metrics</b> are the ones used in the scores: pressure rate for edge rushers, run-stop percentage for linebackers and defensive linemen, and zone route grade for tight ends. Measures that only make sense at certain positions list those positions unless you pick one. Grade-based leaderboards leave out players under the minimum snaps. Testing is missing for roughly a third of players, and the skill grades need a results file made with the updated pipeline.</p>
   <h2>Depth charts, backups and schemes</h2>
-  <p>On the Teams tab, the Depth charts box controls which lineup each team uses. Pick a chart, then press Edit depth chart on the Depth chart view to change starters or set a first and second backup for any slot. Press Save to keep it. Saved charts come back when you reopen the page in the same browser, and the starters in the active chart are the ones counted in the lineup ratings, Team needs and the team comparison. Backups are shown but never counted. The Defensive scheme menu switches a chart between 4-3, 3-4, nickel 4-2-5 and 3-3-5 and refills the defense from your roster, and you can then edit any slot. Charts listed as "Shared with the league" come from depth chart files that sit next to the page on GitHub (depth_vipers.json, depth_bengals.json and depth_lions.json), so everyone who opens the site sees them, and you can open one and save your own copy. Use Export this team (or Export all) and Import to move charts between devices, or Copy share link to send one chart to a friend. They need the same roster file loaded, and saved charts are per browser, so nothing is shared live.</p>
+  <p>The Teams tab has five sections: Overview (the three-team table, starters and top needs), Compare (the spider chart), Roster (the player list, with a count of rows to double-check), Depth chart and Needs. It remembers the last section you used. The Depth charts box controls which lineup each team uses. Pick a chart, then press Edit depth chart on the Depth chart tab to change starters or set a first and second backup for any slot. Press Save to keep it. Saved charts come back when you reopen the page in the same browser, and the starters in the active chart are the ones counted in the lineup ratings, Team needs and the team comparison. Backups are shown but never counted. The Defensive scheme menu switches a chart between 4-3, 3-4, nickel 4-2-5 and 3-3-5 and refills the defense from your roster, and you can then edit any slot. Charts listed as "Shared with the league" come from depth chart files that sit next to the page on GitHub (depth_vipers.json, depth_bengals.json and depth_lions.json), so everyone who opens the site sees them, and you can open one and save your own copy. Use Export this team (or Export all) and Import to move charts between devices, or Copy share link to send one chart to a friend. They need the same roster file loaded, and saved charts are per browser, so nothing is shared live.</p>
   <h2>Strengths and weaknesses</h2>
   <p>Open any player and look for the Strengths and weaknesses section. It compares his PFF numbers with every other player at his position in the results and lists what is clearly good (top 15%) or clearly bad (bottom 15%): things like route running against zone or man coverage, how well a quarterback plays under pressure or against the blitz, how elusive a back is, tackling, pressure rate, pass protection and athletic testing. Each item shows the number behind it and where it ranks. The strongest items come first, and if several stats describe the same thing, only the most extreme one is shown. Numbers cover his last three college seasons and are skipped when he did not play enough snaps for them to mean much. The man, zone, pressure and blitz splits only appear once your results file was made with the newest pipeline. These are descriptions of how he played in college, not part of any score.</p>
   <h2>Sleepers and busts</h2>
