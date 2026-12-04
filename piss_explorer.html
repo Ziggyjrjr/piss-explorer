@@ -337,7 +337,7 @@ const NOPROJ=new Set(["K","P","LS"]);
 const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
 let ROWS=[], STATS={}, loadedAt="";
 const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
-         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"overview";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
+         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",radMetric:(()=>{try{return localStorage.getItem("pissRadMetric.v1")||"madden";}catch(e){return "madden";}})(),tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"overview";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
   mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:""}};
 let KEYIDX={};
 
@@ -1604,11 +1604,13 @@ function radMark(shape,x,y,c){ const f=`fill="${c}" stroke="var(--surface)" stro
 function radarPanel(R){
   const teams=[...new Set(R.map(x=>x.team))]; if(teams.length<2) return "";
   const axes=["QB","RB","WR","TE","OL","DL","LB","CB","S"], off=S.radOff=S.radOff||new Set();
-  const data=teams.map(t=>{ const m={}; for(const n of teamNeeds(R,t)) if(n.avg!=null) m[n.g]=n.avg; return m; });
-  const LO=50,HI=90,cx=210,cy=205,rad=135, ang=i=>-Math.PI/2+i*2*Math.PI/axes.length;
+  const RM={madden:["Madden rating","latest Madden rating",r=>mval(r),50,90,[60,70,80,90]],y3:["Projected year 3","projected year 3 Madden rating",r=>r.proj_y3,50,90,[60,70,80,90]],grade:["Prospect grade","prospect grade (0-100)",r=>r.prospect_grade,20,100,[40,60,80,100]],outlook:["Outlook","outlook, the average of his latest Madden rating and projected year 3 rating",r=>outlookOf(r),50,90,[60,70,80,90]]};
+  const rk=RM[S.radMetric]?S.radMetric:"madden", rm=RM[rk];
+  const data=teams.map(t=>{ const acc={}; for(const x of effStarters(R,t)){ const r=x.m&&x.m.r; if(!r) continue; const v=rm[2](r); if(v==null||isNaN(v)||v<=0) continue; const g=needG(x); if(!NEEDORD.slice(0,9).includes(g)) continue; (acc[g]=acc[g]||[]).push(v); } const m={}; for(const g in acc) m[g]=acc[g].reduce((a,b)=>a+b,0)/acc[g].length; return m; });
+  const LO=rm[3],HI=rm[4],cx=210,cy=205,rad=135, ang=i=>-Math.PI/2+i*2*Math.PI/axes.length;
   const pt=(i,v)=>{ const f=Math.max(0,Math.min(1,(v-LO)/(HI-LO))); return [cx+rad*f*Math.cos(ang(i)),cy+rad*f*Math.sin(ang(i))]; };
   let g="";
-  for(const v of [60,70,80,90]) g+=`<polygon points="${axes.map((_,i)=>pt(i,v).map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1"/><text x="${cx+4}" y="${(pt(0,v)[1]-2).toFixed(1)}" font-size="10">${v}</text>`;
+  for(const v of rm[5]) g+=`<polygon points="${axes.map((_,i)=>pt(i,v).map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1"/><text x="${cx+4}" y="${(pt(0,v)[1]-2).toFixed(1)}" font-size="10">${v}</text>`;
   axes.forEach((a,i)=>{ const [x,y]=pt(i,HI), lx=cx+(rad+20)*Math.cos(ang(i)), ly=cy+(rad+20)*Math.sin(ang(i)), c=Math.cos(ang(i));
     g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${Math.abs(c)<0.3?"middle":c>0?"start":"end"}" font-size="12" style="fill:var(--fg);font-weight:600">${a}</text>`; });
   teams.forEach((t,ti)=>{ if(off.has(t)) return; const col=RADC[TMK(t)]||RADC.other, pts=axes.map((a,i)=>pt(i,data[ti][a]??LO));
@@ -1618,11 +1620,11 @@ function radarPanel(R){
   const chips=teams.map((t,ti)=>`<button class="chip" data-rt="${esc(t)}" aria-pressed="${!off.has(t)}"><span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>${esc(t)}</button>`).join(" ");
   const rows=axes.map(a=>{ const vals=teams.map((t,ti)=>data[ti][a]); const best=vis.length>1?Math.max(...teams.map((t,ti)=>off.has(t)||vals[ti]==null?-1:vals[ti])):-1;
     return `<tr><td><b>${a}</b></td>${teams.map((t,ti)=>off.has(t)?'<td class="num dim">·</td>':`<td class="num" ${vals[ti]!=null&&vals[ti]===best?'style="background:var(--accent-soft)"':""}>${vals[ti]==null?'<span class="dim">–</span>':pill(vals[ti])}</td>`).join("")}</tr>`; }).join("");
-  const lab="Radar chart of average starter outlook by position group for "+teams.join(", ");
-  return `<div class="panel"><h3>Compare teams</h3><div class="group" style="margin-bottom:8px">${chips}</div>
+  const lab="Radar chart of average starter "+rm[0].toLowerCase()+" by position group for "+teams.join(", ");
+  return `<div class="panel"><h3>Compare teams</h3><div class="group" style="margin-bottom:6px">${chips}</div><div class="group" style="margin-bottom:8px"><span class="dim" style="font-size:12px;align-self:center">Compare on</span> ${Object.entries(RM).map(([k,v])=>`<button class="chip" data-rm="${k}" aria-pressed="${k===rk}">${v[0]}</button>`).join(" ")}</div>
    <div class="rad"><svg viewBox="0 0 420 410" role="img" aria-label="${esc(lab)}">${g}</svg>
    <div class="rt"><div class="tablewrap"><table><thead><tr><th>Group</th>${teams.map((t,ti)=>`<th class="num" style="cursor:default" title="${esc(t)}">${esc(TMB[TMK(t)]||t.slice(0,3).toUpperCase())}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
-   <div class="note" style="margin-top:6px">Each corner is a position group. Farther out is stronger, on a scale from 50 to 90. The value is the average outlook of that group's starters (the average of his latest Madden rating and his projected year 3 rating). The shaded cell is the strongest team in each group. Each team follows its active depth chart, so picking a different chart or scheme changes the shape. Kickers and punters are left out because they have no projections. A missing group sits at the centre.</div></div></div></div>`;
+   <div class="note" style="margin-top:6px">Each corner is a position group. Farther out is stronger, on a scale from ${LO} to ${HI}. The value is the average ${rm[1]} of that group's starters.${rk==="grade"?" Prospect grade only exists for players in your draft data, so older veterans are left out of the average.":""} The shaded cell is the strongest team in each group. Each team follows its active depth chart, so picking a different chart or scheme changes the shape. Kickers and punters are left out. A missing group sits at the centre.</div></div></div></div>`;
 }
 function startersPanel(R){
   const units=["Offense","Defense","Special teams"], all=effStarters(R,S.tmTeam);
@@ -1730,6 +1732,7 @@ function wireTeams(h){
   document.querySelectorAll("#main [data-pm]").forEach(b=>b.onclick=()=>{ S.tmPickMode=b.dataset.pm; renderTeams(); });
   document.querySelectorAll("#main [data-bset]").forEach(b=>b.onclick=()=>setBackup(S.tmPick,S.tmPickMode==="b2"?1:0,S.rost[+b.dataset.bset].name));
   document.querySelectorAll("#main [data-bclear]").forEach(b=>b.onclick=()=>setBackup(S.tmPick,S.tmPickMode==="b2"?1:0,null));
+  document.querySelectorAll("#main [data-rm]").forEach(b=>b.onclick=()=>{ S.radMetric=b.dataset.rm; try{localStorage.setItem("pissRadMetric.v1",S.radMetric);}catch(e){} renderTeams(); });
   document.querySelectorAll("#main [data-rt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.rt; if(S.radOff.has(t)) S.radOff.delete(t); else S.radOff.add(t); renderTeams(); });
   wireDC();
   const px=$("#tm-pickx"); if(px) px.onclick=()=>{ S.tmPick=""; renderTeams(); };
