@@ -61,9 +61,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 button,input,select{font:inherit;color:inherit}
 .app{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;min-height:100%}
-.dfg{margin:0 0 6px}.champs .champ{cursor:pointer}.champs .champ small{display:block}
+.dfg{margin:0}.champs .champ{cursor:pointer}.champs .champ small{display:block}
 .dch{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dch small{display:inline;color:var(--muted)}
-.lvlchip{display:inline-block;min-width:44px;text-align:center;padding:1px 8px;border-radius:12px;border:1px solid var(--accent);font-weight:700;font-size:13px;background:var(--accent-soft)}
+.lvlchip{white-space:nowrap;display:inline-block;min-width:44px;text-align:center;padding:1px 8px;border-radius:12px;border:1px solid var(--accent);font-weight:700;font-size:13px;background:var(--accent-soft)}
 .dnd-sheet{display:none}
 html[data-dnd="on"] .dnd-sheet{display:block;border:2px solid var(--accent);background:linear-gradient(180deg,#2a0f0f,#170b0b);border-radius:10px;padding:12px 14px;margin:10px 0;box-shadow:0 0 0 1px #5b1c1c inset}
 .dsh-name{font:700 22px "Cinzel",Georgia,serif;color:var(--accent)}.dsh-line{font:600 15px "Cinzel",Georgia,serif;margin-top:2px}.dsh-sub{color:var(--muted);font-size:12px;margin:2px 0 8px}
@@ -287,7 +287,7 @@ th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
   body{font-size:13.5px}
   header.top{gap:6px 12px;padding:10px 0 6px}
   .tabs{width:100%;overflow-x:auto;scrollbar-width:none} .tabs button{flex:1 0 auto;white-space:nowrap;padding:7px 10px}
-  .hm{display:none} .mpos{display:inline} td.name{white-space:normal;min-width:110px;max-width:150px;line-height:1.2} th{font-size:10px;letter-spacing:.02em} th,td{padding-left:5px;padding-right:5px} .rk{font-size:15px}
+  .dch small{order:3;flex-basis:100%;text-align:right} .hm{display:none} .mpos{display:inline} td.name{white-space:normal;min-width:110px;max-width:150px;line-height:1.2} th{font-size:10px;letter-spacing:.02em} th,td{padding-left:5px;padding-right:5px} .rk{font-size:15px}
   th,td{padding-left:6px;padding-right:6px}
   .craps{min-width:52px;font-size:17px;padding:2px 6px 5px}
   .pill{min-width:38px;padding:2px 5px}
@@ -1379,11 +1379,11 @@ function renderClassesD(){
     const top=byLv(pool).slice(0,10), cc=grp(pool,"dnd_class"), rc=grp(pool,"dnd_race");
     const big=[...cc].sort((a,b)=>b.n-a.n)[0], bigR=[...rc].sort((a,b)=>b.n-a.n)[0];
     const champ=DAB.map(([k,t])=>{ const m=dMetric(k), b=pool.filter(r=>m.get(r)!=null).sort((x,y)=>m.get(y)-m.get(x))[0]; return b?`<div class="dbox champ" data-i="${b._i}"><b>${b.dnd_ab[k].s}</b><span>${t}</span><small>${esc(b.name)}</small></div>`:""; }).join("");
-    const cmp=yrs.map(y=>{ const c=ROWS.filter(r=>r.draft_year===y&&dfOk(r)), lv=c.map(lvOf).filter(v=>v!=null); return `<tr class="clickrow ${String(y)===S.ovCls?"picked":""}" data-cy="${y}"><td><b>${y}</b></td><td class="num">${c.length.toLocaleString()}</td><td class="num">${lv.length?(lv.reduce((p,q)=>p+q,0)/lv.length).toFixed(1):"–"}</td><td class="num">${lv.filter(v=>v>=15).length}</td><td class="num">${lv.filter(v=>v>=18).length}</td></tr>`; }).join("");
+    const cmp=yrs.map(y=>{ const c=ROWS.filter(r=>r.draft_year===y&&dfOk(r)), lv=c.map(lvOf).filter(v=>v!=null); return `<tr class="clickrow ${String(y)===S.ovCls?"picked":""}" data-cy="${y}"><td><b>${y}</b></td><td class="num">${c.length.toLocaleString()}</td><td class="num">${lv.length?(lv.reduce((p,q)=>p+q,0)/lv.length).toFixed(1):"–"}</td><td class="num">${lv.filter(v=>v>=15).length}</td><td class="num hm">${lv.filter(v=>v>=18).length}</td></tr>`; }).join("");
     body=`<div><span class="stat"><b>${pool.length.toLocaleString()}</b><span>adventurers in the class</span></span><span class="stat"><b>${pool.filter(r=>lvOf(r)>=15).length}</b><span>level 15 or higher</span></span>${big?`<span class="stat"><b>${big.k}</b><span>most common class (${big.n})</span></span>`:""}${bigR?`<span class="stat"><b>${bigR.k}</b><span>most common race (${bigR.n})</span></span>`:""}</div>
     <h2>Champions of the class</h2><p class="note">The best in the class at each ability. Scores compare a player with others at his own position, so use the leaderboards tab and a position filter for like-for-like lists. Click one to open his sheet.</p><div class="dsh-top champs">${champ}</div>
     <h2>Top 10 by level</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th class="num primary">Character</th></tr></thead><tbody>${top.map((r,i)=>`<tr class="clickrow" data-i="${r._i}"><td class="dim">${i+1}</td><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)}</small></td><td class="num primary">${dch(r)}</td></tr>`).join("")||'<tr><td colspan="3" class="note">Nobody matches these filters.</td></tr>'}</tbody></table></div>
-    <h2>Classes side by side</h2><p class="note">Click a draft class to switch to it.</p><div class="tablewrap"><table><thead><tr><th>Draft class</th><th class="num">Players</th><th class="num">Avg level</th><th class="num">Level 15+</th><th class="num">Level 18+</th></tr></thead><tbody>${cmp}</tbody></table></div>`;
+    <h2>Classes side by side</h2><p class="note">Click a draft class to switch to it.</p><div class="tablewrap"><table><thead><tr><th>Draft class</th><th class="num">Players</th><th class="num">Avg level</th><th class="num">Level 15+</th><th class="num hm">Level 18+</th></tr></thead><tbody>${cmp}</tbody></table></div>`;
   } else if(tab==="cr"){
     const base=all; body=`<p class="note">Every adventurer in the ${S.ovCls} draft class, grouped by his guessed D&amp;D class and race. Click a row to see those players on the leaderboards.</p><h2>By class</h2>${grpTbl(grp(base,"dnd_class"),"dcl","Class")}<h2>By race</h2>${grpTbl(grp(base,"dnd_race"),"drc","Race")}`;
   } else {
@@ -1395,7 +1395,7 @@ function renderClassesD(){
     <div class="lbgrp"><span class="note">Overall</span><div class="group"><button class="chip" data-dm="LV" aria-pressed="${m.id==="LV"}">Highest level</button></div></div></div>
     <div class="ctl"><label for="dlb-pos">Position</label><select id="dlb-pos"><option value="">All positions</option>${posOpts.map(p=>`<option ${S.ovPos===p?"selected":""}>${p}</option>`).join("")}</select></div>
     <div class="note" style="margin-bottom:6px"><b style="color:var(--fg)">${esc(m.l)}</b> (${esc(m.sub)}) in the ${S.ovCls} class. ${list.length.toLocaleString()} adventurers qualify. Scores compare a player with others at his own position, so pick a position for a fair list.</div>
-    <div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th class="num primary">${esc(m.id==="LV"?"Level":m.id)}</th><th>Race / class</th><th class="num">Level</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="clickrow" data-i="${r._i}"><td class="dim">${i+1}</td><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)}</small></td><td class="num primary"><b>${m.fmt(r)}</b></td><td>${esc(r.dnd_race)} ${esc(r.dnd_class)}</td><td class="num">${dlv(r)}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No players match.</td></tr>'}</tbody></table></div>${list.length>rows.length?'<button class="btn more" id="dlb-more">Show more</button>':""}`;
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th class="num primary">${esc(m.id==="LV"?"Level":m.id)}</th><th class="hm">Race / class</th><th class="num">Level</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="clickrow" data-i="${r._i}"><td class="dim">${i+1}</td><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)}<span class="mpos"> · ${esc(r.dnd_race)} ${esc(r.dnd_class)}</span></small></td><td class="num primary"><b>${m.fmt(r)}</b></td><td class="hm">${esc(r.dnd_race)} ${esc(r.dnd_class)}</td><td class="num">${dlv(r)}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No players match.</td></tr>'}</tbody></table></div>${list.length>rows.length?'<button class="btn more" id="dlb-more">Show more</button>':""}`;
   }
   $("#main").innerHTML=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Classes</h2>
    <div class="ctl"><label for="ov-cls">Draft class</label><select id="ov-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.ovCls?"selected":""}>${y}</option>`).join("")}</select></div>
