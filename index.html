@@ -269,6 +269,11 @@ th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
 }
 @media (prefers-reduced-motion:no-preference){aside.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
 
+.dcrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-bottom:8px}.dcrow label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dcrow input[type=text]{width:230px;max-width:100%}.dcrow select{min-width:170px}
+.dcflag{font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--b70-fg);background:var(--b70-bg);padding:1px 8px;border-radius:999px;margin-left:8px}
+.fn .fb2{display:block;color:var(--muted);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dotted var(--line);margin-top:1px;padding-top:1px}
+.rad{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start}.rad svg{width:100%;max-width:440px;height:auto;flex:1 1 300px}.rad .rt{flex:1 1 260px;min-width:0}
+.rsw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .fieldwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
 .field{position:relative;min-width:720px;background:color-mix(in srgb,#2e7d32 13%,var(--surface))}
 .field .los{position:absolute;left:0;right:0;top:20%;border-top:2px dashed color-mix(in srgb,var(--fg) 28%,transparent)}
@@ -326,7 +331,7 @@ const NOPROJ=new Set(["K","P","LS"]);
 const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
 let ROWS=[], STATS={}, loadedAt="";
 const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
-         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",tmTeam:"",tmUnit:"All",tmView:"list",team:"any",tmEdit:false,tmOv:{},tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
+         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",tmTeam:"",tmUnit:"All",tmView:"list",team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
   mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:""}};
 let KEYIDX={};
 
@@ -824,7 +829,7 @@ function renderMine(){
     if(it.tier){ tier++; h+=`<div class="mtier" draggable="true" data-ix="${ix}"><span class="grip">&#8942;&#8942;</span><input type="text" class="tier-in" data-ix="${ix}" value="${esc(it.label||("Tier "+tier))}" aria-label="Tier name">${ctl}</div>`; return; }
     rank++; const r=KEYIDX[it.k]; const nm=it.k.split("|")[0];
     h+=`<div class="mrow" draggable="true" data-ix="${ix}"><span class="grip" title="Drag to reorder">&#8942;&#8942;</span><div class="n">${rank}</div>
-      <div class="who" ${r?`data-i="${r._i}"`:""}><b>${esc(nm)}</b>${r&&r.sleeper?'<span class="tag hot" style="display:inline-block">PFF sleeper</span>':""}<span>${r?`${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year} · consensus #${r.consensus_rank??"–"}`:"Not in the loaded results"}</span></div>
+      <div class="who" ${r?`data-i="${r._i}"`:""}><b>${esc(nm)}</b>${r?flagSyms(r):""}${r&&r.sleeper?'<span class="tag hot" style="display:inline-block">PFF sleeper</span>':""}<span>${r?`${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year} · consensus #${r.consensus_rank??"–"}`:"Not in the loaded results"}</span></div>
       <div class="vals">${r?pill(r.proj_y1)+pill(r.proj_y3):""}</div><input type="text" class="note-in" data-ix="${ix}" value="${esc(it.note||"")}" placeholder="Note" aria-label="Note">${ctl}</div>`; });
   h+="</div></div>"; $("#main").innerHTML=h; wireMineTop(); wireMineList(b);
 }
@@ -972,7 +977,7 @@ function renderMock(){
   h+=`<div class="btnrow">${done?"":`<button class="btn primary" id="k-tomine" ${mine||!myNext?"disabled":""}>Sim to my pick</button><button class="btn" id="k-one" ${mine?"disabled":""}>Sim 1 pick</button><button class="btn" id="k-auto" ${mine?"":"disabled"}>Auto-pick for me</button><button class="btn" id="k-rest">Auto-draft the rest</button>`}
     <button class="btn" id="k-undo" ${M.picks.length?"":"disabled"}>Undo 1 pick</button><button class="btn" id="k-rew" ${myPicks.length?"":"disabled"}>Back to my last pick</button><button class="btn" id="k-new">New mock</button></div>`;
   if(done){
-    h+=`<div class="panel"><h3>Your picks</h3>${myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b><span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · consensus #${x.p.cr}</span></span><span>${pill(x.p.r.proj_y1)} ${pill(x.p.r.proj_y3)}</span></div>`).join("")||'<div class="note">You made no picks.</div>'}</div>
+    h+=`<div class="panel"><h3>Your picks</h3>${myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b>${flagSyms(x.p.r)}<span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · consensus #${x.p.cr}</span></span><span>${pill(x.p.r.proj_y1)} ${pill(x.p.r.proj_y3)}</span></div>`).join("")||'<div class="note">You made no picks.</div>'}</div>
       <div class="panel"><h3>Export</h3><div class="btnrow" style="margin-bottom:6px"><select id="x-scope" aria-label="Export scope"><option value="all" ${S.mockScope==="all"?"selected":""}>All picks</option><option value="mine" ${S.mockScope==="mine"?"selected":""}>My picks only</option></select><button class="btn primary" id="x-dl">Download CSV</button><button class="btn" id="x-copy">Copy CSV</button><button class="btn" id="x-show">${S.mockCsvOpen?"Hide":"Show"} CSV text</button><button class="btn" id="x-board">Save my picks as a board</button></div><div class="note" id="x-msg">Download works in the standalone file; in the hosted page use Copy CSV.</div>${S.mockCsvOpen?`<textarea readonly aria-label="Mock draft CSV">${esc(mockCSV(M,S.mockScope))}</textarea>`:""}</div>`;
   } else {
     const q=S.mockQ.trim().toLowerCase(); let av=M.P.filter(p=>!M.taken.has(p.r._i)&&(!S.mockPos.size||S.mockPos.has(p.r.position))&&(!q||(p.r.name||"").toLowerCase().includes(q)||(p.r.school||"").toLowerCase().includes(q)));
@@ -982,13 +987,13 @@ function renderMock(){
       <div class="group">${POS.map(p=>`<button class="chip" data-p="${p}" aria-pressed="${S.mockPos.has(p)}">${p}</button>`).join("")}</div></div>
       <div class="note" style="margin-bottom:6px">${total.toLocaleString()} players available</div>
       <div class="tablewrap"><table><thead><tr><th>Cons.</th><th>Player</th><th class="hm">Pos</th><th class="num hm">Model</th><th class="num">Rookie</th><th class="num primary">Year 3</th><th></th></tr></thead><tbody>
-      ${av.map(p=>`<tr data-i="${p.r._i}"><td><span class="rk">${p.cr}</span></td><td class="name">${esc(p.r.name)}<small>${esc(p.r.school||"")}<span class="mpos"> · ${esc(p.r.position)}</span></small></td><td class="hm">${esc(p.r.position)}</td><td class="num hm">${p.mr}</td><td class="num">${pill(p.r.proj_y1)}</td><td class="num primary">${bigPill(p.r.proj_y3)}</td><td><button class="btn ${mine?"primary":""}" data-d="${p.r._i}" ${mine?"":"disabled"}>Draft</button></td></tr>`).join("")}</tbody></table></div>
+      ${av.map(p=>`<tr data-i="${p.r._i}"><td><span class="rk">${p.cr}</span></td><td class="name">${esc(p.r.name)}${flagSyms(p.r)}<small>${esc(p.r.school||"")}<span class="mpos"> · ${esc(p.r.position)}</span></small></td><td class="hm">${esc(p.r.position)}</td><td class="num hm">${p.mr}</td><td class="num">${pill(p.r.proj_y1)}</td><td class="num primary">${bigPill(p.r.proj_y3)}</td><td><button class="btn ${mine?"primary":""}" data-d="${p.r._i}" ${mine?"":"disabled"}>Draft</button></td></tr>`).join("")}</tbody></table></div>
       ${total>S.mockLimit?`<button class="btn more" id="k-more">Show more</button>`:""}`;
   }
   h+=`</div><aside>`;
-  if(!done) h+=`<div class="panel"><h3>Your picks (${myPicks.length})</h3>${myPicks.length?myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b><span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")}</span></span><span>${pill(x.p.r.proj_y3)}</span></div>`).join(""):'<div class="note">Nothing yet.</div>'}</div>`;
+  if(!done) h+=`<div class="panel"><h3>Your picks (${myPicks.length})</h3>${myPicks.length?myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b>${flagSyms(x.p.r)}<span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")}</span></span><span>${pill(x.p.r.proj_y3)}</span></div>`).join(""):'<div class="note">Nothing yet.</div>'}</div>`;
   const rows=S.mockFull||done?M.picks.slice().reverse():M.picks.slice(-12).reverse();
-  h+=`<div class="panel"><h3>${S.mockFull||done?"All picks":"Recent picks"}</h3>${rows.map(x=>`<div class="plog ${mockIsMine(M,x.n)?"me":""}"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b><span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · cons. #${x.p.cr}</span></span><span class="dim">${esc(teamName(M,x.slot))}</span></div>`).join("")||'<div class="note">No picks yet.</div>'}${done?"":`<button class="btn" id="k-full" style="margin-top:8px">${S.mockFull?"Show recent only":"Show every pick"}</button>`}</div></aside></div>`;
+  h+=`<div class="panel"><h3>${S.mockFull||done?"All picks":"Recent picks"}</h3>${rows.map(x=>`<div class="plog ${mockIsMine(M,x.n)?"me":""}"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b>${flagSyms(x.p.r)}<span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · cons. #${x.p.cr}</span></span><span class="dim">${esc(teamName(M,x.slot))}</span></div>`).join("")||'<div class="note">No picks yet.</div>'}${done?"":`<button class="btn" id="k-full" style="margin-top:8px">${S.mockFull?"Show recent only":"Show every pick"}</button>`}</div></aside></div>`;
   $("#main").innerHTML=h;
   const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
   on("#k-tomine",()=>{mockSimToMine(M);renderMock();}); on("#k-one",()=>{mockStepCPU(M);renderMock();});
@@ -1320,26 +1325,83 @@ const slotGroup=x=>{ const k=String(x.slot).toUpperCase().replace(/[\s\-_]/g,"")
   if(/^(LT|LG|C1?|RG|RT|G\d)$/.test(k)) return "OL"; if(/^(EDGE|DT|DL)/.test(k)) return "DL"; if(/^LB/.test(k)) return "LB"; return "DB"; };
 const posGroup=p=>({IOL:"OL",OT:"OL",EDGE:"DL",DL:"DL",CB:"DB",S:"DB"})[p]||p;
 const GROUPNAME={OL:"offensive linemen",DL:"defensive linemen (edge and interior)",DB:"corners and safeties",QB:"quarterbacks",RB:"running backs",WR:"receivers",TE:"tight ends",LB:"linebackers",K:"kickers",P:"punters"};
-function effStarters(R,team){ const ov=(S.tmEdit&&S.tmOv[team])||{};
-  return starterList(R,team).map(x=>{ const k=nodeKey(x), id=ov[k]; if(id==null) return Object.assign({},x,{nk:k,rid:x.id}); const y=R[id]; return Object.assign({},x,{nk:k,rid:y.id,m:y.m,name:y.name}); }); }
-function doSwap(nk,candId){ const team=S.tmTeam, eff=effStarters(S.rost,team), A=eff.find(n=>n.nk===nk), B=eff.find(n=>n.rid===candId);
-  const ov=(S.tmOv[team]=S.tmOv[team]||{}); if(B&&B.nk!==nk) ov[B.nk]=A.rid; ov[nk]=candId; S.tmPick=""; renderTeams(); }
+/* ---------- depth charts: saved lineups, backups, schemes ---------- */
+const DCK="pissDepth.v1";
+const SCHEMES={
+ "4-3":{label:"4-3 base",slots:["EDGE1","DT1","DT2","EDGE2","LB1","LB2","LB3","CB1","CB2","S1","S2"]},
+ "3-4":{label:"3-4 base",slots:["EDGE1","DL1","DL2","DL3","EDGE2","LB1","LB2","CB1","CB2","S1","S2"]},
+ "4-2-5":{label:"Nickel 4-2-5",slots:["EDGE1","DT1","DT2","EDGE2","LB1","LB2","CB1","CB2","CB3","S1","S2"]},
+ "3-3-5":{label:"3-3-5",slots:["DL1","DL2","DL3","LB1","LB2","LB3","CB1","CB2","CB3","S1","S2"]}};
+let DCS=null;
+function dcStore(){ if(DCS) return DCS; DCS={teams:{}}; try{ const t=localStorage.getItem(DCK); if(t){ const o=JSON.parse(t); if(o&&o.teams&&typeof o.teams==="object") DCS=o; } }catch(e){} return DCS; }
+function dcPersist(){ try{ localStorage.setItem(DCK,JSON.stringify(DCS)); return true; }catch(e){ return false; } }
+function dcTeam(team){ const s=dcStore(); return s.teams[team]||(s.teams[team]={active:null,charts:[]}); }
+const dcEmpty=()=>({id:null,name:"Roster sheet lineup",scheme:"sheet",ov:{},bk:{}});
+const dcClone=c=>({id:c.id,name:c.name,scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov||{}),bk:JSON.parse(JSON.stringify(c.bk||{}))});
+function dcWork(team){ S.dc=S.dc||{}; if(!S.dc[team]){ const t=dcTeam(team), c=t.charts.find(x=>x.id===t.active); S.dc[team]=c?dcClone(c):dcEmpty(); } return S.dc[team]; }
+const dcLeague=team=>(S.dcLeague&&S.dcLeague[team])||[];
+function dcLeagueLoad(text){ try{ const o=JSON.parse(text); if(!o||o.app!=="piss-depth"||!o.teams) return; const out={};
+    for(const team of Object.keys(o.teams)){ const src=o.teams[team]; if(!src||!Array.isArray(src.charts)) continue;
+      out[team]=src.charts.filter(c=>c&&typeof c.name==="string"&&c.ov&&typeof c.ov==="object").map((c,i)=>({id:"L"+i,name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{})})); }
+    S.dcLeague=Object.assign(S.dcLeague||{},out); }catch(e){} }
+function dcSaved(team){ const w=dcWork(team); if(w.lg){ const l=dcLeague(team).find(x=>x.id===w.lg); if(l) return l; } const c=w.id&&dcTeam(team).charts.find(x=>x.id===w.id); return c||dcEmpty(); }
+const dcSig=c=>JSON.stringify([SCHEMES[c.scheme]?c.scheme:"sheet",Object.keys(c.ov||{}).sort().map(k=>[k,c.ov[k]]),Object.keys(c.bk||{}).sort().filter(k=>c.bk[k]&&c.bk[k].some(Boolean)).map(k=>[k,c.bk[k]])]);
+const dcDirty=team=>{ const w=dcWork(team); return !!w.shared||dcSig(w)!==dcSig(dcSaved(team)); };
+const dcMap=(R,team)=>{ const m=new Map(); for(const x of R) if(x.team===team&&!m.has(x.name)) m.set(x.name,x); return m; };
+function dcTrim(w,nk){ const a=w.bk[nk]; if(!a) return; while(a.length&&!a[a.length-1]) a.pop(); if(!a.length) delete w.bk[nk]; }
+function dcBase(R,team,w){ const sl=starterList(R,team); const sc=SCHEMES[w.scheme]; if(!sc) return sl;
+  return sl.filter(x=>x.unit!=="Defense").concat(sc.slots.map(s=>({team,unit:"Defense",slot:s,name:"(empty)",year:"",match_name:"",match_year:"",m:null,id:-1}))); }
+function effStarters(R,team,w){ w=w||dcWork(team); const ov=w.ov, bm=dcMap(R,team);
+  return dcBase(R,team,w).map(x=>{ const k=nodeKey(x), v=ov[k];
+    if(v==null) return Object.assign({},x,{nk:k,rid:x.id});
+    const y=v==="-"?null:bm.get(v); if(!y) return v==="-"?Object.assign({},x,{nk:k,rid:-1,m:null,name:"(empty)"}):Object.assign({},x,{nk:k,rid:x.id});
+    return Object.assign({},x,{nk:k,rid:y.id,m:y.m,name:y.name}); }); }
+const SLOTPOS={EDGE:[["EDGE"],["DL","LB"]],DT:[["DL"],["EDGE"]],DL:[["DL"],["EDGE"]],LB:[["LB"],["EDGE"]],CB:[["CB"],["S"]],S:[["S"],["CB"]]};
+const slotType=s=>String(s).replace(/\d+$/,"");
+function schemeFill(R,team,w){
+  for(const k of Object.keys(w.ov)) if(k.startsWith("Defense|")) delete w.ov[k];
+  for(const k of Object.keys(w.bk)) if(k.startsWith("Defense|")) delete w.bk[k];
+  const sc=SCHEMES[w.scheme]; if(!sc) return;
+  const pref=new Map(starterList(R,team).filter(x=>x.unit==="Defense").map((x,i)=>[x.id,i]));
+  const key=x=>pref.has(x.id)?pref.get(x.id)-1000:-(outlookOf(x.m.r)||0);
+  const pool=R.filter(x=>x.team===team&&x.m).sort((a,b)=>key(a)-key(b)), used=new Set();
+  for(const tier of [0,1]) for(const s of sc.slots){ const nk="Defense|"+s; if(w.ov[nk]) continue;
+    const want=(SLOTPOS[slotType(s)]||[[],[]])[tier], c=pool.find(x=>!used.has(x.id)&&want.includes(x.m.r.position));
+    if(c){ used.add(c.id); w.ov[nk]=c.name; } } }
+function autoBackups(R,team){ const w=dcWork(team), bm=dcMap(R,team), eff=effStarters(R,team), st=new Set(eff.map(n=>n.rid)), usedG={};
+  const ug=g=>usedG[g]||(usedG[g]=new Set());
+  for(const n of eff) for(const nm of (w.bk[n.nk]||[])) if(nm&&bm.get(nm)) ug(needG(n)).add(bm.get(nm).id);
+  for(const n of eff){ const g=needG(n), a=(w.bk[n.nk]||[]).slice(0,2); while(a.length<2) a.push(null);
+    for(let i=0;i<2;i++){ if(a[i]) continue;
+      const c=R.filter(x=>x.team===team&&x.m&&!st.has(x.id)&&!ug(g).has(x.id)&&needPos(x.m.r.position)===g).sort((p,q)=>(outlookOf(q.m.r)||0)-(outlookOf(p.m.r)||0))[0];
+      if(c){ a[i]=c.name; ug(g).add(c.id); } }
+    w.bk[n.nk]=a; dcTrim(w,n.nk); } }
+function doSwap(nk,candId){ const team=S.tmTeam, R=S.rost, w=dcWork(team), eff=effStarters(R,team), A=eff.find(n=>n.nk===nk), B=eff.find(n=>n.rid===candId), cand=R[candId];
+  if(B&&B.nk!==nk) w.ov[B.nk]=A.rid>=0?R[A.rid].name:"-";
+  w.ov[nk]=cand.name; if(w.bk[nk]){ w.bk[nk]=w.bk[nk].map(n=>n===cand.name?null:n); dcTrim(w,nk); } S.tmPick=""; renderTeams(); }
+function setBackup(nk,i,name){ const w=dcWork(S.tmTeam), a=(w.bk[nk]||[]).slice(); while(a.length<2) a.push(null);
+  a[i]=name; if(name&&a[1-i]===name) a[1-i]=null; w.bk[nk]=a; dcTrim(w,nk); S.tmPick=""; renderTeams(); }
 function pickerHtml(R){
-  if(!S.tmPick) return ""; const eff=effStarters(R,S.tmTeam), A=eff.find(n=>n.nk===S.tmPick); if(!A) return ""; const g=slotGroup(A);
-  const cands=R.filter(x=>x.team===S.tmTeam&&x.m&&x.id!==A.rid&&posGroup(x.m.r.position)===g).map(x=>{ const B=eff.find(n=>n.rid===x.id); return {x,r:x.m.r,B}; }).filter(c=>!c.B||slotGroup(c.B)===g)
-    .sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
-  const cur=A.m&&A.m.r;
-  return `<div class="panel pick"><div class="note" style="margin-bottom:6px"><b>${esc(A.slot)}</b>: ${esc(cur?cur.name:A.name)}. Choose a replacement from your roster (${GROUPNAME[g]||g}). If he already starts at another spot, the two swap places. <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div>
+  if(!S.tmPick) return ""; const team=S.tmTeam, w=dcWork(team), eff=effStarters(R,team), A=eff.find(n=>n.nk===S.tmPick); if(!A) return "";
+  const g=slotGroup(A), mode=S.tmPickMode||"start", bi=mode==="b1"?0:mode==="b2"?1:-1, cur=A.m&&A.m.r, bk=w.bk[A.nk]||[];
+  let cands=R.filter(x=>x.team===team&&x.m&&x.id!==A.rid&&posGroup(x.m.r.position)===g).map(x=>({x,r:x.m.r,B:eff.find(n=>n.rid===x.id)}));
+  if(bi<0) cands=cands.filter(c=>!c.B||slotGroup(c.B)===g);
+  cands.sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+  const tabs=[["start","Starter"],["b1","Backup 1"],["b2","Backup 2"]].map(([k,l])=>`<button class="chip" data-pm="${k}" aria-pressed="${mode===k}">${l}</button>`).join(" ");
+  const head=bi<0?`<b>${esc(A.slot)}</b>: ${esc(cur?cur.name:A.name)}. Choose a replacement from your roster (${GROUPNAME[g]||g}). If he already starts at another spot, the two swap places.`
+    :`Backup ${bi+1} for <b>${esc(A.slot)}</b> (${esc(cur?cur.name:A.name)}). Backups are shown on the chart but do not count in the lineup ratings.${bk[bi]?` Now: ${esc(bk[bi])}. <button class="btn" data-bclear="1">Clear</button>`:""}`;
+  const btn=c=>bi<0?`<button class="btn primary" data-swap="${c.x.id}">${c.B?"Swap":"Use"}</button>`:(bk[bi]===c.x.name?'<span class="dim">Current</span>':`<button class="btn primary" data-bset="${c.x.id}">Set</button>`);
+  return `<div class="panel pick"><div class="group" style="margin-bottom:6px">${tabs} <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div><div class="note" style="margin-bottom:6px">${head}</div>
   <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th><th class="num">Grade</th><th class="num">Madden</th><th class="num hm">Year 3</th><th></th></tr></thead><tbody>
-  ${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td><td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td><td><button class="btn primary" data-swap="${c.x.id}">${c.B?"Swap":"Use"}</button></td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
+  ${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td><td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td><td>${btn(c)}</td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
 function editBar(R){
-  const sum=(list)=>{ const g=list.filter(x=>x.m).map(x=>x.m.r); return {pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),y3:avgOf(g.map(r=>r.proj_y3))}; };
-  const base=starterList(R,S.tmTeam).map(x=>Object.assign({},x)), eff=effStarters(R,S.tmTeam);
+  const team=S.tmTeam, sum=(list)=>{ const g=list.filter(x=>x.m).map(x=>x.m.r); return {pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),y3:avgOf(g.map(r=>r.proj_y3))}; };
+  const eff=effStarters(R,team), base=effStarters(R,team,dcSaved(team));
   const dl=(a,b)=>a==null||b==null||Math.abs(a-b)<0.05?"":`<small class="dlt ${a>b?"up":"dn"}">${a>b?"+":""}${(a-b).toFixed(1)}</small>`;
   const row=(lab,u)=>{ const a=sum(u?eff.filter(x=>x.unit===u):eff), b=sum(u?base.filter(x=>x.unit===u):base); return `<tr class="${u?"":"total"}"><td><b>${lab}</b></td><td class="num">${a.pg==null?"–":gradeChip(a.pg)}${dl(a.pg,b.pg)}</td><td class="num">${a.md==null?"–":bigPill(a.md)}${dl(a.md,b.md)}</td><td class="num">${pv(a.y3)}${dl(a.y3,b.y3)}</td></tr>`; };
-  return `<div class="btnrow" style="margin:4px 0 8px"><button class="btn ${S.tmEdit?"primary":""}" id="tm-edit">${S.tmEdit?"Done (discard changes)":"Edit depth chart"}</button>${S.tmEdit?'<button class="btn" id="tm-reset">Reset lineup</button>':""}</div>`
-   +(S.tmEdit?`<div class="note" style="margin-bottom:6px">Editing: click any player on the field, then pick a replacement from your roster. Linemen swap with linemen, corners with safeties, and so on. Changes are only a what-if on this page. Your roster file is never changed, and pressing Done puts the original lineup back.</div>
-   <div class="tablewrap" style="margin-bottom:8px"><table><thead><tr><th>Edited lineup</th><th class="num">Grade</th><th class="num">Madden</th><th class="num">Year 3</th></tr></thead><tbody>${row("Offense","Offense")}${row("Defense","Defense")}${row("Special teams","Special teams")}${row("All starters","")}</tbody></table></div>`+pickerHtml(R):""); }
+  return `<div class="btnrow" style="margin:4px 0 8px"><button class="btn ${S.tmEdit?"primary":""}" id="tm-edit">${S.tmEdit?"Done editing":"Edit depth chart"}</button>${S.tmEdit?'<button class="btn" id="tm-reset">Reset to sheet lineup</button><button class="btn" id="tm-autobk">Auto-fill backups</button><button class="btn" id="tm-clrbk">Clear backups</button>':""}</div>`
+   +(S.tmEdit?`<div class="note" style="margin-bottom:6px">Editing: click any slot on the field, then choose a starter or a first or second backup from your roster. Linemen swap with linemen, corners with safeties, and so on. Only starters count in the ratings. Use Save in the Depth charts box above to keep your changes. Your roster file is never changed. The arrows below compare against the last saved version.</div>
+   <div class="tablewrap" style="margin-bottom:8px"><table><thead><tr><th>Current lineup</th><th class="num">Grade</th><th class="num">Madden</th><th class="num">Year 3</th></tr></thead><tbody>${row("Offense","Offense")}${row("Defense","Defense")}${row("Special teams","Special teams")}${row("All starters","")}</tbody></table></div>`+pickerHtml(R):""); }
 const lastNm=n=>{ const t=String(n||"").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i,"").split(" "); return t.length>1?t[0][0]+". "+t.slice(1).join(" "):t[0]; };
 const OLORD={LT:0,LG:1,G1:1,C:2,C1:2,RG:3,G2:3,RT:4};
 function depthLayout(unit,list){
@@ -1351,18 +1413,122 @@ function depthLayout(unit,list){
     const ol=g(/^(LT|LG|C1?|RG|RT|G[12])$/).sort((a,b)=>OLORD[k(a)]-OLORD[k(b)]); const xs=[26,37,48,59,70]; ol.forEach((x,i)=>put(x,xs[Math.min(i,4)],30));
   } else if(unit==="Defense"){
     const edge=list.filter(x=>/^EDGE/.test(k(x))), dt=list.filter(x=>/^(DT|DL)/.test(k(x))), lb=list.filter(x=>/^LB/.test(k(x))), cb=list.filter(x=>/^CB/.test(k(x))), sf=list.filter(x=>/^(S\d|FS|SS)/.test(k(x)));
-    put(edge[0],22,28); put(dt[0],40,28); put(dt[1],60,28); put(edge[1],78,28);
-    const lx=lb.length>=3?[26,50,74]:[38,62]; lb.forEach((x,i)=>put(x,lx[i],50));
-    put(cb[0],8,44); put(cb[1],92,44); put(sf[0],36,76); put(sf[1],64,76);
+    const xs=n=>n===1?[50]:n===2?[36,64]:n===3?[26,50,74]:n===4?[22,40,60,78]:Array.from({length:n},(_,i)=>16+i*(68/Math.max(1,n-1)));
+    const dl=[edge[0]].concat(dt,[edge[1]]).filter(Boolean), dx=xs(dl.length); dl.forEach((x,i)=>put(x,dx[i],26));
+    const lx=xs(lb.length); lb.forEach((x,i)=>put(x,lx[i],47));
+    put(cb[0],8,44); put(cb[1],92,44); put(cb[2],22,66);
+    const sx=sf.length===3?[28,50,72]:[36,64]; sf.forEach((x,i)=>put(x,sx[i],80));
   } else { put(list.find(x=>/^K/.test(k(x))),38,50); put(list.find(x=>/^P/.test(k(x))),62,50); }
   return out;
 }
-function depthNode(n){ const x=n.x, r=x.m&&x.m.r; const md=r?mval(r):null;
-  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(x.slot)}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${md==null?'<span class="dim">–</span>':bigPill(md)}</span><span class="fy">Y3 ${r&&r.proj_y3!=null?Math.round(r.proj_y3):"–"}</span></div>`; }
+function depthNode(n){ const x=n.x, r=x.m&&x.m.r; const md=r?mval(r):null, w=dcWork(S.tmTeam), bm=dcMap(S.rost,S.tmTeam);
+  const bks=(w.bk[x.nk]||[]).map((nm,i)=>nm&&nm!==x.name?`<span class="fb2" title="Backup ${i+1}: ${esc(nm)}">${i+1}. ${esc(lastNm(nm))}</span>`:"").join("");
+  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(x.slot)}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${md==null?'<span class="dim">–</span>':bigPill(md)}</span><span class="fy">Y3 ${r&&r.proj_y3!=null?Math.round(r.proj_y3):"–"}</span>${bks}</div>`; }
+function backupsTable(R){
+  const team=S.tmTeam, w=dcWork(team), bm=dcMap(R,team), eff=effStarters(R,team); if(!eff.length) return "";
+  const cell=nm=>{ const y=nm&&bm.get(nm), r=y&&y.m&&y.m.r; if(!nm) return '<span class="dim">–</span>'; return r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${mval(r)==null?"":pill(mval(r))}`:esc(nm)+' <small class="dim">no data</small>'; };
+  const rows=eff.map(n=>{ const b=w.bk[n.nk]||[], r=n.m&&n.m.r; return `<tr><td class="dim">${esc(n.slot)}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${mval(r)==null?"":pill(mval(r))}`:`<span class="nodata">${esc(n.name)}</span>`}</td><td style="white-space:normal">${cell(b[0]&&b[0]!==n.name?b[0]:null)}</td><td style="white-space:normal">${cell(b[1]&&b[1]!==n.name?b[1]:null)}</td></tr>`; }).join("");
+  return `<h3 style="margin:14px 0 4px">Starters and backups</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Starter</th><th>Backup 1</th><th>Backup 2</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note" style="margin-top:6px">Backups are your own picks (use Edit depth chart, then pick a slot). They do not count in the lineup ratings or in Team needs.</div>`;
+}
 function depthHtml(R){
   const list=effStarters(R,S.tmTeam);
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
-  return editBar(R)+part("Offense",520)+part("Defense",500)+part("Special teams",110)+`<div class="note" style="margin-top:6px">Starters only, placed by the slot labels on your sheet. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
+  return editBar(R)+part("Offense",580)+part("Defense",620)+part("Special teams",130)+backupsTable(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
+}
+/* ---------- depth chart bar: save, schemes, share, export ---------- */
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64d=s=>JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g,"+").replace(/_/g,"/")))));
+function shareParse(){ try{ const m=String(location.hash).match(/^#dc=([\w-]+)/); if(!m) return null; const o=b64d(m[1]);
+  if(!o||typeof o.t!=="string"||typeof o.o!=="object") return null; return o; }catch(e){ return null; } }
+function shareLink(team){ const w=dcWork(team); const bk={}; for(const k of Object.keys(w.bk)) if(w.bk[k].some(Boolean)) bk[k]=w.bk[k];
+  return String(location.href).split("#")[0]+"#dc="+b64e({t:team,n:w.name,s:w.scheme,o:w.ov,b:bk}); }
+function applyShare(){ const o=S.shareIn; if(!o||!S.rost||!S.rost.length) return; const teams=[...new Set(S.rost.map(x=>x.team))];
+  const team=teams.find(t=>t===o.t)||teams.find(t=>TMK(t)===TMK(o.t)&&TMK(t)!=="other"); S.shareIn=null;
+  try{ history.replaceState(null,"",String(location.href).split("#")[0]); }catch(e){}
+  if(!team){ S.dcMsg="That shared depth chart is for a team ("+String(o.t).slice(0,40)+") that is not in your rosters."; S.view="teams"; render(); return; }
+  const ok=k=>typeof k==="string"&&k.length<40, ov={}, bk={};
+  for(const k of Object.keys(o.o||{})) if(ok(k)&&typeof o.o[k]==="string"&&o.o[k].length<80) ov[k]=o.o[k];
+  for(const k of Object.keys(o.b||{})) if(ok(k)&&Array.isArray(o.b[k])) bk[k]=o.b[k].slice(0,2).map(v=>typeof v==="string"&&v.length<80?v:null);
+  S.dc=S.dc||{}; S.dc[team]={id:null,name:String(o.n||"Shared depth chart").slice(0,60),scheme:SCHEMES[o.s]?o.s:"sheet",ov,bk,shared:true};
+  S.tmTeam=team; S.view="teams"; S.tmView="depth"; S.tmPick=""; S.dcMsg="This is a depth chart someone shared with you. It is not saved yet. Press Save to keep a copy."; render(); }
+function dcSave(asNew){ const team=S.tmTeam, w=dcWork(team), t=dcTeam(team), inp=($("#dc-name")||{}).value||"";
+  let name=inp.trim()||(w.id?w.name:(SCHEMES[w.scheme]?SCHEMES[w.scheme].label:"My depth chart")); name=name.slice(0,60);
+  if(t.charts.some(c=>c.name===name&&(asNew||c.id!==w.id))) name=name+" (2)";
+  const data={name,scheme:w.scheme,ov:Object.assign({},w.ov),bk:JSON.parse(JSON.stringify(w.bk))};
+  if(w.id&&!asNew){ const c=t.charts.find(c=>c.id===w.id); if(c) Object.assign(c,data); else t.charts.push(Object.assign({id:w.id},data)); }
+  else { w.id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5); t.charts.push(Object.assign({id:w.id},data)); }
+  w.name=name; delete w.shared; delete w.lg; t.active=w.id; S.dcMsg=dcPersist()?`Saved “${name}”.`:"Could not save: this browser is blocking storage. Use Export to keep your charts."; renderTeams(); }
+function dcExport(only){ const tm=only?{[only]:dcTeam(only)}:dcStore().teams, key=only?TMK(only):"", fname=only?"depth_"+(key!=="other"?key:String(only).toLowerCase().replace(/[^a-z0-9]+/g,"_"))+".json":"piss_depth_charts.json";
+  const blob=new Blob([JSON.stringify({app:"piss-depth",v:1,exported:new Date().toISOString(),teams:tm},null,1)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  const n=Object.values(tm).reduce((s,t)=>s+t.charts.length,0); S.dcMsg=n?`Exported ${n} saved depth chart${n>1?"s":""}${only?" for "+only+" as "+fname:""}.`:"Exported, but nothing is saved yet."; renderTeams(); }
+function dcImport(text){ let o; try{ o=JSON.parse(text); }catch(e){ S.dcMsg="That file could not be read."; return renderTeams(); }
+  if(!o||o.app!=="piss-depth"||!o.teams||typeof o.teams!=="object"){ S.dcMsg="That does not look like an exported depth chart file."; return renderTeams(); }
+  let add=0, rep=0; const s=dcStore();
+  for(const team of Object.keys(o.teams)){ const src=o.teams[team]; if(!src||!Array.isArray(src.charts)) continue; const t=dcTeam(team);
+    for(const c of src.charts){ if(!c||typeof c.name!=="string"||typeof c.ov!=="object") continue;
+      const data={name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{})};
+      const ex=t.charts.find(x=>x.name===data.name); if(ex){ Object.assign(ex,data); rep++; if(S.dc&&S.dc[team]&&S.dc[team].id===ex.id) delete S.dc[team]; }
+      else { let id=String(c.id||"c"+Date.now().toString(36)+add); while(t.charts.some(x=>x.id===id)) id+="x"; t.charts.push(Object.assign({id},data)); add++; } } }
+  S.dcMsg=(add||rep)?`Imported ${add} new and ${rep} updated depth chart${add+rep>1?"s":""}.`+(dcPersist()?"":" Could not save them in this browser."):"No depth charts were found in that file."; renderTeams(); }
+function dcBar(R){
+  const team=S.tmTeam, t=dcTeam(team), w=dcWork(team), dirty=dcDirty(team);
+  const lg=dcLeague(team);
+  const opts='<option value="">Roster sheet lineup</option>'+(t.charts.length?`<optgroup label="Saved in this browser">${t.charts.map(c=>`<option value="${esc(c.id)}" ${c.id===w.id&&!w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:"")
+    +(lg.length?`<optgroup label="Shared with the league">${lg.map(c=>`<option value="L:${esc(c.id)}" ${c.id===w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:"");
+  const sch='<option value="sheet">As on your sheet</option>'+Object.keys(SCHEMES).map(k=>`<option value="${k}" ${w.scheme===k?"selected":""}>${esc(SCHEMES[k].label)}</option>`).join("");
+  const msg=S.dcMsg||""; S.dcMsg="";
+  return `<div class="panel" id="dc-panel"><h3>Depth charts${dirty?' <span class="dcflag">Unsaved changes</span>':""}</h3>
+   <div class="dcrow"><label>Chart<select id="dc-sel" aria-label="Saved depth chart">${opts}</select></label><label>Defensive scheme<select id="dc-scheme" aria-label="Defensive scheme">${sch}</select></label>
+    <label>Name<input type="text" id="dc-name" placeholder="Name this depth chart" value="${esc(w.id||w.shared||w.lg?w.name:"")}" maxlength="60"></label>
+    <button class="btn primary" id="dc-save" ${!dirty&&w.id?"disabled":""}>Save</button>${w.id?'<button class="btn" id="dc-saveas">Save as new</button>':""}${dirty?'<button class="btn" id="dc-discard">Discard changes</button>':""}${w.id?`<button class="btn" id="dc-del">${S.dcDel===w.id?"Click again to delete":"Delete"}</button>`:""}</div>
+   <div class="dcrow"><button class="btn" id="dc-share">Copy share link</button><button class="btn" id="dc-expt">Export this team</button><button class="btn" id="dc-exp">Export all</button><button class="btn" id="dc-imp">Import…</button><input type="file" id="dc-file" accept=".json,application/json" hidden></div>
+   ${S.dcLink?`<div class="dcrow"><input type="text" id="dc-link" readonly value="${esc(S.dcLink)}" aria-label="Share link"></div>`:""}
+   <div class="note" id="dc-msg" role="status">${esc(msg)}</div>
+   <div class="note" style="margin-top:4px">The chart you pick here sets the starters used in the ratings and Team needs for this team. Charts you save are kept in this browser only. Charts under "Shared with the league" come from depth chart files on the site (one per team, such as depth_vipers.json) and can be copied with Save. Export, Import and the share link move them between devices or to a friend. A friend needs the same roster file loaded to see them. Switching the scheme refills the defense from your roster (your sheet's starters first, then the best match by position); you can then edit any slot.</div></div>`;
+}
+function wireDC(){
+  const team=S.tmTeam, R=S.rost, w=dcWork(team), q=id=>document.getElementById(id);
+  const sel=q("dc-sel"); if(!sel) return;
+  const guard=()=>{ if(dcDirty(team)){ S.dcMsg="Save or discard your changes first."; renderTeams(); return true; } return false; };
+  sel.onchange=e=>{ if(guard()) return; if(String(e.target.value).startsWith("L:")){ const c=dcLeague(team).find(x=>"L:"+x.id===e.target.value); if(c){ S.dc[team]={id:null,name:c.name,scheme:c.scheme,ov:Object.assign({},c.ov),bk:JSON.parse(JSON.stringify(c.bk)),lg:c.id}; S.tmPick=""; S.dcLink=""; S.dcMsg="This chart comes from the league's shared file. You can edit it, then press Save to keep your own copy."; renderTeams(); } return; } const t=dcTeam(team); t.active=e.target.value||null; dcPersist(); delete S.dc[team]; S.tmPick=""; S.dcLink=""; renderTeams(); };
+  q("dc-scheme").onchange=e=>{ w.scheme=e.target.value; schemeFill(R,team,w); S.tmPick=""; renderTeams(); };
+  q("dc-save").onclick=()=>dcSave(false);
+  const sa=q("dc-saveas"); if(sa) sa.onclick=()=>dcSave(true);
+  const dd=q("dc-discard"); if(dd) dd.onclick=()=>{ delete S.dc[team]; S.tmPick=""; renderTeams(); };
+  const dl=q("dc-del"); if(dl) dl.onclick=()=>{ if(S.dcDel!==w.id){ S.dcDel=w.id; renderTeams(); return; } const t=dcTeam(team); t.charts=t.charts.filter(c=>c.id!==w.id); t.active=null; S.dcDel=""; dcPersist(); delete S.dc[team]; S.dcMsg="Deleted."; renderTeams(); };
+  q("dc-share").onclick=()=>{ const l=shareLink(team); S.dcLink=l; let ok=false; try{ navigator.clipboard.writeText(l).then(()=>{ const m=q("dc-msg"); if(m) m.textContent="Link copied. Anyone with the same roster file can open it."; },()=>{}); ok=true; }catch(e){}
+    S.dcMsg=ok?"Share link ready (copied if your browser allows it).":"Copy the link below."; renderTeams(); setTimeout(()=>{ const i=q("dc-link"); if(i){ i.focus(); i.select(); } },30); };
+  q("dc-exp").onclick=()=>dcExport(); q("dc-expt").onclick=()=>dcExport(team);
+  const f=q("dc-file"); q("dc-imp").onclick=()=>f.click();
+  f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>dcImport(String(rd.result)); rd.readAsText(file); };
+}
+/* ---------- team comparison radar ---------- */
+const RADC={vipers:"#2f9e63",bengals:"#f26a21",lions:"#3b6db5",other:"#8a8f8c"};
+function radMark(shape,x,y,c){ const f=`fill="${c}" stroke="var(--surface)" stroke-width="1.2"`;
+  return shape===1?`<rect x="${(x-4).toFixed(1)}" y="${(y-4).toFixed(1)}" width="8" height="8" ${f}/>`:shape===2?`<path d="M${x.toFixed(1)} ${(y-5.5).toFixed(1)}L${(x+5.5).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y+5.5).toFixed(1)}L${(x-5.5).toFixed(1)} ${y.toFixed(1)}Z" ${f}/>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" ${f}/>`; }
+function radarPanel(R){
+  const teams=[...new Set(R.map(x=>x.team))]; if(teams.length<2) return "";
+  const axes=["QB","RB","WR","TE","OL","DL","LB","CB","S"], off=S.radOff=S.radOff||new Set();
+  const data=teams.map(t=>{ const m={}; for(const n of teamNeeds(R,t)) if(n.avg!=null) m[n.g]=n.avg; return m; });
+  const LO=50,HI=90,cx=210,cy=205,rad=135, ang=i=>-Math.PI/2+i*2*Math.PI/axes.length;
+  const pt=(i,v)=>{ const f=Math.max(0,Math.min(1,(v-LO)/(HI-LO))); return [cx+rad*f*Math.cos(ang(i)),cy+rad*f*Math.sin(ang(i))]; };
+  let g="";
+  for(const v of [60,70,80,90]) g+=`<polygon points="${axes.map((_,i)=>pt(i,v).map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="1"/><text x="${cx+4}" y="${(pt(0,v)[1]-2).toFixed(1)}" font-size="10">${v}</text>`;
+  axes.forEach((a,i)=>{ const [x,y]=pt(i,HI), lx=cx+(rad+20)*Math.cos(ang(i)), ly=cy+(rad+20)*Math.sin(ang(i)), c=Math.cos(ang(i));
+    g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${Math.abs(c)<0.3?"middle":c>0?"start":"end"}" font-size="12" style="fill:var(--fg);font-weight:600">${a}</text>`; });
+  teams.forEach((t,ti)=>{ if(off.has(t)) return; const col=RADC[TMK(t)]||RADC.other, pts=axes.map((a,i)=>pt(i,data[ti][a]??LO));
+    g+=`<polygon points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="${col}" fill-opacity="0.13" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    axes.forEach((a,i)=>{ if(data[ti][a]!=null) g+=radMark(ti%3,pts[i][0],pts[i][1],col); }); });
+  const vis=teams.filter(t=>!off.has(t));
+  const chips=teams.map((t,ti)=>`<button class="chip" data-rt="${esc(t)}" aria-pressed="${!off.has(t)}"><span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>${esc(t)}</button>`).join(" ");
+  const rows=axes.map(a=>{ const vals=teams.map((t,ti)=>data[ti][a]); const best=vis.length>1?Math.max(...teams.map((t,ti)=>off.has(t)||vals[ti]==null?-1:vals[ti])):-1;
+    return `<tr><td><b>${a}</b></td>${teams.map((t,ti)=>off.has(t)?'<td class="num dim">·</td>':`<td class="num" ${vals[ti]!=null&&vals[ti]===best?'style="background:var(--accent-soft)"':""}>${vals[ti]==null?'<span class="dim">–</span>':pill(vals[ti])}</td>`).join("")}</tr>`; }).join("");
+  const lab="Radar chart of average starter outlook by position group for "+teams.join(", ");
+  return `<div class="panel"><h3>Compare teams</h3><div class="group" style="margin-bottom:8px">${chips}</div>
+   <div class="rad"><svg viewBox="0 0 420 410" role="img" aria-label="${esc(lab)}">${g}</svg>
+   <div class="rt"><div class="tablewrap"><table><thead><tr><th>Group</th>${teams.map((t,ti)=>`<th class="num" style="cursor:default" title="${esc(t)}">${esc(TMB[TMK(t)]||t.slice(0,3).toUpperCase())}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="note" style="margin-top:6px">Each corner is a position group. Farther out is stronger, on a scale from 50 to 90. The value is the average outlook of that group's starters (the average of his latest Madden rating and his projected year 3 rating). The shaded cell is the strongest team in each group. Each team follows its active depth chart, so picking a different chart or scheme changes the shape. Kickers and punters are left out because they have no projections. A missing group sits at the centre.</div></div></div></div>`;
 }
 function startersPanel(R){
   const units=["Offense","Defense","Special teams"], all=effStarters(R,S.tmTeam);
@@ -1404,7 +1570,7 @@ function needsPanel(R){
   const lvl={High:"b70",Medium:"b75",Solid:"b80"};
   const targets=g=>ROWS.filter(r=>String(r.draft_year)===S.needCls&&needPos(r.position)===g&&r.prospect_grade!=null).sort((a,b)=>b.prospect_grade-a.prospect_grade).slice(0,3);
   const row=n=>{ const t=targets(n.g), w=n.weak;
-    const why=n.level==="No data"?`No rating or projection yet for ${esc(n.weak.name)}`:n.holes?`${n.holes} starter${n.holes>1?"s":""} not found in your results`:`Weakest starter: ${esc(w.name)} (${Math.round(w.o)})`+(n.bench?`. Bench option: ${esc(n.bench.r.name)} (${Math.round(n.bench.o)})`:"");
+    const why=n.level==="No data"?`No rating or projection yet for ${esc(n.weak.name)}`:n.holes?`${n.holes} starter${n.holes>1?"s":""} empty or not found in your results`:`Weakest starter: ${esc(w.name)} (${Math.round(w.o)})`+(n.bench?`. Bench option: ${esc(n.bench.r.name)} (${Math.round(n.bench.o)})`:"");
     return `<tr><td><b>${n.g}</b><small class="dim" style="display:block">${n.st.length} starter${n.st.length>1?"s":""}</small></td>
      <td class="num"><span class="stag ${n.level==="High"?"sb":n.level==="Medium"?"sm":n.level==="Solid"?"sg":"sn"}">${n.level==="Solid"||n.level==="No data"?n.level:n.level+" need"}</span></td>
      <td class="num">${pill(n.avg)}</td><td class="num hm">${pill(n.mn)}</td>
@@ -1418,7 +1584,7 @@ function needsPanel(R){
 function renderTeams(){
   rosterInit(); const R=S.rost;
   if(!R||!R.length){
-    $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Teams</h2>
+    $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Teams</h2>${S.shareIn?'<div class="note" style="margin-bottom:8px">A shared depth chart is waiting. Import the roster file below and it will open.</div>':""}
      <p>Import your league's rosters to see which players are on which team, with their projections next to them. Rosters stay in this browser only. They are not uploaded or published anywhere.</p>
      <div class="panel"><h3>Import a roster file</h3><button class="btn primary" id="tm-load">Choose roster CSV…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><div class="note" id="tm-msg" style="margin-top:6px">The file needs these columns: <b>team, unit, name, year</b> (the draft year). Optional: slot, match_name and match_year (to point a row at a specific player when the spelling differs; put a dash in match_name to say a player is not on the board).</div></div></div>`;
     wireTeamsLoad(); return; }
@@ -1429,7 +1595,7 @@ function renderTeams(){
    <div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">Players</th><th class="num hm">Found</th><th class="num">80+</th><th class="num">75+</th><th class="num">Avg grade</th><th class="num">Avg Madden</th><th class="num hm">Avg Y3</th></tr></thead><tbody>
    ${teams.map(t=>{const x=stats(t); return `<tr class="clickrow ${t===S.tmTeam?"picked":""}" data-t="${esc(t)}"><td><b>${esc(t)}</b></td><td class="num">${x.n}</td><td class="num hm">${x.m}</td><td class="num">${x.b80}</td><td class="num">${x.b75}</td><td class="num">${x.pg==null?"–":gradeChip(x.pg)}</td><td class="num">${x.md==null?"–":pill(x.md)}</td><td class="num hm">${x.y3==null?"–":pill(x.y3)}</td></tr>`;}).join("")}</tbody></table></div>
    <div class="note" style="margin:6px 0 10px">80+ and 75+ count players projected at that level by year 3. Averages cover the players found in your results. Madden is each player's latest actual rating, so it is blank for players not in the Madden file.</div>
-   <h2>${esc(S.tmTeam)}</h2>${startersPanel(R)}${needsPanel(R)}<div class="group" style="margin-bottom:8px">${[["list","List"],["depth","Depth chart"]].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${(S.tmView||"list")===k}">${l}</button>`).join("")}</div><div class="group" style="margin-bottom:8px${S.tmView==="depth"?";display:none":""}">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}</div>`;
+   ${radarPanel(R)}<h2>${esc(S.tmTeam)}</h2>${dcBar(R)}${startersPanel(R)}${needsPanel(R)}<div class="group" style="margin-bottom:8px">${[["list","List"],["depth","Depth chart"]].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${(S.tmView||"list")===k}">${l}</button>`).join("")}</div><div class="group" style="margin-bottom:8px${S.tmView==="depth"?";display:none":""}">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}</div>`;
   if(S.tmView==="depth"){ h+=depthHtml(R)+"</div>"; wireTeams(h); return; }
   let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||x.unit===S.tmUnit));
   const unsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
@@ -1443,13 +1609,20 @@ function renderTeams(){
 }
 function wireTeams(h){
   $("#main").innerHTML=h; wireTeamsLoad();
-  document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;renderTeams();});
+  document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;S.tmPick="";S.dcLink="";renderTeams();});
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-u]").forEach(b=>b.onclick=()=>{S.tmUnit=b.dataset.u;renderTeams();});
   document.querySelectorAll("#main tr[data-i], #main .fn[data-i]").forEach(tr=>tr.onclick=()=>{ if(S.tmEdit&&tr.classList.contains("fn")) return; openPlayer(+tr.dataset.i); });
   document.querySelectorAll("#main .fn[data-nk]").forEach(n=>{ if(S.tmEdit) n.onclick=()=>{ S.tmPick=n.dataset.nk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); }; });
-  const te=$("#tm-edit"); if(te) te.onclick=()=>{ S.tmEdit=!S.tmEdit; if(!S.tmEdit){ S.tmOv={}; } S.tmPick=""; renderTeams(); };
-  const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ S.tmOv={}; S.tmPick=""; renderTeams(); };
+  const te=$("#tm-edit"); if(te) te.onclick=()=>{ S.tmEdit=!S.tmEdit; S.tmPick=""; renderTeams(); };
+  const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ Object.assign(dcWork(S.tmTeam),{scheme:"sheet",ov:{},bk:{}}); S.tmPick=""; renderTeams(); };
+  const ab=$("#tm-autobk"); if(ab) ab.onclick=()=>{ autoBackups(S.rost,S.tmTeam); renderTeams(); };
+  const cbk=$("#tm-clrbk"); if(cbk) cbk.onclick=()=>{ dcWork(S.tmTeam).bk={}; renderTeams(); };
+  document.querySelectorAll("#main [data-pm]").forEach(b=>b.onclick=()=>{ S.tmPickMode=b.dataset.pm; renderTeams(); });
+  document.querySelectorAll("#main [data-bset]").forEach(b=>b.onclick=()=>setBackup(S.tmPick,S.tmPickMode==="b2"?1:0,S.rost[+b.dataset.bset].name));
+  document.querySelectorAll("#main [data-bclear]").forEach(b=>b.onclick=()=>setBackup(S.tmPick,S.tmPickMode==="b2"?1:0,null));
+  document.querySelectorAll("#main [data-rt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.rt; if(S.radOff.has(t)) S.radOff.delete(t); else S.radOff.add(t); renderTeams(); });
+  wireDC();
   const px=$("#tm-pickx"); if(px) px.onclick=()=>{ S.tmPick=""; renderTeams(); };
   document.querySelectorAll("#main [data-swap]").forEach(b=>b.onclick=()=>doSwap(S.tmPick,+b.dataset.swap));
   const nc=$("#tm-ncls"); if(nc) nc.onchange=e=>{S.needCls=e.target.value;renderTeams();};
@@ -1461,7 +1634,7 @@ function wireTeams(h){
 function wireTeamsLoad(){
   const b=$("#tm-load"), f=$("#tm-file"); if(!b||!f) return; b.onclick=()=>f.click();
   f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{
-    try{ const rows=rosterLoad(rd.result); S.rost=rows; S.tmTeam=""; S.tmUnit="All"; S.tmRev=false; try{localStorage.setItem(RLS,String(rd.result));}catch(e){} renderTeams(); }
+    try{ const rows=rosterLoad(rd.result); S.rost=rows; S.tmTeam=""; S.tmUnit="All"; S.tmRev=false; try{localStorage.setItem(RLS,String(rd.result));}catch(e){} if(S.shareIn) applyShare(); else renderTeams(); }
     catch(err){ const m=$("#tm-msg"); if(m) m.textContent="That file could not be read. It needs team, unit, name and year columns."; } }; rd.readAsText(file); };
 }
 
@@ -1520,6 +1693,8 @@ function renderGuide(){
   <p>A summary of one draft class: how many players project at each level, and how strong each position is. The position strength number is the average prospect grade of the five best players at that position, compared with the average class in your data. Click a position to see its top players.</p>
   <h2>Class leaderboards</h2>
   <p>On the Classes tab, pick a measure to rank the class by it. <b>Athletic</b> measures use combine and pro-day testing: 40-yard time, RAS, vertical and broad jump. <b>PFF skill grades</b> are the individual PFF grades (pass blocking, run blocking, route running, hands, rushing, passing, pass rush, run defense, coverage, tackling), averaged over the player's last three college seasons and weighted by snaps. <b>Key metrics</b> are the ones used in the scores: pressure rate for edge rushers, run-stop percentage for linebackers and defensive linemen, and zone route grade for tight ends. Measures that only make sense at certain positions list those positions unless you pick one. Grade-based leaderboards leave out players under the minimum snaps. Testing is missing for roughly a third of players, and the skill grades need a results file made with the updated pipeline.</p>
+  <h2>Depth charts, backups and schemes</h2>
+  <p>On the Teams tab, the Depth charts box controls which lineup each team uses. Pick a chart, then press Edit depth chart on the Depth chart view to change starters or set a first and second backup for any slot. Press Save to keep it. Saved charts come back when you reopen the page in the same browser, and the starters in the active chart are the ones counted in the lineup ratings, Team needs and the team comparison. Backups are shown but never counted. The Defensive scheme menu switches a chart between 4-3, 3-4, nickel 4-2-5 and 3-3-5 and refills the defense from your roster, and you can then edit any slot. Charts listed as "Shared with the league" come from depth chart files that sit next to the page on GitHub (depth_vipers.json, depth_bengals.json and depth_lions.json), so everyone who opens the site sees them, and you can open one and save your own copy. Use Export this team (or Export all) and Import to move charts between devices, or Copy share link to send one chart to a friend. They need the same roster file loaded, and saved charts are per browser, so nothing is shared live.</p>
   <h2>Strengths and weaknesses</h2>
   <p>Open any player and look for the Strengths and weaknesses section. It compares his PFF numbers with every other player at his position in the results and lists what is clearly good (top 15%) or clearly bad (bottom 15%): things like route running against zone or man coverage, how well a quarterback plays under pressure or against the blitz, how elusive a back is, tackling, pressure rate, pass protection and athletic testing. Each item shows the number behind it and where it ranks. The strongest items come first, and if several stats describe the same thing, only the most extreme one is shown. Numbers cover his last three college seasons and are skipped when he did not play enough snaps for them to mean much. The man, zone, pressure and blitz splits only appear once your results file was made with the newest pipeline. These are descriptions of how he played in college, not part of any score.</p>
   <h2>Sleepers and busts</h2>
@@ -1615,9 +1790,11 @@ $("#file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new 
       prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · loaded from ${f.name}`; closeDrawer(); render(); }
     catch(err){ $("#main").innerHTML='<div class="empty">That file does not look like piss_results.csv.</div>'; } };
   rd.readAsText(f); e.target.value=""; };
+S.shareIn=shareParse();
 fetch("piss_results.csv").then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
-  .then(t=>{ const rows=toRows(t); prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; render();
-    fetch("rosters.csv").then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; rosterInit(); if(S.rost&&S.rost.length) return; try{ S.rost=rosterLoad(t); S.rostShared=true; render(); }catch(e){} }).catch(()=>{}); })
+  .then(t=>{ const rows=toRows(t); Promise.all(["depth_charts.json","depth_vipers.json","depth_bengals.json","depth_lions.json"].map(f=>fetch(f).then(r=>r.ok?r.text():null).catch(()=>null))).then(a=>{ S.dcLeague={}; a.forEach(t=>{ if(t) dcLeagueLoad(t); }); if(S.view==="teams"&&S.rost&&!S.tmEdit) render(); });
+    prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; rosterInit(); if(S.shareIn){ if(S.rost) { applyShare(); } else S.view="teams"; } if(!S.shareIn||!S.rost) render();
+    fetch("rosters.csv").then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; rosterInit(); if(S.rost&&S.rost.length) return; try{ S.rost=rosterLoad(t); S.rostShared=true; if(S.shareIn) applyShare(); else render(); }catch(e){} }).catch(()=>{}); })
   .catch(()=>{ $("#main").innerHTML='<div class="empty">Could not load the built-in results. Use “Load newer results…” and choose your piss_results.csv.</div>'; });
 })();
 </script>
