@@ -2,7 +2,7 @@
 <title>PISS Explorer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout: toolbar over a table/board, player detail slides in from the right. Scouting-sheet feel: turf green on chalk, rating bands as the only loud color. */
 :root{
@@ -61,6 +61,33 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 button,input,select{font:inherit;color:inherit}
 .app{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;min-height:100%}
+.dnd-sheet{display:none}
+html[data-dnd="on"] .dnd-sheet{display:block;border:2px solid var(--accent);background:linear-gradient(180deg,#2a0f0f,#170b0b);border-radius:10px;padding:12px 14px;margin:10px 0;box-shadow:0 0 0 1px #5b1c1c inset}
+.dsh-name{font:700 22px "Cinzel",Georgia,serif;color:var(--accent)}.dsh-line{font:600 15px "Cinzel",Georgia,serif;margin-top:2px}.dsh-sub{color:var(--muted);font-size:12px;margin:2px 0 8px}
+.dsh-top{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}.dbox{border:1px solid var(--accent);border-radius:8px;padding:5px 4px;text-align:center;background:#1d0d0d}
+.dbox b{display:block;font:700 18px "Cinzel",Georgia,serif;color:var(--fg)}.dbox span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}.dbox small{display:block;font-size:9px;color:var(--muted);line-height:1.2}
+.dsh-abil{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}.dab{position:relative;border:1px solid var(--accent);border-radius:10px 10px 18px 18px;padding:6px 2px 8px;text-align:center;background:#1d0d0d;cursor:help}
+.dab span{display:block;font:700 11px "Cinzel",Georgia,serif;color:var(--accent);letter-spacing:.08em}.dab b{display:block;font:700 22px "Cinzel",Georgia,serif}.dab em{display:inline-block;font-style:normal;font-weight:700;border:1px solid var(--accent);border-radius:12px;padding:0 8px;font-size:13px;margin-top:2px}.dab i{display:block;font-size:9px;color:var(--muted);font-style:normal}
+.dsh-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dsh-cols h4{margin:4px 0;font:600 12px "Cinzel",Georgia,serif;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.dsk{display:flex;align-items:baseline;gap:6px;font-size:13px;border-bottom:1px solid #3a1818;padding:1px 0}.dsk span{width:26px;color:var(--accent);font-size:11px}.dsk b{width:30px}.dsk i{font-style:normal}.dsk small{color:var(--muted)}
+.dsh-tr p{margin:6px 0 0;font-size:13px}
+@media(max-width:520px){.dsh-top,.dsh-abil{grid-template-columns:repeat(3,1fr)}.dsh-cols{grid-template-columns:1fr}}
+/* ---------- D&D mode: red, black and gold ---------- */
+html:root[data-dnd="on"][data-dnd="on"][data-dnd="on"]{--bg:#0c0606;--surface:#170b0b;--surface2:#231111;--fg:#f0e4cf;--muted:#b99f88;--line:#4b1c1c;--accent:#d4a72c;--accent-fg:#160a0a;--accent-soft:#3b1a14;
+ --b85-bg:#d4a72c;--b85-fg:#160a0a;--b80-bg:#8e1b1b;--b80-fg:#ffe2a8;--b75-bg:#5a2417;--b75-fg:#f6d9a0;--b70-bg:#3c2a12;--b70-fg:#e9c880;--bu-bg:#2b1d1b;--bu-fg:#b9a08c;
+ --h5-bg:#d4a72c;--h5-fg:#160a0a;--h4-bg:#8e1b1b;--h4-fg:#ffe2a8;--h3-bg:#2d1c1a;--h3-fg:#c9b199;--h2-bg:#4c3a12;--h2-fg:#f1d687;--h1-bg:#5c1717;--h1-fg:#f4b4a6;
+ --up:#e2b94a;--down:#ef6a55;--shadow:0 12px 40px rgba(0,0,0,.7);color-scheme:dark}
+html[data-dnd="on"] h1,html[data-dnd="on"] h2,html[data-dnd="on"] h3,html[data-dnd="on"] th,html[data-dnd="on"] .tabs button{font-family:"Cinzel",Georgia,"Palatino Linotype",serif;letter-spacing:.04em}
+html[data-dnd="on"] header.top{border-bottom:2px solid var(--accent);box-shadow:0 6px 18px -12px #d4a72c}
+html[data-dnd="on"] h1{color:var(--accent);text-shadow:0 0 14px rgba(212,167,44,.35)}
+html[data-dnd="on"] body{background-image:radial-gradient(ellipse at top,#2a0d0d 0,transparent 60%)}
+html[data-dnd="on"] .tablewrap,html[data-dnd="on"] .panel{border-color:#6b2a22}
+html[data-dnd="on"] .btn.primary{box-shadow:0 0 0 1px #8a6a14 inset}
+#dnd-toggle{font-weight:600}
+html[data-dnd="on"] #dnd-toggle{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.d32{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;font:700 26px "Cinzel",Georgia,serif;color:var(--accent-fg);background:var(--accent);clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);margin-right:10px;vertical-align:middle}
+@media (prefers-reduced-motion:no-preference){.d32.roll{animation:dspin .12s linear infinite}@keyframes dspin{from{transform:rotate(0)}to{transform:rotate(30deg)}}}
+.dice-row{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 0}
 header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 0 10px}
 h1{font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
 h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-transform:none;margin-left:10px}
@@ -308,6 +335,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
       <button id="v-settings" aria-pressed="false">Settings</button>
     </div>
     <span class="spacer"></span>
+    <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D mode</button>
     <button class="btn" id="load">Load newer results…</button>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
   </header>
@@ -814,6 +842,90 @@ function swSection(r){ if(NOPROJ&&NOPROJ.has(r.position)&&r.position!=="LS") { /
   if(!x.str.length&&!x.weak.length) return `<div class="sec"><h3>Strengths and weaknesses</h3><div class="note">Nothing stands out as clearly high or low for his position, or there is not enough PFF data to say.</div></div>`;
   return `<div class="sec"><h3>Strengths and weaknesses</h3><div class="swg"><div class="sws"><h4>Strengths</h4><ul>${x.str.map(o=>item(o,true)).join("")||'<li class="dim">None stand out.</li>'}</ul></div><div class="sww"><h4>Weaknesses</h4><ul>${x.weak.map(o=>item(o,false)).join("")||'<li class="dim">None stand out.</li>'}</ul></div></div>
    <div class="note" style="margin-top:6px">Each item compares his college numbers with the other ${PLUR[r.position]||esc(r.position)+"s"} in the results. Strengths are the top 15% and weaknesses the bottom 15%, and the list shows the most extreme first. Numbers are volume-weighted over his last three college seasons, and players without enough snaps for a stat are skipped.</div></div>`; }
+/* ---------- D&D mode: character sheet (ability scores, class, race, level) ---------- */
+const DPOOL={n:-1};
+const hIn=h=>{ const m=String(h||"").match(/(\d+)'\s*(\d+)?\s*([¼½¾⅛⅜⅝⅞])?/); if(!m) return null; const fr={"¼":.25,"½":.5,"¾":.75,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875}; return (+m[1])*12+(+(m[2]||0))+(fr[m[3]]||0); };
+const dnum=(r,c)=>{ if(c==="height") return hIn(r.height); const v=r[c]; return v==null||v===""||isNaN(+v)?null:+v; };
+function dpool(c,pos){ if(DPOOL.n!==ROWS.length){ for(const k of Object.keys(DPOOL)) delete DPOOL[k]; DPOOL.n=ROWS.length; } const k=c+"|"+(pos||"*"); if(DPOOL[k]) return DPOOL[k];
+  const a=[]; for(const r of ROWS){ if(pos&&r.position!==pos) continue; const v=dnum(r,c); if(v!=null&&!(c==="total_snaps"&&v<=0)) a.push(v); } a.sort((x,y)=>x-y); return DPOOL[k]=a; }
+function dpct(r,c,lower,all){ const v=dnum(r,c); if(v==null) return null; const a=dpool(c,all?null:r.position); if(a.length<25) return null;
+  let lo=0,hi=a.length; while(lo<hi){ const m=(lo+hi)>>1; if(a[m]<v) lo=m+1; else hi=m; } let h2=lo; while(h2<a.length&&a[h2]===v) h2++; const p=((lo+h2)/2)/a.length; return lower?1-p:p; }
+const davg=a=>{ const v=a.filter(x=>x!=null); return v.length?v.reduce((p,q)=>p+q,0)/v.length:null; };
+const DMAIN={QB:"g_pass",RB:"g_run",WR:"g_pass_route",TE:"g_pass_route",OT:"g_pass_block",IOL:"g_pass_block",EDGE:"g_pass_rush",DL:"g_pass_rush",LB:"g_run_defense",CB:"g_coverage",S:"g_coverage"};
+const DSEC={QB:"t_q_acc",RB:"t_rb_elusive",WR:"g_hands",TE:"g_run_block",OT:"g_run_block",IOL:"g_run_block",EDGE:"g_run_defense",DL:"g_run_defense",LB:"g_coverage",CB:"g_tackle",S:"g_tackle"};
+const DPOW={RB:"g_run",WR:"g_run_block",TE:"g_run_block",OT:"g_run_block",IOL:"g_run_block",EDGE:"g_run_defense",DL:"g_run_defense",LB:"g_run_defense",CB:"g_tackle",S:"g_run_defense"};
+function dndFeat(r){ if(r._dF) return r._dF; const p=r.position, P=(c,l,all)=>dpct(r,c,l,all), est=[];
+  const g=(k,v)=>{ if(v==null){ est.push(k); return .5; } return v; };
+  const F={};
+  F.pow=g("STR",davg([P("strength"),P("bench"),P("wt"),DPOW[p]?P(DPOW[p]):null]));
+  F.agi=g("DEX",davg([P("agility"),P("acceleration"),P("speed"),P("40yd",true),P("cone3",true),P("shuttle",true),p==="RB"?P("t_rb_elusive"):null])??P("ras_score",false,true));
+  F.spd=davg([P("speed"),P("40yd",true)])??F.agi;
+  F.dur=g("CON",davg([P("p_stay_y3",false,true),P("total_snaps")]));
+  F.iq=g("INT",davg([P("awareness"),P("pos_grade")]));
+  F.main=DMAIN[p]?P(DMAIN[p]):null; F.sec=DSEC[p]?P(DSEC[p]):null;
+  F.tec=g("WIS",davg([F.main,F.sec]));
+  F.hype=g("CHA",davg([P("consensus_rank",true,true),P("draft_pick",true,true)]));
+  F.ras=P("ras_score",false,true)??F.agi; F.prod=P("pos_grade")??.5; F.run=P("t_q_run"); F.acc=P("t_q_acc"); F.hands=P("g_hands")??F.sec;
+  F.main=F.main??F.tec; F.sec=F.sec??F.tec; F.run=F.run??.5; F.acc=F.acc??F.main; F.hands=F.hands??.5;
+  const hp=P("height"), ha=P("height",false,true), wp=P("wt"), wa=P("wt",false,true);
+  F.hA=(hp!=null&&ha!=null?hp*.65+ha*.35:(hp??ha??.5)); F.wA=davg([wp,wa])??.5; F.haAbs=ha??.5;
+  F.est=est; return r._dF=F; }
+const dstretch=p=>Math.max(0,Math.min(1,(p-.5)*1.3+.5));
+const dscore=p=>Math.round(6+14*dstretch(p)), dmod=s=>Math.floor((s-10)/2), dsgn=n=>(n>=0?"+":"")+n;
+function dndLevel(r){ const m=r.madden_last_ovr??r.madden_ovr, mv=m==null||m===""||isNaN(+m)||+m<=0?null:+m;
+  if(mv!=null) return {lv:Math.max(1,Math.min(20,Math.round(1+19*(mv-50)/49))),src:"current Madden rating "+Math.round(mv)};
+  const g=+r.prospect_grade; if(r.prospect_grade==null||r.prospect_grade===""||isNaN(g)) return {lv:null,src:"no rating"};
+  return {lv:Math.max(1,Math.min(20,Math.round(1+19*(g-10)/90))),src:"prospect grade "+g.toFixed(0)}; }
+const DCLASS={Barbarian:{hd:12,sv:["STR","CON"],t:"Rage: plays angry and wins with power."},Bard:{hd:8,sv:["DEX","CHA"],t:"Bardic Inspiration: the star who lifts the whole offense."},Cleric:{hd:8,sv:["WIS","CHA"],t:"Divine Guidance: reads the field and protects the flock."},
+ Druid:{hd:8,sv:["INT","WIS"],t:"Wild Shape: an athlete who does not fit one mold."},Fighter:{hd:10,sv:["STR","CON"],t:"Second Wind: reliable, durable and well trained."},Monk:{hd:8,sv:["STR","DEX"],t:"Flurry of Blows: quick feet, quick hands, perfect balance."},
+ Paladin:{hd:10,sv:["WIS","CHA"],t:"Lay on Hands: a leader who holds the line."},Ranger:{hd:10,sv:["STR","DEX"],t:"Hunter's Mark: locks onto a target and runs it down."},Rogue:{hd:8,sv:["DEX","INT"],t:"Sneak Attack: wins with timing and angles."},
+ Sorcerer:{hd:6,sv:["CON","CHA"],t:"Innate Sorcery: raw talent that was born, not taught."},Warlock:{hd:8,sv:["WIS","CHA"],t:"Pact Magic: a bargain with big upside and real risk."},Wizard:{hd:6,sv:["INT","WIS"],t:"Arcane Recovery: wins with preparation and study."}};
+const DR={ // [class, epithet, {feature:weight}]
+ QB:[["Wizard","Pocket Mage",{iq:.5,acc:.3,prod:.2}],["Ranger","Deep-ball Marksman",{acc:.6,main:.25,pow:.15}],["Rogue","Scrambling Assassin",{run:.55,agi:.3,iq:.15}],["Sorcerer","Gunslinging Natural",{hype:.4,run:.25,ras:.35}],["Bard","Field General Showman",{hype:.45,iq:.3,prod:.25}]],
+ RB:[["Monk","Cutback Monk",{agi:.55,main:.25,iq:.2}],["Barbarian","Between-the-tackles Bruiser",{pow:.6,dur:.4}],["Rogue","Shifty Rogue",{agi:.4,sec:.35,iq:.25}],["Bard","Pass-catching Bard",{hands:.5,hype:.3,agi:.2}],["Fighter","Workhorse Fighter",{dur:.5,pow:.3,prod:.2}]],
+ WR:[["Rogue","Route-running Assassin",{main:.5,agi:.3,iq:.2}],["Ranger","Deep-threat Hunter",{spd:.5,main:.3,ras:.2}],["Bard","Star Performer",{hype:.5,main:.3,hands:.2}],["Paladin","Contested-catch Knight",{pow:.4,hA:.3,hands:.3}],["Monk","Slot Monk",{agi:.6,main:.4}]],
+ TE:[["Fighter","Inline Fighter",{sec:.45,pow:.35,dur:.2}],["Ranger","Seam-stretching Hunter",{main:.5,spd:.3,ras:.2}],["Paladin","Mismatch Knight",{pow:.35,main:.35,hype:.3}],["Barbarian","Blocking Berserker",{pow:.6,sec:.4}],["Rogue","Flex Rogue",{agi:.5,main:.3,iq:.2}]],
+ OL:[["Fighter","Line Warden",{main:.4,pow:.3,iq:.3}],["Paladin","Shield Guardian",{main:.5,iq:.2,dur:.3}],["Barbarian","Road-grading Berserker",{pow:.6,sec:.4}],["Druid","Shapeshifting Tackle",{agi:.4,iq:.3,hA:.3}],["Cleric","Pocket Priest",{iq:.45,main:.35,dur:.2}]],
+ EDGE:[["Barbarian","Berserker",{pow:.5,main:.3,dur:.2}],["Rogue","Bendy Assassin",{agi:.5,main:.5}],["Ranger","Pass-rush Hunter",{main:.5,spd:.3,iq:.2}],["Warlock","Pact of Upside",{hype:.4,ras:.4,prod:-.2}],["Fighter","Edge-setting Fighter",{sec:.5,pow:.3,iq:.2}]],
+ DL:[["Fighter","Gap Fighter",{sec:.5,pow:.3,dur:.2}],["Barbarian","Pocket-crushing Berserker",{pow:.5,main:.5}],["Paladin","Immovable Anchor",{pow:.5,iq:.3,dur:.2}],["Druid","Shapeshifter",{agi:.4,ras:.3,hA:.3}],["Monk","Quick-twitch Monk",{agi:.6,main:.4}]],
+ LB:[["Fighter","Run-stopping Fighter",{main:.4,pow:.3,dur:.3}],["Cleric","Zone Cleric",{iq:.5,sec:.5}],["Paladin","Defensive Captain",{iq:.4,main:.3,hype:.3}],["Ranger","Coverage Tracker",{sec:.5,spd:.5}],["Barbarian","Blitzing Berserker",{pow:.6,agi:.4}]],
+ CB:[["Monk","Shutdown Monk",{agi:.5,main:.5}],["Rogue","Ballhawk Rogue",{spd:.4,main:.3,iq:.3}],["Ranger","Lockdown Tracker",{main:.5,spd:.5}],["Fighter","Press Brawler",{pow:.4,sec:.6}],["Wizard","Zone Reader",{iq:.6,main:.4}]],
+ S:[["Cleric","Deep Guardian",{iq:.4,main:.4,dur:.2}],["Paladin","Box Knight",{pow:.4,sec:.4,iq:.2}],["Ranger","Center-field Hunter",{spd:.5,main:.5}],["Wizard","Quarterback of the Secondary",{iq:.6,main:.4}],["Druid","Hybrid Shapeshifter",{agi:.4,pow:.3,ras:.3}]]};
+DR.OT=DR.OL; DR.IOL=DR.OL;
+function dndClass(r){ const F=dndFeat(r), p=r.position;
+  if(p==="K") return {c:"Warlock",ep:"Eldritch Leg",alt:null}; if(p==="P") return {c:"Sorcerer",ep:"Sky-high Spells",alt:null}; if(p==="LS") return {c:"Rogue",ep:"Silent Snapper",alt:null};
+  const rules=DR[p]||DR.LB, sc=rules.map(([c,ep,w])=>({c,ep,v:Object.keys(w).reduce((s,k)=>s+w[k]*(k==="prod"&&w[k]<0?F.prod-.5:F[k]??.5),0)}));
+  sc.sort((a,b)=>b.v-a.v); return {c:sc[0].c,ep:sc[0].ep,alt:sc[1]&&sc[1].c!==sc[0].c?sc[1].c:(sc[2]?sc[2].c:null)}; }
+const DRACE={Human:"Versatile: no extreme build, adapts to any role.",Elf:"Graceful: tall, lean and light on his feet.",Dwarf:"Stout: short, thick and tough to move.",Halfling:"Lucky: small, slippery and hard to pin down.",Gnome:"Cunning: undersized, but plays smarter than the rest.",
+ Dragonborn:"Draconic Heritage: elite pedigree and a powerful frame.",Orc:"Relentless Endurance: huge, strong and tough to keep down.",Goliath:"Powerful Build: tall, strong and built to dominate.",Tiefling:"Infernal Legacy: flashy tools with a wild ceiling."};
+function dndRace(r){ const F=dndFeat(r), p=r.position, flag=r.red_flags?1:0;
+  const s={Human:.56,Elf:.03+F.hA*.3+(1-F.wA)*.3+F.agi*.3+F.spd*.1,Dwarf:.03+((1-F.hA)*.35+F.wA*.35+F.pow*.3)*(F.haAbs<.5?1:.7),Halfling:((1-F.hA)*.5+F.agi*.3+(1-F.wA)*.2)*(F.haAbs<.45?1:.7)-.03,Gnome:((1-F.hA)*.4+F.iq*.4+F.tec*.2)*(F.haAbs<.45?1:.72)-.03,
+   Dragonborn:F.hype*.4+F.ras*.3+F.pow*.15+F.spd*.15,Orc:F.wA*.4+F.pow*.4+F.dur*.2,Goliath:(F.hA*.4+F.pow*.4+F.wA*.2)*(F.haAbs>.55?1:.8)-.03,Tiefling:(F.ras*.35+(1-F.prod)*.3+flag*.2+F.hype*.15)*.9};
+  const k=Object.keys(s).sort((a,b)=>s[b]-s[a]); return k[0]; }
+function dndAlign(r){ const F=dndFeat(r), law=F.dur>=.62?"Lawful":F.dur<=.38?"Chaotic":"Neutral", mor=r.red_flags?(F.prod>=.6?"Neutral":"Evil"):(F.hype>=.5?"Good":"Neutral");
+  return law==="Neutral"&&mor==="Neutral"?"True Neutral":law+" "+mor; }
+function dndSheet(r){
+  const F=dndFeat(r), L=dndLevel(r), C=dndClass(r), R=dndRace(r), D=DCLASS[C.c], lv=L.lv, pb=lv==null?2:Math.ceil(lv/4)+1;
+  const A=[["STR","Strength",F.pow,"Bench press, strength, weight and run skill"],["DEX","Dexterity",F.agi,"Speed, agility, 3-cone and shuttle"],["CON","Constitution",F.dur,"Durability and snap volume"],["INT","Intelligence",F.iq,"Awareness and position grade"],["WIS","Wisdom",F.tec,"Technique in his main skills"],["CHA","Charisma",F.hype,"Draft capital and hype"]]
+    .map(([k,n,p,d])=>{ const s=dscore(p); return {k,n,s,m:dmod(s),d,est:F.est.includes(k)}; });
+  const mod=k=>A.find(a=>a.k===k).m, P=(c,l)=>dpct(r,c,l);
+  const SK=[["Athletics","STR",F.pow,"power"],["Acrobatics","DEX",F.agi,"agility"],["Perception","INT",davg([P("awareness"),P("pos_grade")]),"awareness"],["Insight","WIS",P("g_coverage")??F.tec,"reads and coverage"],["Survival","CON",F.dur,"durability"],
+    ["Intimidation","STR",davg([P("g_pass_rush"),P("g_run_defense")])??F.pow,"pressure"],["Sleight of Hand","DEX",F.hands,"hands"],["Investigation","INT",F.tec,"technique"],["Persuasion","CHA",F.hype,"pedigree"],["Performance","CHA",F.prod,"production"]]
+    .map(([n,k,p,d])=>{ const ex=p>=.9, pr=p>=.72; return {n,k,d,b:mod(k)+(pr?pb:0)+(ex?pb:0),lvl:ex?2:pr?1:0}; });
+  const hp=lv==null?null:Math.max(1,Math.round(lv*((D.hd/2)+.5+mod("CON")))), ac=Math.max(10,Math.min(21,10+Math.max(mod("DEX"),0)+Math.round(F.wA*3)+(["OT","IOL","DL"].includes(r.position)?1:0)));
+  const s40=dnum(r,"40yd"), spd=s40!=null?Math.max(20,Math.min(60,30+Math.round((4.65-s40)*40/5)*5)):30;
+  const box=(l,v,s)=>`<div class="dbox"><b>${v}</b><span>${l}</span>${s?`<small>${s}</small>`:""}</div>`;
+  const dots=n=>n===2?"◆◆":n===1?"◆":"◇";
+  return `<div class="sec dnd-sheet"><div class="dsh-name">${esc(r.name)}</div>
+   <div class="dsh-line">${lv==null?"Unrated":"Level "+lv} ${R} ${C.c}</div><div class="dsh-sub">&ldquo;${esc(C.ep)}&rdquo; · ${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · ${dndAlign(r)}</div>
+   <div class="dsh-top">${box("Level",lv==null?"–":lv,"from "+esc(L.src))}${box("Proficiency",dsgn(pb))}${box("Armor Class",ac)}${box("Hit Points",hp==null?"–":hp,"d"+D.hd+" hit die")}${box("Speed",spd+" ft",s40!=null?"40-yard "+s40.toFixed(2):"")}${box("Initiative",dsgn(mod("DEX")))}</div>
+   <div class="dsh-abil">${A.map(a=>`<div class="dab" data-tip="${esc(a.n+"||"+a.d+(a.est?". Not enough data, so this one is estimated at average.":"")+" Compared with other "+(PLUR[r.position]||r.position+"s")+" in your data.")}"><span>${a.k}</span><b>${a.s}</b><em>${dsgn(a.m)}</em>${a.est?"<i>est.</i>":""}</div>`).join("")}</div>
+   <div class="dsh-cols"><div><h4>Saving throws</h4>${A.map(a=>{ const pr=D.sv.includes(a.k); return `<div class="dsk"><span>${pr?"◆":"◇"}</span><b>${dsgn(a.m+(pr?pb:0))}</b><i>${a.n}</i></div>`; }).join("")}</div>
+   <div><h4>Skills</h4>${SK.map(s=>`<div class="dsk"><span>${dots(s.lvl)}</span><b>${dsgn(s.b)}</b><i>${s.n} <small>(${s.d})</small></i></div>`).join("")}</div></div>
+   <div class="dsh-tr"><p><b>${R}.</b> ${DRACE[R]}</p><p><b>${C.c}.</b> ${D.t}${C.alt?` <span class="dim">Could also pass for a ${C.alt}.</span>`:""}</p></div>
+   <div class="note" style="margin-top:6px">Scores compare him with other ${PLUR[r.position]||esc(r.position)+"s"} in your data (6 to 20). Level comes from his ${esc(L.src.split(" ")[0]==="current"?"current Madden rating":"prospect grade")}. Class and race are a best guess from his style and body. ◆ means proficient, ◆◆ expertise.</div></div>`; }
+window.PISSDBG={rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel};
+
 function openPlayer(i){
   S.sel=i; const r=ROWS[i]; const cp=comps(r);
   const withOut=cp.map(c=>latest(c.o)).filter(v=>v!=null);
@@ -824,12 +936,13 @@ function openPlayer(i){
      <div style="margin-top:8px">${flagChips(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}${r.position_switched?'<span class="tag">position switcher</span>':""}${r.provisional?'<span class="tag">provisional data</span>':""}${r.red_flags?`<span class="tag">${esc(r.red_flags)}</span>`:""}</div></div>
      <button class="x" id="close" aria-label="Close">×</button></div>
    <div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
+   ${S.dnd?dndSheet(r):""}
    <div class="sec"><h3 data-tip="${esc(SECHELP['Projected Madden rating'])}">Projected Madden rating</h3>${r.proj_y1==null?'<div class="note">No projection for kickers, punters and long snappers.</div>':chart(r)+`<div class="note">Dots are projections; diamonds are actual end-of-year ratings where they exist. Trajectory: ${esc(r.trajectory||"–")}${r.traj_change!=null?` (${r.traj_change>0?"+":""}${r.traj_change} pts over three years)`:""}.</div>`}</div>
    ${r.proj_y1==null?"":`<div class="sec"><h3 data-tip="${esc(SECHELP['Chance of each band'])}">Chance of each band</h3>${bars(r)}</div>`}
    <div class="sec"><h3 data-tip="${esc(SECHELP['Scores'])}">Scores</h3><div class="hero">${bigPill(r.proj_y3)}<div><b>Projected year-3 Madden rating</b><small>The main grade. It is on the Madden scale, so it compares across positions.</small></div></div><div class="kv">${kv("Prospect grade",hs(r.prospect_grade,T_GRADEP))}${kv("CRAPS score",hs(r.craps_score,T_CRAPS))}${kv("PISS score",hs(r.piss_score,T_PISS)+(r.piss_tier?" · "+esc(r.piss_tier):""))}${kv("PFF position grade",hs(r.pos_grade,T_GRADE))}${kv("Rank score",hs(r.rank_score,T_RANKS))}${kv("RAS",hs(r.ras,T_RAS,2))}${kv("Key metric adj.",r.km_group?`${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)} (${r.km_group})`:"–")}${kv("Post-draft adj.",nf(r.post_draft_adj))}${kv("Data quality",esc(r.data_quality||"–"))}</div></div>
    ${flagSection(r)}
    ${swSection(r)}
-   <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
+   <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("Bench press",r.bench!=null?Math.round(r.bench)+" reps":"–")}${kv("Shuttle",r.shuttle!=null?nf(r.shuttle,2)+" s":"–")}${kv("3-cone",r.cone3!=null?nf(r.cone3,2)+" s":"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
    <div class="sec"><h3 data-tip="${esc(SECHELP['Madden today'])}">Madden today</h3><div class="kv">${kv("Current rating",r.madden_ovr!=null?Math.round(r.madden_ovr):"–")}${kv("Status",esc(r.madden_status||"–"))}${kv("Actual Y1 / Y2 / Y3",[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / "))}${kv("Expected Y3 (incl. fall-out)",nf(r.exp_y3))}</div></div>
    <div class="sec"><h3>Comparable ${esc(r.position)}s</h3>
      <div class="addrow" style="margin-bottom:6px"><label for="comp-mode" class="note">Match on</label><select id="comp-mode"><option value="style" ${S.compMode==="style"?"selected":""}>Style and athleticism</option><option value="rank" ${S.compMode==="rank"?"selected":""}>Include draft rank</option></select></div>
@@ -1015,6 +1128,7 @@ function mockSetup(){
    <div class="form" style="margin-top:12px">
      <div><label for="mc-cls">Draft class</label><select id="mc-cls" style="width:100%">${yrs.map(y=>`<option value="${y}" ${String(y)===c.cls?"selected":""}>${y}</option>`).join("")}</select></div>
      <div><label for="mc-slot">Your pick (1-32)</label><select id="mc-slot" style="width:100%">${slots.map(n=>`<option value="${n}" ${n===c.slot?"selected":""}>Pick ${n}</option>`).join("")}</select></div>
+     ${S.dnd?`<div class="dice-row"><span class="d32" id="d32">${c.slot}</span><button class="btn primary" id="d32-roll">Roll the d32</button><span class="hint" id="d32-msg">${c.rolled?`The dice gave you pick ${c.slot}.`:"Let the dice decide where you pick."}</span></div>`:""}
      <div><label for="mc-rounds">Rounds</label><select id="mc-rounds" style="width:100%">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===c.rounds?"selected":""}>${n} round${n>1?"s":""}</option>`).join("")}</select></div>
    </div>
    <div class="form">
@@ -1036,7 +1150,9 @@ function mockSetup(){
    </div>
    <button class="btn primary" id="mc-go" ${c.source==="loaded"&&!c.loaded?"disabled":""}>Start the draft</button></div>`;
   const bind=(id,fn,ev="onchange")=>{ const el=$(id); if(el) el[ev]=fn; };
-  bind("#mc-cls",e=>{c.cls=e.target.value;}); bind("#mc-slot",e=>{c.slot=+e.target.value;}); bind("#mc-rounds",e=>{c.rounds=+e.target.value;});
+  bind("#mc-cls",e=>{c.cls=e.target.value;}); bind("#mc-slot",e=>{c.slot=+e.target.value;c.rolled=false;}); bind("#mc-rounds",e=>{c.rounds=+e.target.value;});
+  bind("#d32-roll",()=>{ const d=$("#d32"), b=$("#d32-roll"); if(!d||b.disabled) return; b.disabled=true; d.classList.add("roll"); let n=0; const fin=1+Math.floor(Math.random()*TEAMS);
+    const tick=()=>{ d.textContent=1+Math.floor(Math.random()*TEAMS); if(++n<14) setTimeout(tick,60+n*14); else { d.classList.remove("roll"); c.slot=fin; c.rolled=true; mockSetup(); } }; tick(); },"onclick");
   bind("#mc-source",e=>{c.source=e.target.value;mockSetup();}); bind("#mc-metric",e=>{c.metric=e.target.value;});
   bind("#mc-w",e=>{c.w=+e.target.value;e.target.previousElementSibling.textContent=`Model weight: ${c.w}%`;},"oninput");
   bind("#mc-chaos",e=>{c.chaos=+e.target.value;e.target.previousElementSibling.textContent=`Variation: ${c.chaos}%`;},"oninput");
@@ -1170,7 +1286,10 @@ const LBMET=[
   {id:"f40",l:"Fastest (40-yard)",f:r=>r["40yd"],dir:-1,fmt:v=>nf(v,2)+" s"},
   {id:"ras",l:"Most athletic (RAS)",f:r=>r.ras,fmt:v=>nf(v,2)},
   {id:"vert",l:"Vertical jump",f:r=>r.vert,fmt:v=>nf(v,1)+'"'},
-  {id:"broad",l:"Broad jump",f:r=>r.broad,fmt:v=>Math.round(v)+'"'}]},
+  {id:"broad",l:"Broad jump",f:r=>r.broad,fmt:v=>Math.round(v)+'"'},
+  {id:"bench",l:"Bench press (225 lb reps)",f:r=>r.bench,fmt:v=>Math.round(v)+" reps"},
+  {id:"cone3",l:"3-cone drill",f:r=>r.cone3,dir:-1,fmt:v=>nf(v,2)+" s"},
+  {id:"shuttle",l:"Shuttle",f:r=>r.shuttle,dir:-1,fmt:v=>nf(v,2)+" s"}]},
  {g:"PFF skill grades",items:[
   {id:"g_pass_block",l:"Pass blocking",pos:["OT","IOL","TE"]},{id:"g_run_block",l:"Run blocking",pos:["OT","IOL","TE"]},
   {id:"g_pass_route",l:"Route running",pos:["WR","TE","RB"]},{id:"g_hands",l:"Hands (drop grade)",pos:["WR","TE","RB"]},
@@ -1927,6 +2046,9 @@ function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); re
 function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); }
 function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
 applySet(getSet());
+function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876; D&amp;D mode: on":"&#9876; D&amp;D mode"; } S.dnd=!!on; }
+dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){ return false; } })());
+$("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
 function renderSettings(){ const c=getSet();
   $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Settings</h2>
    <h3>Team theme</h3><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
