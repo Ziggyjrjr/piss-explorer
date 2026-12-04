@@ -1365,19 +1365,21 @@ function startersPanel(R){
 }
 
 /* ---------- team needs ---------- */
-const NEEDORD=["QB","RB","WR","TE","OL","DL","LB","DB","K","P"], NEEDW={K:0.5,P:0.5};
+const NEEDORD=["QB","RB","WR","TE","OL","DL","LB","CB","S","K","P"], NEEDW={K:0.5,P:0.5};
+const needG=x=>{ const g=slotGroup(x); if(g!=="DB") return g; return /^CB/.test(String(x.slot).toUpperCase().replace(/[\s\-_]/g,""))?"CB":"S"; };
+const needPos=pos=>pos==="CB"||pos==="S"?pos:posGroup(pos);
 const outlookOf=r=>{ const a=[mval(r),r.proj_y3].filter(v=>v!=null&&!isNaN(v)&&v>0); return a.length?a.reduce((x,y)=>x+y,0)/a.length:null; };
 function teamNeeds(R,team){
   const eff=effStarters(R,team), used=new Set(eff.map(x=>x.rid)), out=[];
   for(const g of NEEDORD){
-    const sl=eff.filter(x=>slotGroup(x)===g); if(!sl.length) continue;
+    const sl=eff.filter(x=>needG(x)===g); if(!sl.length) continue;
     const st=sl.map(x=>{ const r=x.m&&x.m.r; return {slot:x.slot,r,o:r?outlookOf(r):null,name:r?r.name:x.name}; });
     const rated=st.filter(s=>s.o!=null), unrated=st.length-rated.length, miss=st.filter(s=>!s.r).length;
     if(!rated.length&&!miss){ out.push({g,st,score:-1,level:"No data",avg:null,mn:null,weak:st[0],bench:null,holes:0,unrated}); continue; }
     const val=st.map(s=>s.o==null?(s.r?null:62):s.o).filter(v=>v!=null), avg=val.reduce((a,b)=>a+b,0)/val.length, mn=Math.min(...val);
     const score=(0.6*(80-avg)+0.4*(80-mn))*(NEEDW[g]||1);
     const weak=(rated.length?rated:st).reduce((a,b)=>((a.o??62)<=(b.o??62)?a:b));
-    const bench=R.filter(x=>x.team===team&&x.m&&!used.has(x.id)&&posGroup(x.m.r.position)===g).map(x=>({r:x.m.r,o:outlookOf(x.m.r)})).filter(b=>b.o!=null&&b.o>(weak.o??62)+1).sort((a,b)=>b.o-a.o);
+    const bench=R.filter(x=>x.team===team&&x.m&&!used.has(x.id)&&needPos(x.m.r.position)===g).map(x=>({r:x.m.r,o:outlookOf(x.m.r)})).filter(b=>b.o!=null&&b.o>(weak.o??62)+1).sort((a,b)=>b.o-a.o);
     const holes=st.filter(s=>!s.r).length;
     out.push({g,st,avg,mn,score,weak,bench:bench[0]||null,holes,unrated,level:score>=8?"High":score>=4?"Medium":"Solid"});
   }
@@ -1387,7 +1389,7 @@ function needsPanel(R){
   const yrs=[...new Set(ROWS.map(r=>+r.draft_year))].sort((a,b)=>b-a); if(!S.needCls||!yrs.includes(+S.needCls)) S.needCls=String(yrs[0]);
   const nd=teamNeeds(R,S.tmTeam); if(!nd.length) return "";
   const lvl={High:"b70",Medium:"b75",Solid:"b80"};
-  const targets=g=>ROWS.filter(r=>String(r.draft_year)===S.needCls&&posGroup(r.position)===g&&r.prospect_grade!=null).sort((a,b)=>b.prospect_grade-a.prospect_grade).slice(0,3);
+  const targets=g=>ROWS.filter(r=>String(r.draft_year)===S.needCls&&needPos(r.position)===g&&r.prospect_grade!=null).sort((a,b)=>b.prospect_grade-a.prospect_grade).slice(0,3);
   const row=n=>{ const t=targets(n.g), w=n.weak;
     const why=n.level==="No data"?`No rating or projection yet for ${esc(n.weak.name)}`:n.holes?`${n.holes} starter${n.holes>1?"s":""} not found in your results`:`Weakest starter: ${esc(w.name)} (${Math.round(w.o)})`+(n.bench?`. Bench option: ${esc(n.bench.r.name)} (${Math.round(n.bench.o)})`:"");
     return `<tr><td><b>${n.g}</b><small class="dim" style="display:block">${n.st.length} starter${n.st.length>1?"s":""}</small></td>
