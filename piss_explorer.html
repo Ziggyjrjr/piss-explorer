@@ -51,6 +51,7 @@ div.tm,button.tm{background:color-mix(in srgb,var(--tc) 15%,var(--surface));bord
 .stag.sb{background:var(--h1-bg);color:var(--h1-fg)}
 .flg{margin:6px 0;font-size:13px;line-height:1.5}
 .stag.sm{background:var(--b75-bg);color:var(--b75-fg)}.stag.ss{background:var(--b70-bg);color:var(--b70-fg)}
+#main .lgw td,#main .lgw th{white-space:nowrap}#main .lgw td[style*="white-space:normal"]{white-space:normal}#main .lgw td:first-child,#main .lgw th:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}#main .lgw th:first-child{background:var(--surface2);z-index:2}#main .lgw tr.picked td:first-child{background:var(--accent-soft)}#main .lgw td small{display:block}#main .lgw td{vertical-align:middle}#main .lgw small.ms{display:none}@media(max-width:700px){#main .lgw .wh{display:none}#main .lgw td.name small.ms{display:block;white-space:normal;width:200px;color:var(--muted);margin-top:2px}}#main .lgw td.name{max-width:none;overflow:visible}
 .tdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:baseline;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
 .tbadge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.04em;line-height:15px;vertical-align:middle;color:#fff;background:var(--tc,#888)}
 .tb-vipers{background:#2f9e63}.tb-bengals{background:#f26a21}.tb-lions{background:#3b6db5}
@@ -486,7 +487,7 @@ const SECHELP={
 let tipEl=null,tipTimer=null;
 function showTip(el){
   const raw=el.getAttribute("data-tip"); if(!raw) return; const [t,d]=raw.includes("||")?raw.split("||"):["",raw];
-  hideTip(); tipEl=document.createElement("div"); tipEl.className="tip"; tipEl.innerHTML=(t?`<b>${esc(t)}</b>`:"")+esc(d); document.body.appendChild(tipEl);
+  hideTip(); tipEl=document.createElement("div"); tipEl.className="tip"; tipEl.innerHTML=(t?`<b>${esc(lgSh(t))}</b>`:"")+esc(d); document.body.appendChild(tipEl);
   const r=el.getBoundingClientRect(), w=tipEl.offsetWidth, h=tipEl.offsetHeight;
   let x=Math.min(Math.max(8,r.left),innerWidth-w-8), y=r.bottom+8; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-8);
   tipEl.style.left=x+"px"; tipEl.style.top=y+"px"; clearTimeout(tipTimer); tipTimer=setTimeout(hideTip,6000);
@@ -1691,7 +1692,7 @@ function overviewHtml(R,teams,stats){
   const nd=teamNeeds(R,S.tmTeam).filter(n=>n.level==="High"||n.level==="Medium").slice(0,3);
   const top=`<div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 6px">Top needs for ${esc(S.tmTeam)}</h3>${nd.length?nd.map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin-right:6px">${n.g} · ${n.level}</span>`).join(""):'<span class="dim">No high or medium needs.</span>'} <button class="btn" data-tab="needs" style="margin-left:6px">See all needs</button></div>`;
   return `<div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">Players</th><th class="num hm">Found</th><th class="num">80+</th><th class="num">75+</th><th class="num">Avg grade</th><th class="num">Avg Madden</th><th class="num hm">Avg Y3</th></tr></thead><tbody>
-   ${teams.map(t=>{const x=stats(t); return `<tr class="clickrow ${t===S.tmTeam?"picked":""}" data-t="${esc(t)}"><td><b>${esc(t)}</b></td><td class="num">${x.n}</td><td class="num hm">${x.m}</td><td class="num">${x.b80}</td><td class="num">${x.b75}</td><td class="num">${x.pg==null?"–":gradeChip(x.pg)}</td><td class="num">${x.md==null?"–":pill(x.md)}</td><td class="num hm">${x.y3==null?"–":pill(x.y3)}</td></tr>`;}).join("")}</tbody></table></div>
+   ${teams.map(t=>{const x=stats(t); return `<tr class="clickrow ${t===S.tmTeam?"picked":""}" data-t="${esc(t)}"><td><b>${esc(lgSh(t))}</b></td><td class="num">${x.n}</td><td class="num hm">${x.m}</td><td class="num">${x.b80}</td><td class="num">${x.b75}</td><td class="num">${x.pg==null?"–":gradeChip(x.pg)}</td><td class="num">${x.md==null?"–":pill(x.md)}</td><td class="num hm">${x.y3==null?"–":pill(x.y3)}</td></tr>`;}).join("")}</tbody></table></div>
    <div class="note" style="margin:6px 0 10px">80+ and 75+ count players projected at that level by year 3. Averages cover the players found in your results. Madden is each player's latest actual rating, so it is blank for players not in the Madden file.</div>
    ${top}${startersPanel(R)}<div class="btnrow"><button class="btn" id="tm-load">Import new roster file…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><button class="btn" id="tm-clear">Remove rosters</button><span class="note" id="tm-msg"></span></div>`;
 }
@@ -1898,6 +1899,7 @@ const LGTIP={ "YARDS":"Total yards.","TD":"Touchdowns.","INT":"Interceptions (th
 const lgNice=h=>{ h=String(h); return h.length<=5||h!==h.toUpperCase()?h:h[0]+h.slice(1).toLowerCase(); };
 function lgFmt(c,v){ if(v==null||v==="") return '<span class="dim">–</span>'; if(typeof v!=="number") return esc(String(v)); const h=String(c).toUpperCase();
   if(h.includes("%")) return (v<=1.0001?(v*100).toFixed(1):v.toFixed(1))+"%"; if(h==="SEASON"||h==="WEEK") return String(v); return Number.isInteger(v)?v.toLocaleString():v.toFixed(1); }
+const lgSh=t=>({vipers:"Vipers",bengals:"Bengos",lions:"Lions"})[TMK(t)]||t;
 const lgDot=t=>`<span class="tdot" style="background:${RADC[TMK(t)]||RADC.other}"></span>`;
 function lgPlayer(n){ if(!n) return '<span class="dim">–</span>'; if(!S.lgMap){ S.lgMap=new Map(); for(const r of ROWS){ const k=nameKey(r.name); (S.lgMap.get(k)||S.lgMap.set(k,[]).get(k)).push(r); } }
   const m=S.lgMap.get(nameKey(String(n).split(",")[0]));
@@ -1909,8 +1911,8 @@ function lgTable(blk,opts){ // blk {cols,rows}; opts {key, team, sortDefault, na
   rows.sort((a,b)=>{ const x=a[so.col],y=b[so.col]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return (typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y)))*so.dir; });
   const lim=opts.limit||60, shown=S.lgAll&&S.lgAll===key?rows:rows.slice(0,lim);
   const th=cols.map((c,i)=>{ const tip=LGTIP[String(c).toUpperCase()]||""; const on=so.col===i; return `<th class="${i<2?"":"num"}" data-lc="${i}" ${tip?`data-tip="${esc(lgNice(c)+"||"+tip)}"`:""} style="cursor:pointer" ${on?`aria-sort="${so.dir>0?"ascending":"descending"}"`:""}>${esc(lgNice(c))}</th>`; }).join("");
-  const body=shown.map((r,ri)=>`<tr>${r.map((v,i)=>i===0&&String(cols[0]).toUpperCase()==="NAME"?`<td class="name">${lgPlayer(v)}</td>`:cols[i]==="TEAM"?`<td>${v?lgDot(v)+esc(v):'<span class="dim">–</span>'}</td>`:`<td class="${i<2?"":"num"}">${lgFmt(cols[i],v)}</td>`).join("")}</tr>`).join("");
-  return `<div class="tablewrap"><table data-lgkey="${esc(key)}"><thead><tr>${th}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length}" class="note">No rows.</td></tr>`}</tbody></table></div>`
+  const body=shown.map((r,ri)=>`<tr>${r.map((v,i)=>i===0&&String(cols[0]).toUpperCase()==="NAME"?`<td class="name">${lgPlayer(v)}</td>`:cols[i]==="TEAM"?`<td>${v?lgDot(v)+esc(lgSh(v)):'<span class="dim">–</span>'}</td>`:`<td class="${i<2?"":"num"}">${lgFmt(cols[i],v)}</td>`).join("")}</tr>`).join("");
+  return `<div class="tablewrap lgw"><table data-lgkey="${esc(key)}"><thead><tr>${th}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length}" class="note">No rows.</td></tr>`}</tbody></table></div>`
     +(rows.length>shown.length?`<div class="btnrow"><button class="btn" id="lg-more" data-k="${esc(key)}">Show all ${rows.length}</button></div>`:"");
 }
 function lgSeasons(L){
@@ -1921,11 +1923,11 @@ function lgSeasons(L){
   let tw={}, tl={};
   const grid=teams.map(t=>{ let w=0,l=0; const cells=yrs.map(v=>{ const R=L.seasons[v].results; if(!R) return "<td>–</td>"; const ci=R.cols.indexOf("RECORD"), si=R.cols.indexOf("LEAGUE STANDING"), r=R.rows.find(x=>x[0]===t); if(!r) return "<td>–</td>";
       const m=String(r[ci]||"").match(/^(\d+)-(\d+)/); if(m){ w+=+m[1]; l+=+m[2]; } return `<td class="num">${esc(String(r[ci]||"–"))}${si>=0&&r[si]!=null?` <small class="dim">#${r[si]}</small>`:""}</td>`; }).join("");
-    return `<tr><td>${lgDot(t)}<b>${esc(t)}</b></td>${cells}<td class="num"><b>${w}-${l}</b></td></tr>`; }).join("");
-  const R=s.results, rtab=R?`<div class="tablewrap"><table><thead><tr>${R.cols.map((c,i)=>`<th class="${i?"num":""}">${esc(lgNice(c))}</th>`).join("")}</tr></thead><tbody>${R.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<td>${lgDot(v)}<b>${esc(v)}</b></td>`:`<td class="num">${lgFmt(R.cols[i],v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<div class="note">No results for this season.</div>';
-  const tabl=(B,title,note)=>B&&B.rows.length?`<h2>${title}</h2>${note?`<p class="note">${note}</p>`:""}<div class="tablewrap"><table><thead><tr>${B.cols.map((c,i)=>`<th class="${i>=2&&B.cols[i]!=="AWARD"&&B.cols[i]!=="STATS"?"num":""}">${esc(lgNice(c==="NAME"?"Player":c))}</th>`).join("")}</tr></thead><tbody>${B.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<td class="name">${lgPlayer(v)}</td>`:B.cols[i]==="TEAM"?`<td>${v?lgDot(v)+esc(v):"–"}</td>`:`<td class="${B.cols[i]==="AWARD"||B.cols[i]==="STATS"?"":"num"}" ${B.cols[i]==="STATS"?'style="white-space:normal;min-width:180px"':""}>${lgFmt(B.cols[i],v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:"";
+    return `<tr><td>${lgDot(t)}<b>${esc(lgSh(t))}</b></td>${cells}<td class="num"><b>${w}-${l}</b></td></tr>`; }).join("");
+  const R=s.results, rtab=R?`<div class="tablewrap lgw"><table><thead><tr>${R.cols.map((c,i)=>`<th class="${i?"num":""}">${esc(lgNice(c))}</th>`).join("")}</tr></thead><tbody>${R.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<td>${lgDot(v)}<b>${esc(lgSh(v))}</b></td>`:`<td class="num">${lgFmt(R.cols[i],v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<div class="note">No results for this season.</div>';
+  const tabl=(B,title,note)=>B&&B.rows.length?`<h2>${title}</h2>${note?`<p class="note">${note}</p>`:""}<div class="tablewrap lgw"><table><thead><tr>${B.cols.map((c,i)=>`<th class="${i>=2&&B.cols[i]!=="AWARD"&&B.cols[i]!=="STATS"?"num":""}">${esc(lgNice(c==="NAME"?"Player":c))}</th>`).join("")}</tr></thead><tbody>${B.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<td class="name">${lgPlayer(v)}</td>`:B.cols[i]==="TEAM"?`<td>${v?lgDot(v)+esc(lgSh(v)):"–"}</td>`:`<td class="${B.cols[i]==="AWARD"||B.cols[i]==="STATS"?"":"num"}" ${B.cols[i]==="STATS"?'style="white-space:normal;min-width:180px"':""}>${lgFmt(B.cols[i],v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:"";
   return `<h2>All seasons</h2><p class="note">Regular season record for each team, with the league finish out of 32 beside it. The last column adds up the regular season wins and losses.</p>
-   <div class="tablewrap"><table><thead><tr><th>Team</th>${yrs.map(v=>`<th class="num">${v}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>${grid}</tbody></table></div>
+   <div class="tablewrap lgw"><table><thead><tr><th>Team</th>${yrs.map(v=>`<th class="num">${v}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>${grid}</tbody></table></div>
    <h2>${y} season</h2><div class="group" style="margin-bottom:8px">${chips}</div>${rtab}
    ${tabl(s.annual,`${y} awards and rankings`,"Where the league's players finished in the yearly award voting.")}
    ${tabl(s.weekly,`${y} weekly awards`,"")}`;
@@ -1949,13 +1951,13 @@ function lgAwards(L){
   for(const yy of yrs) for(const a of L.awards[yy]){ for(const n of a.nominees){ if(n.team) noms[n.team]=(noms[n.team]||0)+1; }
     const w=nameKey(a.winner||""), m=a.nominees.find(n=>nameKey(n.name)===w||(w&&nameKey(n.name).split(" ").pop()===w.split(" ").pop()&&nameKey(n.name)[0]===w[0])); if(m&&m.team) wins[m.team]=(wins[m.team]||0)+1; }
   const teams=["Da Vindow Vipers","Bengalorians","20th Maine Lions"];
-  const tally=`<div class="tablewrap" style="max-width:520px"><table><thead><tr><th>Team</th><th class="num" data-tip="Awards won||Awards where the winner was this team's nominee, across all years. Ties are not counted.">Awards won</th><th class="num" data-tip="Nominations||Times a player from this team was nominated for an award.">Nominations</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${lgDot(t)}<b>${esc(t)}</b></td><td class="num">${wins[t]||0}</td><td class="num">${noms[t]||0}</td></tr>`).join("")}</tbody></table></div>`;
+  const tally=`<div class="tablewrap lgw" style="max-width:520px"><table><thead><tr><th>Team</th><th class="num" data-tip="Awards won||Awards where the winner was this team's nominee, across all years. Ties are not counted.">Awards won</th><th class="num" data-tip="Nominations||Times a player from this team was nominated for an award.">Nominations</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${lgDot(t)}<b>${esc(lgSh(t))}</b></td><td class="num">${wins[t]||0}</td><td class="num">${noms[t]||0}</td></tr>`).join("")}</tbody></table></div>`;
   const cards=L.awards[y].map(a=>{ const w=nameKey(a.winner||"");
     const rows=a.nominees.map(n=>{ const isW=w&&(nameKey(n.name)===w||(nameKey(n.name).split(" ").pop()===w.split(" ").pop()&&nameKey(n.name)[0]===w[0]));
       const vote=n.voters?(n.voters.length?n.voters.map(v=>lgDot(v)+'<span class="dim">'+esc(v.split(" ")[0]==="Da"?"Vipers":v.split(" ")[0]==="20th"?"Lions":"Bengos")+"</span>").join(" "):'<span class="dim">–</span>'):(n.votes==null?'<span class="dim">–</span>':String(n.votes));
-      return `<tr class="${isW?"picked":""}"><td class="name">${lgPlayer(n.name)}${isW?' <span class="stag sg">Winner</span>':""}<small>${esc(n.pos||"")}${n.real?" · "+esc(n.real):""}</small></td><td>${n.team?lgDot(n.team)+esc(n.team):"–"}</td><td style="white-space:normal;min-width:200px">${esc(n.stats||"")}</td><td class="num">${vote}</td></tr>`; }).join("");
+      return `<tr class="${isW?"picked":""}"><td class="name">${lgPlayer(n.name)}${isW?' <span class="stag sg">Winner</span>':""}<small>${esc(n.pos||"")}${n.real?" · "+esc(n.real):""}</small><small class="ms">${esc(n.stats||"")}</small></td><td>${n.team?lgDot(n.team)+esc(lgSh(n.team)):"–"}</td><td class="wh" style="white-space:normal;min-width:200px">${esc(n.stats||"")}</td><td class="num">${vote}</td></tr>`; }).join("");
     return `<div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 2px">${esc(a.award)}</h3>${a.note?`<div class="note" style="margin:0 0 6px">${esc(a.note)}</div>`:""}<div class="note" style="margin:0 0 6px">Winner: <b>${esc(a.winner||"not recorded")}</b></div>
-     <div class="tablewrap"><table><thead><tr><th>Nominee</th><th>Team</th><th>Why</th><th class="num" data-tip="Votes||${y<=2021?"Which teams voted for him.":"How many votes he got."}">${+y<=2021?"Voted for by":"Votes"}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }).join("");
+     <div class="tablewrap lgw"><table><thead><tr><th>Nominee</th><th>Team</th><th class="wh">Why</th><th class="num" data-tip="Votes||${y<=2021?"Which teams voted for him.":"How many votes he got."}">${+y<=2021?"Voted for by":"Votes"}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }).join("");
   return `<h2>Awards by team</h2><p class="note">All years together. A winner is credited to the team of the nominee with that name.</p>${tally}<h2>${y} awards</h2><div class="group" style="margin-bottom:8px">${chips}</div>${cards}`;
 }
 function renderLeague(){
