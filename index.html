@@ -243,6 +243,7 @@ textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height
 .chk input{margin-top:3px}
 [data-tip]{cursor:help}
 th[data-tip]{cursor:pointer}
+th.ht{cursor:help;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
 th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
 .tip{position:fixed;z-index:60;max-width:280px;background:var(--fg);color:var(--bg);padding:9px 11px;border-radius:8px;font-size:12.5px;line-height:1.4;box-shadow:var(--shadow);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
 .tip b{display:block;margin-bottom:2px;font-size:12.5px}
@@ -492,6 +493,79 @@ function hideTip(){ if(tipEl){tipEl.remove();tipEl=null;} }
 document.addEventListener("mouseover",e=>{const el=e.target.closest&&e.target.closest("[data-tip]"); if(el) showTip(el); else hideTip();});
 document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-tip]"); if(el) showTip(el); else hideTip();});
 document.addEventListener("scroll",hideTip,true);
+/* ---------- header tooltips for the other tabs ---------- */
+const HDRTIP={
+ "#":"Rank in this list.",
+ "player":"The player's name, with school and position underneath.",
+ "class":"Draft class, meaning the year of the draft.",
+ "cons.":"Consensus board rank: where the draft boards put him overall. 1 is best.",
+ "cons. #":"Consensus board rank within his class. 1 is best.",
+ "model #":"Rank within his class by the model's projected year 3 Madden rating. 1 is best.",
+ "model likes by":"How many spots higher the model ranks him than the consensus board does, within his class.",
+ "model lower by":"How many spots lower the model ranks him than the consensus board does, within his class.",
+ "skill grade":"His PFF grade for the skill that matters most at his position (route running, coverage, pass rush and so on), averaged over his last three college seasons.",
+ "position grade":"His overall PFF grade at his position, averaged over his last three college seasons and weighted by snaps.",
+ "year 3":"Projected end-of-season Madden overall in his third NFL season. This is the main grade.",
+ "year 2":"Projected end-of-season Madden overall in his second NFL season.",
+ "rookie":"Projected end-of-season Madden overall in his first NFL season.",
+ "stays":"Chance he is still rated in Madden at the end of year 3. Late picks and undrafted players drop out more often.",
+ "actual y3":"His actual end-of-year-3 Madden overall, for classes that have reached it. Blank means not yet, or no longer rated.",
+ "prospect grade":"The year 3 projection rescaled to 0-100: (rating minus 50) divided by 0.45. It lets you compare players across positions.",
+ "players":"Players counted for this row.",
+ "slot":"The position slot from your roster sheet. A blank slot means he is not a starter.",
+ "match":"How the name on your roster sheet was matched to a row in the results. Rows marked for double-checking may be the wrong player.",
+ "madden":"His latest actual Madden overall.",
+ "grade":"Prospect grade, 0-100.",
+ "found":"Players matched to a row in the results, out of the players listed.",
+ "starter":"The player in this slot of the active depth chart.",
+ "backup 1":"Your first backup for this slot. Backups do not count in ratings or needs.",
+ "backup 2":"Your second backup for this slot. Backups do not count in ratings or needs.",
+ "group":"Position group.",
+ "need":"How big a hole this group is, from the average outlook and the weakest starter measured against 80. High is a score of 8 or more, Medium is 4 to 8.",
+ "weakest":"Outlook of the group's weakest starter.",
+ "why":"What drives the need: the weakest starter, a bench option, or starters missing from the results.",
+ "top prospects":"The three highest prospect grades at this position group in the class you picked. The number beside each name is his grade.",
+ "position":"Position.",
+ "best player":"The highest prospect grade at that position in this class.",
+ "top-5 avg":"Average prospect grade of the five best players at that position in this class.",
+ "vs avg class":"How the top-5 average compares with the average class in your data. Positive means stronger than usual.",
+ "top-10 avg grade":"Average prospect grade of the class's ten best players."
+};
+const HDRCTX={
+ "teams:overview|team":"The team. Click a row to look at that team.",
+ "teams:overview|players":"Players on this team in your roster file.",
+ "teams:overview|80+":"Players projected at 80 or higher by year 3.",
+ "teams:overview|75+":"Players projected at 75 or higher by year 3.",
+ "teams:overview|avg grade":"Average prospect grade of the team's players found in the results.",
+ "teams:overview|avg madden":"Average latest actual Madden rating of the players found in the results. Blank for players not in the Madden file.",
+ "teams:overview|avg y3":"Average projected year 3 Madden rating of the players found in the results.",
+ "teams:overview|starters":"Click a row to see the starters in that unit.",
+ "teams:overview|found":"Starters matched to a row in the results, out of the starters in that unit.",
+ "teams:overview|grade":"Average prospect grade of the starters found in the results.",
+ "teams:overview|madden":"Average latest actual Madden rating of the starters.",
+ "teams:overview|rookie":"Average projected rookie-year rating of the starters.",
+ "teams:overview|year 2":"Average projected year 2 rating of the starters.",
+ "teams:overview|year 3":"Average projected year 3 rating of the starters.",
+ "teams:compare|group":"Position group. Values are the average outlook of that group's starters.",
+ "teams:roster|grade":"His prospect grade, 0-100.",
+ "teams:roster|madden":"His latest actual Madden overall.",
+ "teams:depth|slot":"The position slot on the active depth chart.",
+ "classes:overview|players":"Players in the class with a projection.",
+ "classes:overview|80+":"Players in the class projected at 80 or higher by year 3.",
+ "classes:overview|75+":"Players in the class projected at 75 or higher by year 3.",
+ "classes:pos|players":"Players at the position with a projection.",
+ "classes:pos|80+":"Projected at 80 or higher by year 3.",
+ "classes:pos|75-79":"Projected between 75 and 79 by year 3.",
+ "classes:pos|70-74":"Projected between 70 and 74 by year 3.",
+ "classes:lb|prospect grade":"The year 3 projection rescaled to 0-100.",
+ "classes:lb|cons.":"Consensus board rank. 1 is best."
+};
+function decorateHeaders(){ try{
+  const ctx=S.view==="teams"?"teams:"+(S.tmTab||"overview"):S.view==="classes"?"classes:"+(S.clsTab||"overview"):S.view;
+  document.querySelectorAll("#main th[title]:not([data-tip])").forEach(th=>{ const t=th.getAttribute("title"), raw=th.textContent.trim(); if(t&&raw){ th.setAttribute("data-tip",raw+"||"+t); th.removeAttribute("title"); th.classList.add("ht"); } });
+  document.querySelectorAll("#main th:not([data-tip])").forEach(th=>{ const raw=th.textContent.trim(), k=raw.toLowerCase(); if(!k) return;
+    const d=HDRCTX[ctx+"|"+k]||HDRTIP[k]; if(d){ th.setAttribute("data-tip",raw+"||"+d); th.classList.add("ht"); } });
+}catch(e){} }
 const tipAttr=k=>HELP[k]?` data-tip="${esc(HELP[k][0]+"||"+HELP[k][1])}"`:"";
 
 /* ---------- table ---------- */
@@ -1796,7 +1870,7 @@ function teamNote(){ try{
   d.innerHTML='The team filter needs your rosters, and none are loaded in this browser yet. Rosters are saved per browser, so a new device, a different link or a different copy of the file starts empty. <button class="btn" id="nr-go">Import on the Teams tab</button>';
   mn.insertBefore(d,mn.firstChild); document.getElementById("nr-go").onclick=()=>{S.view="teams";render();};
 }catch(e){} }
-function markRostered(){ try{ teamNote();
+function markRostered(){ try{ decorateHeaders(); teamNote();
   if(!getSet().hl) return; const m=rosterOwners(); if(!m||!m.size) return;
   document.querySelectorAll("#main [data-i]").forEach(el=>{ const o=m.get(+el.dataset.i); if(!o||el.classList.contains("fn")||el.classList.contains("tm")) return;
     el.classList.add("tm","tm-"+o.key); el.title=(el.title?el.title+" · ":"")+o.team;
