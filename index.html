@@ -97,6 +97,7 @@ td.name{font-weight:600}
 a.tgt{color:var(--accent);font-weight:600;text-decoration:none}a.tgt:hover{text-decoration:underline}
 td.name.nw{white-space:normal!important;min-width:150px}
 .swg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.swg h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.swg ul{list-style:none;margin:0;padding:0}.swg li{padding:5px 8px;margin-bottom:4px;border-radius:7px;font-size:13px;line-height:1.25}.swg li small{display:block;color:inherit;opacity:.8;font-size:11.5px;margin-top:1px}.sws li{background:var(--b80-bg);color:var(--b80-fg)}.sww li{background:var(--h1-bg);color:var(--h1-fg)}.swg li.dim{background:none;color:var(--muted)}@media (max-width:520px){.swg{grid-template-columns:1fr}}
+.fsyw{white-space:nowrap;margin-left:5px}.fsy{font-style:normal;font-size:11px;font-weight:700;margin-left:2px;cursor:help}.fsy.fm{color:var(--b75-fg)}.fsy.fs2{color:var(--b70-fg)}.fsy.fb{color:var(--h1-fg)}.fsy.fl{color:var(--h1-fg)}.symleg{font-size:12px;color:var(--muted);white-space:normal}@media (max-width:640px){.symleg{display:block;margin:3px 0 0 0!important}.symleg span{display:inline-block;margin:0 10px 2px 0}}.symleg span{margin-right:10px;white-space:nowrap}
 td.name small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .rk{font-family:var(--font-head);font-weight:600;font-size:17px;color:var(--muted)}
 .pill{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12.5px}
@@ -487,10 +488,16 @@ document.addEventListener("scroll",hideTip,true);
 const tipAttr=k=>HELP[k]?` data-tip="${esc(HELP[k][0]+"||"+HELP[k][1])}"`:"";
 
 /* ---------- table ---------- */
+function flagSyms(r){ try{ const x=flagsFor(r); let s="";
+  if(x.model) s+=`<i class="fsy fm" title="Model sleeper: the model ranks him ${x.model.gap} spots above the consensus board">▲</i>`;
+  if(x.skill) s+=`<i class="fsy fs2" title="Elite skill: top ${Math.max(1,Math.round((1-x.skill.pct)*100))}% in ${esc(String(x.skill.label).toLowerCase())} at his position">★</i>`;
+  if(x.bust) s+=`<i class="fsy fb" title="Model bust risk: the model ranks him ${Math.abs(x.bust.gap)} spots below the consensus board">▼</i>`;
+  if(x.low) s+=`<i class="fsy fl" title="Low production: PFF position grade ${x.low.g.toFixed(1)} for a consensus top-64 player">⚠</i>`;
+  return s?`<span class="fsyw">${s}</span>`:""; }catch(e){ return ""; } }
 const COLS={
  proj:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
-  {k:"name",l:"Player",f:r=>`${esc(r.name)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
+  {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
   {k:"proj_y1",l:"Rookie",num:1,f:r=>pill(r.proj_y1)},
@@ -504,7 +511,7 @@ const COLS={
  ],
  score:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
-  {k:"name",l:"Player",f:r=>`${esc(r.name)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
+  {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
   {k:"prospect_grade",l:"Prospect grade",num:1,pri:1,f:r=>gradeChip(r.prospect_grade)},
@@ -542,7 +549,7 @@ function sortRows(rows,key,dir){
 function renderPlayers(){
   const cols=COLS[S.preset]; let rows=sortRows(filtered(),S.sortKey,S.sortDir);
   const total=rows.length; rows=rows.slice(0,S.limit);
-  $("#meta").textContent=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"");
+  $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span></span>`;
   if(!total){$("#main").innerHTML='<div class="empty">No players match these filters.</div>';return;}
   let h='<div class="tablewrap"><table><thead><tr>';
   for(const c of cols){ const on=S.sortKey===c.k; h+=`<th class="${c.num?"num":""} ${c.pri?"primary":""} ${c.hm?"hm":""}" data-k="${c.k}"${tipAttr(c.k)} ${on?`aria-sort="${S.sortDir>0?"ascending":"descending"}"`:""}><span class="lb">${c.l}</span></th>`; }
@@ -579,7 +586,7 @@ function renderBoard(){
     const d=r.consensus_rank!=null?r.consensus_rank-r._b:null;
     const dh=S.boardMetric==="consensus_rank"||d==null?"":`<span class="delta ${d>0?"up":d<0?"down":"dim"}" title="Consensus rank minus board rank">${d>0?"▲":d<0?"▼":"•"} ${Math.abs(d)}</span>`;
     h+=`<div class="brow" data-i="${r._i}"><div class="n">${r._b}</div>
-      <div class="who"><b>${esc(r.name)}</b>${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<span>${esc(r.position)}${r._pb} · ${esc(r.school||"")} · consensus #${r.consensus_rank??"–"}${r.draft_pick?` · pick ${r.draft_pick}`:r.draft_status==="undrafted"?" · UDFA":""}</span></div>
+      <div class="who"><b>${esc(r.name)}</b>${flagSyms(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<span>${esc(r.position)}${r._pb} · ${esc(r.school||"")} · consensus #${r.consensus_rank??"–"}${r.draft_pick?` · pick ${r.draft_pick}`:r.draft_status==="undrafted"?" · UDFA":""}</span></div>
       <div class="vals">${dh}<span title="Projected rookie rating">${pill(r.proj_y1)}</span><span title="Projected year-3 rating (main grade)">${bigPill(r.proj_y3)}</span></div></div>`; }
   h+=`</div><div class="note" style="margin-top:10px">&#9650; = this board ranks the player higher than the consensus board does, &#9660; = lower. The number is how many spots. Pills are projected rookie and year-3 ratings. Position tags (WR1, CB2) are the rank within the position on this board.</div>`; $("#main").innerHTML=h;
   $("#b-metric").onchange=e=>{S.boardMetric=e.target.value;render();};
@@ -1179,7 +1186,10 @@ function skillPct(){ if(SKC&&SKC.n===ROWS.length) return SKC; const by={}; for(c
   const out=new Map(); for(const p in by){ const a=by[p].sort((x,y)=>x.v-y.v), n=a.length; a.forEach((o,i)=>out.set(o.r._i,{v:o.v,pct:(i+0.5)/n,label:SKM[p][1]})); }
   SKC={n:ROWS.length,map:out}; return SKC; }
 function svModeBar(){ return `<div class="group" style="margin:6px 0 10px"><label>Method</label><button class="chip" data-svm="all" aria-pressed="${(S.svMode||"all")==="all"}">All</button><button class="chip" data-svm="gap" aria-pressed="${S.svMode==="gap"}">Model vs board</button><button class="chip" data-svm="skill" aria-pressed="${S.svMode==="skill"}">Elite skill grade</button></div>`; }
-function wireSvMode(){ document.querySelectorAll("#main [data-svm]").forEach(b=>b.onclick=()=>{ S.svMode=b.dataset.svm; renderValue(); }); }
+function svSideBar(){ const s=S.svSide||"s"; return `<div class="group" id="sv-side" style="margin:0 0 10px"><label>Show</label><button class="chip" data-side="s" aria-pressed="${s==="s"}">Sleepers</button><button class="chip" data-side="b" aria-pressed="${s==="b"}">Busts</button></div>`; }
+function applySvSide(){ const s=S.svSide||"s"; document.querySelectorAll("#main .svpane").forEach(e=>{ e.style.display=e.dataset.pane===s?"":"none"; }); document.querySelectorAll("#sv-side .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.side===s))); }
+function wireSvMode(){ document.querySelectorAll("#main [data-svm]").forEach(b=>b.onclick=()=>{ S.svMode=b.dataset.svm; renderValue(); });
+  document.querySelectorAll("#sv-side .chip").forEach(b=>b.onclick=()=>{ S.svSide=b.dataset.side; applySvSide(); }); applySvSide(); }
 function renderAllSleepers(){
   const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.svCls) S.svCls=String(yrs[0]);
   S.svTeam=S.svTeam||"any"; S.svOut=S.svOut??100; S.svTop=S.svTop??0.10; const MINGAP=15;
@@ -1199,14 +1209,16 @@ function renderAllSleepers(){
   $("#main").innerHTML=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Sleepers and busts</h2>
    <p>Every sleeper from both methods in one list. <span class="stag sm">▲ Model</span> means the model ranks him well above where the consensus board does. <span class="stag ss">★ Skill</span> means his PFF grade for the skill that matters at his position is elite but the board did not rank him highly. Players with both tags are listed first.</p>
    ${svModeBar()}
+   ${svSideBar()}
    <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select></div>
    <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
-   <h2>Sleepers</h2><div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}, ${both} with both tags.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""} The model list uses a gap of at least ${MINGAP} spots. The skill list uses the top ${Math.round(S.svTop*100)}% of position and a consensus rank outside the top ${S.svOut}. Change those on the two method views.</div>
+   <div class="svpane" data-pane="s"><h2>Sleepers</h2><div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}, ${both} with both tags.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""} The model list uses a gap of at least ${MINGAP} spots. The skill list uses the top ${Math.round(S.svTop*100)}% of position and a consensus rank outside the top ${S.svOut}. Change those on the two method views.</div>
    <div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Skill grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
    ${shown.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name nw">${esc(x.r.name)}${tags(x)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${showCls?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank??"–"}</td><td class="num hm">${x.m?x.m.m:"–"}</td><td class="num hm">${x.s?x.s.v.toFixed(1):"–"}</td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>
-   <h2>Bust risks</h2><div class="note" style="margin-bottom:6px"><span class="stag sb">▼ Model</span> means the model ranks him at least ${MINGAP} spots below the consensus board. <span class="stag sp">⚠ Low production</span> means a consensus top-64 player whose PFF position grade is under ${LOWPROD}. ${bu.length} players, with players that have both tags first.</div><div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Position grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
+   </div><div class="svpane" data-pane="b"><h2>Bust risks</h2><div class="note" style="margin-bottom:6px"><span class="stag sb">▼ Model</span> means the model ranks him at least ${MINGAP} spots below the consensus board. <span class="stag sp">⚠ Low production</span> means a consensus top-64 player whose PFF position grade is under ${LOWPROD}. ${bu.length} players, with players that have both tags first.</div><div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Position grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
    ${bu.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name nw">${esc(x.r.name)}${btags(x)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${showCls?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank??"–"}</td><td class="num hm">${x.m?x.m.m:"–"}</td><td class="num hm">${x.r.pos_grade!=null?x.r.pos_grade.toFixed(1):"–"}</td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>
+   </div>
    <div class="note" style="margin-top:10px">Bust risks combine the model-versus-board gap with the low-production warning. Both sleeper methods and both bust flags are a prompt to look closer, not a guarantee. See the Guide for how each works.</div></div>`;
   $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();};
   document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
@@ -1252,12 +1264,13 @@ function renderValue(){
   $("#main").innerHTML=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Sleepers and busts</h2>
    <p>Where the model and the consensus board disagree. A <b>sleeper</b> is ranked well below where the model's projected year-3 rating puts him. A <b>bust risk</b> is ranked well above it. Both ranks are within the same class, and only players with a projection are counted.</p>
    ${svModeBar()}
+   ${svSideBar()}
    <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
    <label for="sv-cap">Consensus rank within</label><select id="sv-cap">${[[100,"top 100"],[200,"top 200"],[300,"top 300"],[9999,"any rank"]].map(o=>`<option value="${o[0]}" ${S.svCap===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
    <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
-   <h2>Sleepers</h2>${tbl(sl,"s")}${line("Sleepers",ss)}
-   <h2>Bust risks</h2>${tbl(bu,"b")}${line("Bust risks",bs)}
+   <div class="svpane" data-pane="s"><h2>Sleepers</h2>${tbl(sl,"s")}${line("Sleepers",ss)}</div>
+   <div class="svpane" data-pane="b"><h2>Bust risks</h2>${tbl(bu,"b")}${line("Bust risks",bs)}</div>
    <div class="note" style="margin-top:10px">Only players at least ${MINGAP} spots apart are listed. Madden rates some positions higher than the draft board does (RBs and WRs especially), so those positions show up as sleepers more often, and EDGE, QB and TE as bust risks. That is a real difference in what the ratings reward, but treat it as a prompt to look closer, not a verdict. For classes with actual ratings, the model was fitted on those classes, so the comparison flatters it.</div></div>`;
   $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();}; $("#sv-cap").onchange=e=>{S.svCap=+e.target.value;renderValue();};
   document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
