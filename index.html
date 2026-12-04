@@ -302,6 +302,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
       <button id="v-classes" aria-pressed="false">Classes</button>
       <button id="v-value" aria-pressed="false">Sleepers/busts</button>
       <button id="v-teams" aria-pressed="false">Teams</button>
+      <button id="v-league" aria-pressed="false">League</button>
       <button id="v-guide" aria-pressed="false">Guide</button>
       <button id="v-settings" aria-pressed="false">Settings</button>
     </div>
@@ -425,7 +426,7 @@ function sync(){
   document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
   document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.team)));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
-  for(const v of ["players","board","mine","mock","compare","classes","value","teams","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
+  for(const v of ["players","board","mine","mock","compare","classes","value","teams","league","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
   const filt=S.view==="players"||S.view==="board";
   $("#bar1").style.display=filt?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
   const pw=$("#presetwrap"); if(pw) pw.style.display=S.view==="players"?"contents":"none";
@@ -1880,7 +1881,101 @@ function markRostered(){ try{ decorateHeaders(); teamNote();
   }catch(e){} }
 let mkT=0; const mkObs=new MutationObserver(()=>{ if(mkT) return; mkT=requestAnimationFrame(()=>{ mkT=0; mkObs.disconnect(); markRostered(); mkObs.observe($("#main"),{childList:true,subtree:true}); }); });
 mkObs.observe($("#main"),{childList:true,subtree:true});
-function render(){ sync(); ({players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); }
+/* ---------- League tab: seasons, stats and awards from the shadow league sheet ---------- */
+function leagueInit(){
+  try{ const el=document.getElementById("league-data"), t=el&&el.textContent.trim(); if(t){ S.league=JSON.parse(t); return; } }catch(e){}
+  fetch("league_data.json").then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.seasons){ S.league=j; if(S.view==="league") renderLeague(); } }).catch(()=>{});
+}
+const LGTABS=[["seasons","Seasons"],["stats","Stats"],["awards","Awards"]];
+const LGCATS=["PASSING","RUSHING","RECEIVING","BLOCKING","DEFENSE","KICKING","PUNTING","KICK RETURN","PUNT RETURN"];
+const LGSORT={PASSING:"YARDS",RUSHING:"YARDS",RECEIVING:"YARDS",BLOCKING:"DP",DEFENSE:"TAK",KICKING:"FGM",PUNTING:"PUNTS","KICK RETURN":"YARDS","PUNT RETURN":"YARDS"};
+const lgCatName=c=>({"KICK RETURN":"Kick return","PUNT RETURN":"Punt return"})[c]||c[0]+c.slice(1).toLowerCase();
+const LGTIP={ "YARDS":"Total yards.","TD":"Touchdowns.","INT":"Interceptions (thrown by a passer, caught by a defender).","COMP%":"Completion percentage.","RATING":"Passer rating.","YPA":"Yards per pass attempt.","LONG":"Longest single play, in yards.",
+ "SACKS":"Sacks taken by the passer.","AVG":"Average yards per attempt.","FUMB":"Fumbles.","BTK":"Broken tackles.","YAC":"Yards gained after contact.","REC":"Receptions.","RAC":"Yards gained after the catch.",
+ "SOLO":"Solo tackles.","ASSISTS":"Assisted tackles.","TAK":"Total tackles.","TFL":"Tackles for loss.","DEFL":"Passes defended.","FFUMB":"Forced fumbles.","FMBREC":"Fumble recoveries.","BLOCK":"Blocked kicks.","SFTY":"Safeties.",
+ "FGM":"Field goals made.","FGA":"Field goals attempted.","FG%":"Field goal percentage.","FG LNG":"Longest field goal, in yards.","PUNTS":"Punts.","NET AVG":"Net punting average, in yards.","IN20":"Punts downed inside the 20.","TB":"Touchbacks.","KR":"Kick returns.","PR":"Punt returns.","SEASON":"The season the stats are from.","TEAM":"The shadow league team.","NAME":"Player." };
+const lgNice=h=>{ h=String(h); return h.length<=5||h!==h.toUpperCase()?h:h[0]+h.slice(1).toLowerCase(); };
+function lgFmt(c,v){ if(v==null||v==="") return '<span class="dim">–</span>'; if(typeof v!=="number") return esc(String(v)); const h=String(c).toUpperCase();
+  if(h.includes("%")) return (v<=1.0001?(v*100).toFixed(1):v.toFixed(1))+"%"; if(h==="SEASON"||h==="WEEK") return String(v); return Number.isInteger(v)?v.toLocaleString():v.toFixed(1); }
+const lgDot=t=>`<span class="tdot" style="background:${RADC[TMK(t)]||RADC.other}"></span>`;
+function lgPlayer(n){ if(!n) return '<span class="dim">–</span>'; if(!S.lgMap){ S.lgMap=new Map(); for(const r of ROWS){ const k=nameKey(r.name); (S.lgMap.get(k)||S.lgMap.set(k,[]).get(k)).push(r); } }
+  const m=S.lgMap.get(nameKey(String(n).split(",")[0]));
+  return m&&m.length===1?`<a href="#" class="tgt" data-pi="${m[0]._i}">${esc(n)}</a>`:esc(n); }
+function lgTable(blk,opts){ // blk {cols,rows}; opts {key, team, sortDefault, nameCols}
+  const cols=blk.cols, ti=cols.indexOf("TEAM"); let rows=blk.rows.slice();
+  if(opts.team&&ti>=0) rows=rows.filter(r=>r[ti]===opts.team);
+  const key=opts.key, so=S.lgSort&&S.lgSort.key===key?S.lgSort:{key,col:cols.indexOf(opts.sortDefault)>=0?cols.indexOf(opts.sortDefault):2,dir:-1};
+  rows.sort((a,b)=>{ const x=a[so.col],y=b[so.col]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return (typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y)))*so.dir; });
+  const lim=opts.limit||60, shown=S.lgAll&&S.lgAll===key?rows:rows.slice(0,lim);
+  const th=cols.map((c,i)=>{ const tip=LGTIP[String(c).toUpperCase()]||""; const on=so.col===i; return `<th class="${i<2?"":"num"}" data-lc="${i}" ${tip?`data-tip="${esc(lgNice(c)+"||"+tip)}"`:""} style="cursor:pointer" ${on?`aria-sort="${so.dir>0?"ascending":"descending"}"`:""}>${esc(lgNice(c))}</th>`; }).join("");
+  const body=shown.map((r,ri)=>`<tr>${r.map((v,i)=>i===0&&String(cols[0]).toUpperCase()==="NAME"?`<td class="name">${lgPlayer(v)}</td>`:cols[i]==="TEAM"?`<td>${v?lgDot(v)+esc(v):'<span class="dim">–</span>'}</td>`:`<td class="${i<2?"":"num"}">${lgFmt(cols[i],v)}</td>`).join("")}</tr>`).join("");
+  return `<div class="tablewrap"><table data-lgkey="${esc(key)}"><thead><tr>${th}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length}" class="note">No rows.</td></tr>`}</tbody></table></div>`
+    +(rows.length>shown.length?`<div class="btnrow"><button class="btn" id="lg-more" data-k="${esc(key)}">Show all ${rows.length}</button></div>`:"");
+}
+function lgSeasons(L){
+  const yrs=Object.keys(L.seasons).sort(), y=yrs.includes(S.lgYear)?S.lgYear:yrs[yrs.length-1]; S.lgYear=y; const s=L.seasons[y];
+  const chips=yrs.map(v=>`<button class="chip" data-ly="${v}" aria-pressed="${v===y}">${v}</button>`).join(" ");
+  // all-seasons grid
+  const teams=[...new Set(yrs.flatMap(v=>(L.seasons[v].results?L.seasons[v].results.rows.map(r=>r[0]):[])))];
+  let tw={}, tl={};
+  const grid=teams.map(t=>{ let w=0,l=0; const cells=yrs.map(v=>{ const R=L.seasons[v].results; if(!R) return "<td>–</td>"; const ci=R.cols.indexOf("RECORD"), si=R.cols.indexOf("LEAGUE STANDING"), r=R.rows.find(x=>x[0]===t); if(!r) return "<td>–</td>";
+      const m=String(r[ci]||"").match(/^(\d+)-(\d+)/); if(m){ w+=+m[1]; l+=+m[2]; } return `<td class="num">${esc(String(r[ci]||"–"))}${si>=0&&r[si]!=null?` <small class="dim">#${r[si]}</small>`:""}</td>`; }).join("");
+    return `<tr><td>${lgDot(t)}<b>${esc(t)}</b></td>${cells}<td class="num"><b>${w}-${l}</b></td></tr>`; }).join("");
+  const R=s.results, rtab=R?`<div class="tablewrap"><table><thead><tr>${R.cols.map((c,i)=>`<th class="${i?"num":""}">${esc(lgNice(c))}</th>`).join("")}</tr></thead><tbody>${R.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<td>${lgDot(v)}<b>${esc(v)}</b></td>`:`<td class="num">${lgFmt(R.cols[i],v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<div class="note">No results for this season.</div>';
+  const tabl=(B,title,note)=>B&&B.rows.length?`<h2>${title}</h2>${note?`<p class="note">${note}</p>`:""}<div class="tablewrap"><table><thead><tr>${B.cols.map((c,i)=>`<th class="${i>=2&&B.cols[i]!=="AWARD"&&B.cols[i]!=="STATS"?"num":""}">${esc(lgNice(c==="NAME"?"Player":c))}</th>`).join("")}</tr></thead><tbody>${B.rows.map(r=>`<tr>${r.map((v,i)=>i===0?`<td class="name">${lgPlayer(v)}</td>`:B.cols[i]==="TEAM"?`<td>${v?lgDot(v)+esc(v):"–"}</td>`:`<td class="${B.cols[i]==="AWARD"||B.cols[i]==="STATS"?"":"num"}" ${B.cols[i]==="STATS"?'style="white-space:normal;min-width:180px"':""}>${lgFmt(B.cols[i],v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:"";
+  return `<h2>All seasons</h2><p class="note">Regular season record for each team, with the league finish out of 32 beside it. The last column adds up the regular season wins and losses.</p>
+   <div class="tablewrap"><table><thead><tr><th>Team</th>${yrs.map(v=>`<th class="num">${v}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>${grid}</tbody></table></div>
+   <h2>${y} season</h2><div class="group" style="margin-bottom:8px">${chips}</div>${rtab}
+   ${tabl(s.annual,`${y} awards and rankings`,"Where the league's players finished in the yearly award voting.")}
+   ${tabl(s.weekly,`${y} weekly awards`,"")}`;
+}
+function lgStats(L){
+  const yrs=Object.keys(L.seasons).sort(), srcs=yrs.concat(["best","career"]); if(!srcs.includes(S.lgSrc)) S.lgSrc=yrs[yrs.length-1];
+  const src=S.lgSrc, cat=LGCATS.includes(S.lgCat)?S.lgCat:"PASSING"; S.lgCat=cat;
+  const data=src==="best"?L.best:src==="career"?L.career:L.seasons[src].stats, blk=data[cat];
+  const sChips=srcs.map(v=>`<button class="chip" data-ls="${v}" aria-pressed="${v===src}">${v==="best"?"Best seasons":v==="career"?"Career":v}</button>`).join(" ");
+  const cChips=LGCATS.map(c=>`<button class="chip" data-lcat="${c}" aria-pressed="${c===cat}">${lgCatName(c)}</button>`).join(" ");
+  const tChips=['<button class="chip" data-lt="" aria-pressed="'+(!S.lgTeam)+'">All teams</button>'].concat(["Da Vindow Vipers","Bengalorians","20th Maine Lions"].map(t=>`<button class="chip" data-lt="${esc(t)}" aria-pressed="${S.lgTeam===t}">${lgDot(t)}${esc(t)}</button>`)).join(" ");
+  const note=src==="best"?"Every single-season line from all five seasons, one row per player per season. Click a column to sort.":src==="career"?"Totals across all the seasons in the sheet. Click a column to sort.":`${src} season stats for the league's players. Click a column to sort.`;
+  return `<div class="group" style="margin-bottom:6px">${sChips}</div><div class="group" style="margin-bottom:6px">${cChips}</div><div class="group" style="margin-bottom:8px">${tChips}</div>
+   <p class="note">${note}</p>${blk?lgTable(blk,{key:src+"|"+cat,team:S.lgTeam,sortDefault:LGSORT[cat]}):'<div class="note">No data for this category.</div>'}`;
+}
+function lgAwards(L){
+  const yrs=Object.keys(L.awards).sort().reverse(), y=yrs.includes(S.lgAy)?S.lgAy:yrs[0]; S.lgAy=y;
+  const chips=yrs.map(v=>`<button class="chip" data-la="${v}" aria-pressed="${v===y}">${v}</button>`).join(" ");
+  // tally of wins by team across all years
+  const wins={}, noms={};
+  for(const yy of yrs) for(const a of L.awards[yy]){ for(const n of a.nominees){ if(n.team) noms[n.team]=(noms[n.team]||0)+1; }
+    const w=nameKey(a.winner||""), m=a.nominees.find(n=>nameKey(n.name)===w||(w&&nameKey(n.name).split(" ").pop()===w.split(" ").pop()&&nameKey(n.name)[0]===w[0])); if(m&&m.team) wins[m.team]=(wins[m.team]||0)+1; }
+  const teams=["Da Vindow Vipers","Bengalorians","20th Maine Lions"];
+  const tally=`<div class="tablewrap" style="max-width:520px"><table><thead><tr><th>Team</th><th class="num" data-tip="Awards won||Awards where the winner was this team's nominee, across all years. Ties are not counted.">Awards won</th><th class="num" data-tip="Nominations||Times a player from this team was nominated for an award.">Nominations</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${lgDot(t)}<b>${esc(t)}</b></td><td class="num">${wins[t]||0}</td><td class="num">${noms[t]||0}</td></tr>`).join("")}</tbody></table></div>`;
+  const cards=L.awards[y].map(a=>{ const w=nameKey(a.winner||"");
+    const rows=a.nominees.map(n=>{ const isW=w&&(nameKey(n.name)===w||(nameKey(n.name).split(" ").pop()===w.split(" ").pop()&&nameKey(n.name)[0]===w[0]));
+      const vote=n.voters?(n.voters.length?n.voters.map(v=>lgDot(v)+'<span class="dim">'+esc(v.split(" ")[0]==="Da"?"Vipers":v.split(" ")[0]==="20th"?"Lions":"Bengos")+"</span>").join(" "):'<span class="dim">–</span>'):(n.votes==null?'<span class="dim">–</span>':String(n.votes));
+      return `<tr class="${isW?"picked":""}"><td class="name">${lgPlayer(n.name)}${isW?' <span class="stag sg">Winner</span>':""}<small>${esc(n.pos||"")}${n.real?" · "+esc(n.real):""}</small></td><td>${n.team?lgDot(n.team)+esc(n.team):"–"}</td><td style="white-space:normal;min-width:200px">${esc(n.stats||"")}</td><td class="num">${vote}</td></tr>`; }).join("");
+    return `<div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 2px">${esc(a.award)}</h3>${a.note?`<div class="note" style="margin:0 0 6px">${esc(a.note)}</div>`:""}<div class="note" style="margin:0 0 6px">Winner: <b>${esc(a.winner||"not recorded")}</b></div>
+     <div class="tablewrap"><table><thead><tr><th>Nominee</th><th>Team</th><th>Why</th><th class="num" data-tip="Votes||${y<=2021?"Which teams voted for him.":"How many votes he got."}">${+y<=2021?"Voted for by":"Votes"}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`; }).join("");
+  return `<h2>Awards by team</h2><p class="note">All years together. A winner is credited to the team of the nominee with that name.</p>${tally}<h2>${y} awards</h2><div class="group" style="margin-bottom:8px">${chips}</div>${cards}`;
+}
+function renderLeague(){
+  const L=S.league; if(!LGTABS.some(t=>t[0]===S.lgTab)) S.lgTab="seasons";
+  if(!L){ $("#main").innerHTML='<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">League</h2><div class="empty">The league data has not loaded. This tab reads <b>league_data.json</b>, which sits next to the page.</div></div>'; return; }
+  const tab=S.lgTab, tabs=LGTABS.map(([k,l])=>`<button class="chip" data-lgt="${k}" aria-pressed="${tab===k}">${l}</button>`).join(" ");
+  const body=tab==="stats"?lgStats(L):tab==="awards"?lgAwards(L):lgSeasons(L);
+  $("#main").innerHTML=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">League</h2><p class="note">History of the shadow league from your sheet: season records, stats for the league's players, and the yearly awards.</p><div class="group tmtabs" style="margin:6px 0 10px">${tabs}</div>${body}</div>`;
+  const q=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn), keep=()=>{ renderLeague(); };
+  q("[data-lgt]",b=>b.onclick=()=>{ S.lgTab=b.dataset.lgt; try{localStorage.setItem("pissLeagueTab.v1",S.lgTab);}catch(e){} keep(); window.scrollTo({top:0}); });
+  q("[data-ly]",b=>b.onclick=()=>{ S.lgYear=b.dataset.ly; keep(); });
+  q("[data-ls]",b=>b.onclick=()=>{ S.lgSrc=b.dataset.ls; S.lgSort=null; S.lgAll=null; keep(); });
+  q("[data-lcat]",b=>b.onclick=()=>{ S.lgCat=b.dataset.lcat; S.lgSort=null; S.lgAll=null; keep(); });
+  q("[data-lt]",b=>b.onclick=()=>{ S.lgTeam=b.dataset.lt; keep(); });
+  q("[data-la]",b=>b.onclick=()=>{ S.lgAy=b.dataset.la; keep(); });
+  q("th[data-lc]",h=>h.onclick=()=>{ const key=h.closest("table").dataset.lgkey, c=+h.dataset.lc, cur=S.lgSort&&S.lgSort.key===key?S.lgSort:null; S.lgSort={key,col:c,dir:cur&&cur.col===c?-cur.dir:(c<2?1:-1)}; keep(); });
+  q("#lg-more",b=>b.onclick=()=>{ S.lgAll=b.dataset.k; keep(); });
+  q("a[data-pi]",a=>a.onclick=e=>{ e.preventDefault(); openPlayer(+a.dataset.pi); });
+}
+
+function render(){ sync(); ({players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); }
 $("#v-players").onclick=()=>{S.view="players";render();};
 $("#v-mine").onclick=()=>{S.view="mine";closeDrawer();render();};
 $("#v-mock").onclick=()=>{S.view="mock";closeDrawer();render();};
@@ -1888,6 +1983,7 @@ $("#v-compare").onclick=()=>{S.view="compare";render();};
 $("#v-classes").onclick=()=>{S.view="classes";closeDrawer();render();};
 $("#v-value").onclick=()=>{S.view="value";closeDrawer();render();};
 $("#v-teams").onclick=()=>{S.view="teams";closeDrawer();render();};
+$("#v-league").onclick=()=>{S.view="league";closeDrawer();render();};
 $("#v-guide").onclick=()=>{S.view="guide";closeDrawer();render();};
 $("#v-settings").onclick=()=>{S.view="settings";closeDrawer();render();};
 $("#v-board").onclick=()=>{S.view="board";if(S.cls==="all"&&ROWS.length){S.cls=String(Math.max(...ROWS.map(r=>r.draft_year)));}render();};
@@ -1898,7 +1994,7 @@ $("#file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new 
       prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · loaded from ${f.name}`; closeDrawer(); render(); }
     catch(err){ $("#main").innerHTML='<div class="empty">That file does not look like piss_results.csv.</div>'; } };
   rd.readAsText(f); e.target.value=""; };
-S.shareIn=shareParse();
+S.shareIn=shareParse(); leagueInit();
 fetch("piss_results.csv").then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
   .then(t=>{ const rows=toRows(t); Promise.all(["depth_charts.json","depth_vipers.json","depth_bengals.json","depth_lions.json"].map(f=>fetch(f).then(r=>r.ok?r.text():null).catch(()=>null))).then(a=>{ S.dcLeague={}; a.forEach(t=>{ if(t) dcLeagueLoad(t); }); if(S.view==="teams"&&S.rost&&!S.tmEdit) render(); });
     prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; rosterInit(); if(S.shareIn){ if(S.rost) { applyShare(); } else S.view="teams"; } if(!S.shareIn||!S.rost) render();
