@@ -1,0 +1,1608 @@
+<meta charset="utf-8">
+<title>PISS Explorer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: toolbar over a table/board, player detail slides in from the right. Scouting-sheet feel: turf green on chalk, rating bands as the only loud color. */
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --surface2:#e9eee7; --fg:#18211b; --muted:#5b695f; --line:#d5dcd2;
+  --accent:#1d6b45; --accent-fg:#ffffff; --accent-soft:#dcebe1;
+  --b80-bg:#cdeed6; --b80-fg:#14532d; --b75-bg:#d3ebf5; --b75-fg:#0b4f6c; --b70-bg:#f6e4b8; --b70-fg:#6f4400; --bu-bg:#e4e7e1; --bu-fg:#49534c;
+  --b85-bg:#0f6b3a; --b85-fg:#ffffff;
+  --h5-bg:#0f6b3a; --h5-fg:#ffffff; --h4-bg:#bfe8cb; --h4-fg:#10472a; --h3-bg:#e6ecdf; --h3-fg:#3f4a42; --h2-bg:#f6dfae; --h2-fg:#6a4100; --h1-bg:#f3c9c0; --h1-fg:#7d2517;
+  --up:#14703f; --down:#a33a2a; --shadow:0 12px 40px rgba(20,32,24,.18);
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --font-head:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1511; --surface:#161d18; --surface2:#1e2721; --fg:#e5ece6; --muted:#94a398; --line:#2a352d;
+  --accent:#62d391; --accent-fg:#0b1a11; --accent-soft:#1d3426;
+  --b80-bg:#1c4a30; --b80-fg:#a9f0c5; --b75-bg:#173f55; --b75-fg:#a9dcf2; --b70-bg:#4a3a12; --b70-fg:#f3d98d; --bu-bg:#28302b; --bu-fg:#aab4ad;
+  --b85-bg:#3fbf74; --b85-fg:#06210f;
+  --h5-bg:#3fbf74; --h5-fg:#06210f; --h4-bg:#1f5a3a; --h4-fg:#b6f2cf; --h3-bg:#26302a; --h3-fg:#b4beb7; --h2-bg:#4f3c10; --h2-fg:#f5d98a; --h1-bg:#59241b; --h1-fg:#f6b3a5;
+  --up:#62d391; --down:#f08a78; --shadow:0 12px 40px rgba(0,0,0,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1511; --surface:#161d18; --surface2:#1e2721; --fg:#e5ece6; --muted:#94a398; --line:#2a352d;
+  --accent:#62d391; --accent-fg:#0b1a11; --accent-soft:#1d3426;
+  --b80-bg:#1c4a30; --b80-fg:#a9f0c5; --b75-bg:#173f55; --b75-fg:#a9dcf2; --b70-bg:#4a3a12; --b70-fg:#f3d98d; --bu-bg:#28302b; --bu-fg:#aab4ad;
+  --b85-bg:#3fbf74; --b85-fg:#06210f;
+  --h5-bg:#3fbf74; --h5-fg:#06210f; --h4-bg:#1f5a3a; --h4-fg:#b6f2cf; --h3-bg:#26302a; --h3-fg:#b4beb7; --h2-bg:#4f3c10; --h2-fg:#f5d98a; --h1-bg:#59241b; --h1-fg:#f6b3a5;
+  --up:#62d391; --down:#f08a78; --shadow:0 12px 40px rgba(0,0,0,.55); color-scheme:dark}
+/* team themes (Settings tab). Vipers is the original green set above. */
+:root[data-team="bengals"]{--bg:#f6f1ea;--surface:#ffffff;--surface2:#efe6da;--fg:#17120d;--muted:#6a5d50;--line:#e0d3c3;--accent:#c2410c;--accent-fg:#ffffff;--accent-soft:#fde4d3;}
+@media (prefers-color-scheme:dark){:root[data-team="bengals"]:not([data-theme="light"]){--bg:#0a0a0a;--surface:#151515;--surface2:#201f1e;--fg:#f2ede6;--muted:#a39a8f;--line:#2d2b29;--accent:#fb5a1a;--accent-fg:#0a0a0a;--accent-soft:#3a1b0d;}}
+:root[data-team="bengals"][data-theme="dark"]{--bg:#0a0a0a;--surface:#151515;--surface2:#201f1e;--fg:#f2ede6;--muted:#a39a8f;--line:#2d2b29;--accent:#fb5a1a;--accent-fg:#0a0a0a;--accent-soft:#3a1b0d;}
+:root[data-team="lions"]{--bg:#f1eee4;--surface:#fffdf7;--surface2:#e7e2d2;--fg:#14202e;--muted:#586272;--line:#d5cdb6;--accent:#1f3b63;--accent-fg:#ffffff;--accent-soft:#dbe3ef;}
+@media (prefers-color-scheme:dark){:root[data-team="lions"]:not([data-theme="light"]){--bg:#0c1420;--surface:#121e2f;--surface2:#1a2940;--fg:#ebe8dc;--muted:#98a3b3;--line:#27374e;--accent:#d9b25a;--accent-fg:#101a28;--accent-soft:#2b3445;}}
+:root[data-team="lions"][data-theme="dark"]{--bg:#0c1420;--surface:#121e2f;--surface2:#1a2940;--fg:#ebe8dc;--muted:#98a3b3;--line:#27374e;--accent:#d9b25a;--accent-fg:#101a28;--accent-soft:#2b3445;}
+:root[data-team="lions"] h1,:root[data-team="lions"] h2,:root[data-team="lions"] h3{font-family:Georgia,"Times New Roman",serif}
+.thm{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0 14px}
+.thc{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px;text-align:left;cursor:pointer;color:var(--fg);font:inherit}
+.thc[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.thc b{display:block;font-size:15px}.thc span.d{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.sw{display:flex;height:26px;border-radius:6px;overflow:hidden;margin-bottom:8px;border:1px solid var(--line)}.sw i{flex:1}
+.tm-vipers{--tc:#2f9e63}.tm-bengals{--tc:#f26a21}.tm-lions{--tc:#3b6db5}.tm-other{--tc:#8a8f8c}
+tr.tm td:not(.primary){background:color-mix(in srgb,var(--tc) 15%,transparent)}
+tr.tm:hover td:not(.primary){background:color-mix(in srgb,var(--tc) 26%,transparent)}
+tr.tm td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
+div.tm,button.tm{background:color-mix(in srgb,var(--tc) 15%,var(--surface));border-left:4px solid var(--tc)}
+.stag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:700;line-height:16px;vertical-align:middle;white-space:nowrap}
+.stag.sp{background:var(--h1-bg);color:var(--h1-fg);outline:1px dashed currentColor;outline-offset:-1px}
+.stag.sb{background:var(--h1-bg);color:var(--h1-fg)}
+.flg{margin:6px 0;font-size:13px;line-height:1.5}
+.stag.sm{background:var(--b75-bg);color:var(--b75-fg)}.stag.ss{background:var(--b70-bg);color:var(--b70-fg)}
+.tdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:baseline;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.tbadge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.04em;line-height:15px;vertical-align:middle;color:#fff;background:var(--tc,#888)}
+.tb-vipers{background:#2f9e63}.tb-bengals{background:#f26a21}.tb-lions{background:#3b6db5}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;min-height:100%}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 0 10px}
+h1{font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
+h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-transform:none;margin-left:10px}
+.tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:8px}
+.tabs button{border:0;background:transparent;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:8px 0 12px;border-bottom:1px solid var(--line)}
+.group{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+.group>label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:4px}
+.chip{border:1px solid var(--line);background:var(--surface);padding:3px 10px;border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:500;color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+input[type=search],select{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 10px;min-width:0}
+input[type=search]{width:230px;max-width:100%}
+.meta{color:var(--muted);font-size:12.5px;padding:8px 0}
+main{flex:1;min-width:0;padding-bottom:40px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-width:100%}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--surface2);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);cursor:pointer;user-select:none;z-index:1}
+th[aria-sort]::after{content:" ▲";font-size:9px;color:var(--accent)}
+th[aria-sort="descending"]::after{content:" ▼"}
+th.num,td.num{text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--accent-soft)}
+tbody tr.sel{background:var(--accent-soft)}
+td.name{font-weight:600}
+@media (max-width:640px){td.name{white-space:normal;min-width:150px;max-width:175px}td.name .stag{margin:3px 4px 0 0}}
+.ofg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:8px}
+.stag.sg{background:var(--b80-bg);color:var(--b80-fg)}.stag.sn{background:var(--surface2);color:var(--muted)}
+a.tgt{color:var(--accent);font-weight:600;text-decoration:none}a.tgt:hover{text-decoration:underline}
+td.name.nw{white-space:normal!important;min-width:150px}
+.swg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.swg h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.swg ul{list-style:none;margin:0;padding:0}.swg li{padding:5px 8px;margin-bottom:4px;border-radius:7px;font-size:13px;line-height:1.25}.swg li small{display:block;color:inherit;opacity:.8;font-size:11.5px;margin-top:1px}.sws li{background:var(--b80-bg);color:var(--b80-fg)}.sww li{background:var(--h1-bg);color:var(--h1-fg)}.swg li.dim{background:none;color:var(--muted)}@media (max-width:520px){.swg{grid-template-columns:1fr}}
+td.name small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.rk{font-family:var(--font-head);font-weight:600;font-size:17px;color:var(--muted)}
+.pill{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12.5px}
+.b80{background:var(--b80-bg);color:var(--b80-fg)} .b75{background:var(--b75-bg);color:var(--b75-fg)}
+.b70{background:var(--b70-bg);color:var(--b70-fg)} .bu{background:var(--bu-bg);color:var(--bu-fg)}
+.b85{background:var(--b85-bg);color:var(--b85-fg)}
+.h5{background:var(--h5-bg);color:var(--h5-fg)} .h4{background:var(--h4-bg);color:var(--h4-fg)} .h3{background:var(--h3-bg);color:var(--h3-fg)} .h2{background:var(--h2-bg);color:var(--h2-fg)} .h1{background:var(--h1-bg);color:var(--h1-fg)}
+.ht{display:inline-block;min-width:40px;text-align:center;padding:1px 7px;border-radius:5px;font-weight:600;font-size:12.5px}
+.craps{position:relative;display:inline-block;min-width:62px;text-align:center;padding:3px 10px 6px;border-radius:7px;font-family:var(--font-head);font-weight:700;font-size:20px;line-height:1.1;overflow:hidden;letter-spacing:.01em}
+.craps i{position:absolute;left:0;bottom:0;height:3px;background:currentColor;opacity:.55;border-radius:0 2px 0 0}
+.mpos{display:none}
+
+.unit{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--surface2);color:var(--muted);margin-left:6px;text-transform:uppercase;letter-spacing:.05em}
+.nodata{color:var(--muted);font-style:italic}
+tr.rev td{background:var(--b70-bg)}
+textarea.mono{width:100%;min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+
+.cmpwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:14px}
+.cmpt{width:100%;border-collapse:collapse;font-size:13.5px}
+.cmpt th,.cmpt td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:normal;vertical-align:middle;position:static;cursor:auto;background:transparent;text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--fg);font-weight:400}
+.cmpt td:first-child,.cmpt th:first-child{text-align:left;color:var(--muted);width:130px;min-width:96px}
+.cmpt thead th{vertical-align:top;padding-top:10px;padding-bottom:10px}
+.cmpt .pn{font-family:var(--font-head);font-weight:700;font-size:20px;text-transform:uppercase;line-height:1.05;cursor:pointer;display:block;font-size:19px}
+.cmpt .ps{color:var(--muted);font-size:12px;font-weight:400;display:block;margin-top:2px}
+.cmpt tr.grp td{background:var(--surface2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;text-align:left}
+.cmpt td.best{background:var(--accent-soft);font-weight:700}
+.cmpt .rm{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 0 0 6px}
+.cmpt .sp{font-size:11px;opacity:.75}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin:4px 0 4px}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.srlist button.btn{margin:0 6px 6px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0 12px}
+.gap.up{color:var(--up);font-weight:700} .gap.dn{color:var(--down);font-weight:700}
+.stat{display:inline-block;padding:10px 14px;border:1px solid var(--line);background:var(--surface);border-radius:10px;margin:0 10px 10px 0;min-width:120px}
+.stat b{display:block;font-family:var(--font-head);font-size:26px;line-height:1.05}
+.lb{display:grid;gap:8px;margin:6px 0 10px}.lbgrp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.lbgrp>.note{min-width:118px}
+.stat span{color:var(--muted);font-size:12px}
+tr.clickrow{cursor:pointer} tr.picked td{background:var(--accent-soft)}
+.mini{display:inline-block;height:8px;border-radius:4px;background:var(--accent);vertical-align:middle;margin-right:6px}
+.gt{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:13.5px}
+.gt th,.gt td{white-space:normal;vertical-align:top;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);position:static;cursor:auto}
+.gt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--surface2)}
+@media (max-width:640px){.gt thead{display:none}.gt tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}.gt td{display:block;border:0;padding:2px 0}}
+th.primary{color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+td.primary{background:var(--accent-soft)}
+tr:hover td.primary{background:var(--accent-soft)}
+.hero{display:flex;align-items:center;gap:14px;padding:10px 12px;margin-bottom:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)}
+.pill.big{font-family:var(--font-head);font-size:20px;font-weight:700;padding:3px 10px;min-width:62px;border-radius:7px;letter-spacing:.01em}
+.hero .pill.big{font-size:34px;min-width:96px;padding:6px 14px;border-radius:9px}
+.hero .craps{font-size:34px;min-width:96px;padding:6px 14px 10px}
+.hero .craps i{height:5px}
+.hero small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.hero b{font-family:var(--font-head);font-size:13px;letter-spacing:.09em;text-transform:uppercase}
+.dim{color:var(--muted)}
+.up{color:var(--up)} .down{color:var(--down)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:var(--surface2);color:var(--muted);margin-left:4px}
+.tag.hot{background:var(--b70-bg);color:var(--b70-fg)}
+.more{display:block;margin:14px auto}
+.empty{padding:50px 20px;text-align:center;color:var(--muted)}
+/* board */
+.board{display:grid;gap:6px}
+.brow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);background:var(--surface);border-radius:9px;cursor:pointer}
+.brow:hover{border-color:var(--accent)}
+.brow .n{font-family:var(--font-head);font-weight:700;font-size:26px;line-height:1}
+.brow .who{min-width:0}
+.brow .who b{font-size:15px}
+.brow .who span{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .vals{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.delta{font-size:12px;font-weight:600;min-width:42px;text-align:right}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30}
+aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);z-index:31;box-shadow:var(--shadow);overflow-y:auto;
+  padding:18px max(18px,env(safe-area-inset-right,0px)) 40px 20px;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.dh h2{font-family:var(--font-head);font-size:34px;line-height:1;margin:0 0 4px;text-transform:uppercase;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:13px}
+.x{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:18px;flex:none}
+.sec{margin-top:20px}
+.sec h3{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.kv div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dotted var(--line);padding:3px 0}
+.kv span:first-child{color:var(--muted)}
+.hz{display:grid;grid-template-columns:70px minmax(0,1fr) 52px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.stack{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--surface2)}
+.stack i{display:block;height:100%}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:6px}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+svg text{fill:var(--muted);font-family:var(--font-body);font-size:11px}
+svg .proj{stroke:var(--accent);fill:none;stroke-width:2.5}
+svg .pd{fill:var(--accent)} svg .ac{fill:var(--fg)} svg .grid{stroke:var(--line);stroke-width:1}
+.comp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer}
+.comp:hover{border-color:var(--accent)}
+.comp .sim{font-family:var(--font-head);font-weight:700;font-size:20px;text-align:right}
+.comp .o{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+label.tg{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--muted);cursor:pointer}
+.note{font-size:12.5px;color:var(--muted)}
+.mrow{display:grid;grid-template-columns:22px 40px minmax(0,1.3fr) auto minmax(120px,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);background:var(--surface);border-radius:9px;margin-bottom:6px}
+.mrow.over,.mtier.over{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.mrow .n{font-family:var(--font-head);font-weight:700;font-size:24px;line-height:1;text-align:right}
+.mrow .who{min-width:0;cursor:pointer}
+.mrow .who b{font-size:14.5px}
+.mrow .who span{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .vals{display:flex;gap:6px}
+.grip{cursor:grab;color:var(--muted);user-select:none;text-align:center;font-size:15px;letter-spacing:-3px}
+.mtier{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;margin:12px 0 8px;border-top:2px solid var(--accent);background:var(--accent-soft);border-radius:0 0 8px 8px}
+.mtier input{background:transparent;border:0;font-family:var(--font-head);font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.04em;width:100%;color:var(--fg)}
+.ctl{display:flex;gap:4px}
+.ctl button{border:1px solid var(--line);background:var(--surface);border-radius:6px;width:28px;height:28px;cursor:pointer;color:var(--muted)}
+.ctl button:hover{border-color:var(--accent);color:var(--fg)}
+input[type=text],textarea{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 10px;min-width:0;width:100%}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height:160px;margin-top:8px}
+.addres{position:relative}
+.addres .res{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);margin-top:4px;max-height:300px;overflow:auto}
+.addres .res button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.addres .res button:hover{background:var(--accent-soft)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;padding:14px;border:1px solid var(--line);background:var(--surface);border-radius:10px;margin:8px 0 14px}
+.form label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.guide{max-width:820px;padding-top:10px}
+.guide h2{font-family:var(--font-head);font-size:26px;text-transform:uppercase;letter-spacing:.02em;margin:28px 0 6px}
+.guide p,.guide li{max-width:70ch}
+.guide table{border:1px solid var(--line);border-radius:8px;margin:8px 0 14px;background:var(--surface)}
+.guide td:first-child{font-weight:600;white-space:nowrap;vertical-align:top}
+.guide td{white-space:normal}
+.guide code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12.5px}
+.addsec .addrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mock{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.mock{grid-template-columns:minmax(0,1fr)}}
+.clock{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:10px;background:var(--surface2);margin-bottom:12px}
+.clock.mine{background:var(--accent);color:var(--accent-fg)}
+.clock .big{font-family:var(--font-head);font-weight:700;font-size:26px;letter-spacing:.02em;text-transform:uppercase;line-height:1.05}
+.clock .small{font-size:12.5px;opacity:.85}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.plog{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:4px 0;border-bottom:1px dotted var(--line);font-size:13px}
+.plog.me{background:var(--accent-soft);margin:0 -8px;padding:4px 8px;border-radius:6px}
+.plog .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.plog span.sub2{display:block;color:var(--muted);font-size:12px}
+.rdh{font-family:var(--font-head);font-weight:700;font-size:18px;text-transform:uppercase;margin:12px 0 2px}
+.rng{width:100%}
+.hint{font-size:12px;color:var(--muted);margin-top:3px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.chk input{margin-top:3px}
+[data-tip]{cursor:help}
+th[data-tip]{cursor:pointer}
+th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
+.tip{position:fixed;z-index:60;max-width:280px;background:var(--fg);color:var(--bg);padding:9px 11px;border-radius:8px;font-size:12.5px;line-height:1.4;box-shadow:var(--shadow);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
+.tip b{display:block;margin-bottom:2px;font-size:12.5px}
+@media (max-width:640px){
+  .mrow{grid-template-columns:18px 30px minmax(0,1fr) auto} .mrow .vals,.mrow .note-in{grid-column:3/-1} h1{font-size:26px} .kv{grid-template-columns:1fr} .brow{grid-template-columns:40px minmax(0,1fr)} .brow .vals{grid-column:1/-1;justify-content:flex-start}
+  input[type=search]{width:100%}
+}
+
+@media (max-width:640px){
+  body{font-size:13.5px}
+  header.top{gap:6px 12px;padding:10px 0 6px}
+  .tabs{width:100%;overflow-x:auto;scrollbar-width:none} .tabs button{flex:1 0 auto;white-space:nowrap;padding:7px 10px}
+  .hm{display:none} .mpos{display:inline} td.name{white-space:normal;min-width:110px;max-width:150px;line-height:1.2} th{font-size:10px;letter-spacing:.02em} th,td{padding-left:5px;padding-right:5px} .rk{font-size:15px}
+  th,td{padding-left:6px;padding-right:6px}
+  .craps{min-width:52px;font-size:17px;padding:2px 6px 5px}
+  .pill{min-width:38px;padding:2px 5px}
+  .bar{gap:8px 10px} .bar input[type=search]{max-width:none;width:100%}
+  .clock .big{font-size:22px}
+  .plog{grid-template-columns:28px minmax(0,1fr) auto}
+  aside.drawer{width:100%}
+  .cmpt{table-layout:fixed} .cmpt td:first-child,.cmpt th:first-child{width:84px;min-width:0;font-size:12px;padding:6px 4px} .cmpt th,.cmpt td{padding:6px 3px;font-size:12px} .cmpt .pn{font-size:14px;overflow-wrap:anywhere} .cmpt .ps{font-size:10.5px} .cmpt .rm{display:block;margin:2px auto 0}
+  .hero .pill.big{font-size:28px;min-width:80px} .pill.big{font-size:17px;min-width:52px;padding:2px 6px}
+  .btnrow .btn{flex:1 1 auto}
+}
+@media (prefers-reduced-motion:no-preference){aside.drawer{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
+
+.fieldwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.field{position:relative;min-width:720px;background:color-mix(in srgb,#2e7d32 13%,var(--surface))}
+.field .los{position:absolute;left:0;right:0;top:20%;border-top:2px dashed color-mix(in srgb,var(--fg) 28%,transparent)}
+.fn{position:absolute;transform:translate(-50%,-50%);width:76px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 2px;font-size:11px;line-height:1.25;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.fn.ed{outline:1px dashed var(--muted);cursor:pointer!important}.fn.sel{outline:2px solid #2e7d32;box-shadow:0 0 0 3px color-mix(in srgb,#2e7d32 30%,transparent)}
+.dlt{display:block;font-size:10px;font-weight:600}.dlt.up{color:#2e7d32}.dlt.dn{color:#c62828}
+.fn.miss{opacity:.55;cursor:default}
+.fn .fs{display:block;color:var(--muted);font-size:9.5px;text-transform:uppercase}
+.fn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.fn .fv{display:block;margin:1px 0}.fn .fy{display:block;color:var(--muted);font-size:10px}
+tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{font-size:.92em}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1>PISS Explorer <small id="stamp"></small></h1>
+    <div class="tabs" role="group" aria-label="View">
+      <button id="v-players" aria-pressed="true">Players</button>
+      <button id="v-board" aria-pressed="false">Big board</button>
+      <button id="v-mine" aria-pressed="false">My boards</button>
+      <button id="v-mock" aria-pressed="false">Mock draft</button>
+      <button id="v-compare" aria-pressed="false">Compare</button>
+      <button id="v-classes" aria-pressed="false">Classes</button>
+      <button id="v-value" aria-pressed="false">Sleepers/busts</button>
+      <button id="v-teams" aria-pressed="false">Teams</button>
+      <button id="v-guide" aria-pressed="false">Guide</button>
+      <button id="v-settings" aria-pressed="false">Settings</button>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn" id="load">Load newer results…</button>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </header>
+
+  <div class="bar" id="bar1">
+    <div class="group" id="g-class"><label>Class</label></div>
+    <div class="group" id="g-pos"><label>Position</label></div>
+    <div class="group" id="g-team"><label>Team</label></div>
+  </div>
+  <div class="bar" id="bar2">
+    <input type="search" id="q" placeholder="Search player or school" aria-label="Search player or school">
+    <div class="group" id="g-opts"></div>
+  </div>
+  <div class="meta" id="meta" aria-live="polite"></div>
+  <main id="main"><div class="empty">Loading results…</div></main>
+</div>
+<div id="layer"></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const POS=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S","K","P","LS"];
+const NOPROJ=new Set(["K","P","LS"]);
+const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
+let ROWS=[], STATS={}, loadedAt="";
+const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
+         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",tmTeam:"",tmUnit:"All",tmView:"list",team:"any",tmEdit:false,tmOv:{},tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
+  mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:""}};
+let KEYIDX={};
+
+/* ---------- data ---------- */
+function parseCSV(text){
+  const out=[];let row=[],f="",q=false,i=0;const n=text.length;
+  while(i<n){const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===","){row.push(f);f="";}
+    else if(c==="\n"){row.push(f);out.push(row);row=[];f="";}
+    else if(c!=="\r") f+=c;
+    i++;}
+  if(f.length||row.length){row.push(f);out.push(row);}
+  return out;
+}
+function toRows(text){
+  if(text.charCodeAt(0)===0xFEFF) text=text.slice(1);
+  const t=parseCSV(text); const head=t[0]; const rows=[];
+  for(let r=1;r<t.length;r++){ if(t[r].length<head.length) continue; const o={};
+    for(let c=0;c<head.length;c++){ const k=head[c]; let v=t[r][c];
+      if(v===""||v==="nan"||v==="NaN") v=null;
+      else if(v==="True") v=true; else if(v==="False") v=false;
+      else if(!STRCOLS.has(k)&&/^-?\d+(\.\d+)?$/.test(v)) v=parseFloat(v);
+      o[k]=v;}
+    o._i=rows.length; rows.push(o);}
+  return rows;
+}
+function band(v){return v==null?"":v>=80?"b80":v>=75?"b75":v>=70?"b70":"bu";}
+function pband(v){return v>=85?"b85":band(v);}
+function heat(v,t){ if(v==null) return ""; return v>=t[3]?"h5":v>=t[2]?"h4":v>=t[1]?"h3":v>=t[0]?"h2":"h1"; }
+const T_CRAPS=[30,45,60,75], T_PISS=[48,54,60,68], T_GRADE=[62,68,73,79], T_RANKS=[22,30,45,70], T_RAS=[4,6.5,8.5,9.5];
+const hs=(v,t,d=1)=>v==null?'<span class="dim">–</span>':`<span class="ht ${heat(v,t)}">${nf(v,d)}</span>`;
+const bigPill=v=>v==null?'<span class="dim">–</span>':`<span class="pill big ${pband(v)}">${nf(v)}</span>`;
+const T_GRADEP=[44,56,67,78];
+const gradeChip=v=>v==null?'<span class="dim">–</span>':`<span class="craps ${heat(v,T_GRADEP)}">${nf(v)}<i style="width:${Math.max(4,Math.min(100,v))}%"></i></span>`;
+const crapsChip=(v,big)=>v==null?'<span class="dim">–</span>':`<span class="craps ${heat(v,T_CRAPS)}"${big?"":""}>${nf(v)}<i style="width:${Math.max(4,Math.min(100,v))}%"></i></span>`;
+function bandLabel(v){return v==null?"":v>=80?"80+":v>=75?"75-79":v>=70?"70-74":"<70";}
+const nf=(v,d=1)=>v==null?"–":(+v).toFixed(d);
+const pc=v=>v==null?"–":Math.round(v*100)+"%";
+const pill=v=>v==null?'<span class="dim">–</span>':`<span class="pill ${pband(v)}">${nf(v)}</span>`;
+const pillI=v=>v==null?'<span class="dim">–</span>':`<span class="pill ${pband(v)}">${Math.round(v)}</span>`;
+
+function prepare(rows){
+  ROWS=rows; KEYIDX={}; rows.forEach(r=>{KEYIDX[r.name+"|"+r.draft_year]=r;
+    if(r.prospect_grade==null) r.prospect_grade=r.proj_y3==null?null:Math.round(Math.max(0,Math.min(100,(r.proj_y3-50)/0.45))*10)/10;});
+  rows.forEach(r=>{r._ht=parseHt(r.height);});
+  const feats=["lr","pos_grade","ras","wt","f40","craps_score","ht","vert","broad","km","age","grade_slope","freshman_grade"];
+  STATS={};
+  for(const p of POS){ const g=rows.filter(r=>r.position===p); const st={};
+    for(const f of feats){ const vals=g.map(r=>featVal(r,f)).filter(v=>v!=null);
+      const m=vals.reduce((a,b)=>a+b,0)/(vals.length||1);
+      const sd=Math.sqrt(vals.reduce((a,b)=>a+(b-m)**2,0)/(vals.length||1))||1; st[f]={m,sd}; }
+    STATS[p]=st; }
+  const yrs=[...new Set(rows.map(r=>r.draft_year))].sort((a,b)=>b-a);
+  if(!yrs.includes(+S.cls)&&S.cls!=="all") S.cls=String(yrs[0]);
+  buildFilters(yrs);
+}
+function parseHt(h){ const m=/^(\d+)'\s*(\d+)?\s*(½)?/.exec(String(h||"")); return m?(+m[1])*12+(+(m[2]||0))+(m[3]?0.5:0):null; }
+function featVal(r,f){ if(f==="lr") return r.consensus_rank==null?null:Math.log(r.consensus_rank);
+  if(f==="f40") return r["40yd"]; if(f==="ht") return r._ht; if(f==="km") return r.key_metric_value; if(f==="age") return r.age_at_draft; return r[f]; }
+
+/* ---------- filters ---------- */
+function buildFilters(yrs){
+  const gc=$("#g-class"); gc.innerHTML="<label>Class</label>";
+  const mk=(txt,val)=>{const b=document.createElement("button");b.className="chip";b.textContent=txt;b.dataset.v=val;b.setAttribute("aria-pressed",String(S.cls===val));
+    b.onclick=()=>{S.cls=val;S.limit=250;sync();render();};return b;};
+  yrs.forEach(y=>gc.appendChild(mk(y,String(y)))); gc.appendChild(mk("All","all"));
+  const gp=$("#g-pos"); gp.innerHTML="<label>Position</label>";
+  const all=document.createElement("button");all.className="chip";all.textContent="All";all.dataset.v="";all.onclick=()=>{S.pos.clear();S.limit=250;sync();render();};gp.appendChild(all);
+  POS.forEach(p=>{const b=document.createElement("button");b.className="chip";b.textContent=p;b.dataset.v=p;
+    b.onclick=()=>{S.pos.has(p)?S.pos.delete(p):S.pos.add(p);S.limit=250;sync();render();};gp.appendChild(b);});
+  const gt=$("#g-team"); gt.innerHTML="<label>Team</label>"; gt.title="Needs your roster file imported on the Teams tab";
+  [["All","any",""],["Da Vindow Vipers","vipers","#2f9e63"],["The Bengalorians","bengals","#f26a21"],["20th Maine Lions","lions","#3b6db5"],["On a team","some",""],["Not on a team","none",""]].forEach(([t,v,c])=>{
+    const b=document.createElement("button"); b.className="chip"; b.dataset.v=v; b.setAttribute("aria-pressed",String(S.team===v));
+    if(c) b.innerHTML=`<i class="tdot" style="background:${c}"></i>`+t; else b.textContent=t;
+    b.onclick=()=>{S.team=v;S.limit=250;sync();render();}; gt.appendChild(b); });
+  const go=$("#g-opts");
+  go.innerHTML=`<span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
+   <span class="ofg"><label>Draft</label><select id="f-status" aria-label="Draft status"><option value="any">Any</option><option value="drafted">Drafted</option><option value="undrafted">Undrafted</option><option value="">Not yet drafted</option></select></span>
+   <span id="presetwrap" style="display:contents"><span class="ofg"><label>Columns</label><select id="f-preset" aria-label="Column set"><option value="proj">Projections</option><option value="score">Scores</option><option value="madden">Madden results</option></select></span></span>`;
+  $("#f-band").onchange=e=>{S.band=e.target.value;S.limit=250;render();};
+  $("#f-status").onchange=e=>{S.status=e.target.value;S.limit=250;render();};
+  $("#f-preset").onchange=e=>{S.preset=e.target.value;render();};
+  sync();
+}
+function sync(){
+  document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
+  document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.team)));
+  document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
+  for(const v of ["players","board","mine","mock","compare","classes","value","teams","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
+  const filt=S.view==="players"||S.view==="board";
+  $("#bar1").style.display=filt?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
+  const pw=$("#presetwrap"); if(pw) pw.style.display=S.view==="players"?"contents":"none";
+}
+function teamOk(r,v){ v=v||S.team; if(v==="any") return true; const m=rosterOwners(); if(!m) return true; const o=m.get(r._i);
+  return v==="none"?!o:v==="some"?!!o:!!o&&o.key===v; }
+const TEAMBTN=[["All","any",""],["Da Vindow Vipers","vipers","#2f9e63"],["The Bengalorians","bengals","#f26a21"],["20th Maine Lions","lions","#3b6db5"],["On a team","some",""],["Not on a team","none",""]];
+function filtered(base){
+  const q=S.q.trim().toLowerCase();
+  return (base||ROWS).filter(r=>{
+    if(S.cls!=="all"&&String(r.draft_year)!==S.cls) return false;
+    if(S.pos.size&&!S.pos.has(r.position)) return false;
+    if(q&&!((r.name||"").toLowerCase().includes(q)||(r.school||"").toLowerCase().includes(q))) return false;
+    if(S.band!=="any"&&bandLabel(r.proj_y3)!==S.band) return false;
+    if(S.status!=="any"&&(r.draft_status||"")!==S.status) return false;
+    if(!teamOk(r)) return false;
+    return true;});
+}
+
+/* ---------- column help ---------- */
+const HELP={
+ consensus_rank:["Consensus rank","Where the player sits on the consensus big board for his class. 1 is the best prospect."],
+ name:["Player","A PFF sleeper tag means strong PFF production but a consensus rank outside the top 200. Model and skill sleeper tags are explained in the player panel and the Guide."],
+ position:["Position","Position listed on the consensus board."],
+ draft_year:["Class","The draft class the player belongs to."],
+ proj_y1:["Rookie rating","Projected Madden overall at the end of the rookie season (the post-Super Bowl ratings your sim uses)."],
+ proj_y2:["Year 2 rating","Projected Madden overall at the end of year 2."],
+ proj_y3:["Year 3 rating","Projected Madden overall at the end of year 3. Typical error is about 5 points, so treat it as a range."],
+ band_conf_y3:["Band confidence","The chance that the player's actual year-3 rating lands in the band shown for his projection (80+, 75-79, 70-74 or under 70). It allows for typical model error and for dropping out of the game. 90%+ is firm; near 35-50% the projection sits on a band edge and could easily land in the next one."],
+ p_stay_y3:["Stays in game","Chance the player is still in Madden at the end of year 3. Drafted players rank high on this; late picks and undrafted players fall out often."],
+ exp_y3:["Expected year 3","Expected rating counting fall-out: stay chance times the projection, plus the leftover chance times the typical rating of players who drop out (about 69 drafted, 65 undrafted)."],
+ trajectory:["Trajectory","Change in projection from rookie year to year 3. Rising is +2 or more, declining is -2 or less, otherwise steady."],
+ prospect_grade:["Prospect grade","A 0-100 grade for the prospect, the projected year-3 Madden rating rescaled so it reads like a score: (rating minus 50) divided by 0.45. A 70 Madden is about 44, 75 is 56, 80 is 67, 85 is 78 and 95 is 100. It is position-fair, so it compares across positions. It adds no new information beyond the projection."],
+ craps_score:["CRAPS score","0-100 prospect score blending draft rank, PFF position grade and athletic testing, plus small position-specific adjustments. It is an input to the projections, not the final grade, and is only comparable between players at the same position. To compare across positions, use the projected Madden ratings."],
+ piss_score:["PISS score","A simpler 0-100 score: 50% overall PFF grade, 30% rank score, 20% athletic testing. It is not position-adjusted and does not drive the projections. Treat it as a secondary reference."],
+ piss_tier:["Tier","A label set by the CRAPS score: Impact (85+), Starter (75-84), Contributor (65-74), Developmental (55-64) or Depth (under 55). It is a quick label, not a projection."],
+ pos_grade:["PFF position grade","How well the player played at his position in college, according to PFF (about 65-70 is typical, 80+ is excellent). Weighted by snaps over his last three seasons, and pulled toward the position average when he has few snaps. It is one input to CRAPS."],
+ rank_score:["Rank score","The consensus rank converted to 0-100 on a log scale, so the top picks stand far apart. #1 is about 99."],
+ ras:["RAS","Relative Athletic Score, 0-10, from the combine and pro-day testing. Blank means the player has not tested."],
+ key_metric_adj:["Key metric","Points added to or taken from the CRAPS score for the metric that mattered at the position: TE zone route grade, EDGE pressure rate, LB and DL run stop %. Blank for other positions."],
+ red_flags:["Flags","Data caveats, for example no_testing (no athletic testing yet) or ras_pending."],
+ draft_pick:["Pick","Overall pick in the real draft. UDFA means undrafted. A dash means the draft has not happened yet."],
+ madden_y1:["Actual Y1","Actual end-of-rookie-season Madden overall, when it exists in your files."],
+ madden_y2:["Actual Y2","Actual end-of-year-2 Madden overall, when available."],
+ madden_y3:["Actual Y3","Actual end-of-year-3 Madden overall, when available."],
+ madden_ovr:["Current","Rating in the newest Madden file you loaded (in-season until the final ratings replace it)."],
+ madden_status:["Status","In game means the player is in the newest Madden file. Dropped out means he was rated earlier and is gone now."]
+};
+HELP.proj_y1_p=HELP.proj_y1;
+const SECHELP={
+ "Projected Madden rating":"Dots are the model's projection at the end of each season. Diamonds are the actual end-of-year ratings once they exist.",
+ "Chance of each band":"Each bar splits 100% into the chance of finishing under 70, 70-74, 75-79 or 80+. The percentage on the right is the chance the player is still in the game.",
+ "Scores":"The inputs behind the projection. CRAPS blends rank, PFF grade and testing; Rank score is the consensus rank on a 0-100 scale.",
+ "Madden today":"What the Madden files show for this player now."
+};
+let tipEl=null,tipTimer=null;
+function showTip(el){
+  const raw=el.getAttribute("data-tip"); if(!raw) return; const [t,d]=raw.includes("||")?raw.split("||"):["",raw];
+  hideTip(); tipEl=document.createElement("div"); tipEl.className="tip"; tipEl.innerHTML=(t?`<b>${esc(t)}</b>`:"")+esc(d); document.body.appendChild(tipEl);
+  const r=el.getBoundingClientRect(), w=tipEl.offsetWidth, h=tipEl.offsetHeight;
+  let x=Math.min(Math.max(8,r.left),innerWidth-w-8), y=r.bottom+8; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-8);
+  tipEl.style.left=x+"px"; tipEl.style.top=y+"px"; clearTimeout(tipTimer); tipTimer=setTimeout(hideTip,6000);
+}
+function hideTip(){ if(tipEl){tipEl.remove();tipEl=null;} }
+document.addEventListener("mouseover",e=>{const el=e.target.closest&&e.target.closest("[data-tip]"); if(el) showTip(el); else hideTip();});
+document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closest("[data-tip]"); if(el) showTip(el); else hideTip();});
+document.addEventListener("scroll",hideTip,true);
+const tipAttr=k=>HELP[k]?` data-tip="${esc(HELP[k][0]+"||"+HELP[k][1])}"`:"";
+
+/* ---------- table ---------- */
+const COLS={
+ proj:[
+  {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
+  {k:"name",l:"Player",f:r=>`${esc(r.name)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
+  {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
+  {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
+  {k:"proj_y1",l:"Rookie",num:1,f:r=>pill(r.proj_y1)},
+  {hm:1,k:"proj_y2",l:"Year 2",num:1,f:r=>pill(r.proj_y2)},
+  {k:"proj_y3",l:"Year 3",num:1,pri:1,f:r=>bigPill(r.proj_y3)},
+  {hm:1,k:"band_conf_y3",l:"Band conf",num:1,f:r=>pc(r.band_conf_y3)},
+  {hm:1,k:"p_stay_y3",l:"Stays in game",num:1,f:r=>pc(r.p_stay_y3)},
+  {hm:1,k:"exp_y3",l:"Exp. Y3",num:1,f:r=>hs(r.exp_y3,[65,68,72,78])},
+  {hm:1,k:"craps_score",l:"CRAPS",num:1,f:r=>hs(r.craps_score,T_CRAPS)},
+  {hm:1,k:"trajectory",l:"Trajectory",f:r=>r.trajectory?`<span class="${r.trajectory==="rising"?"up":r.trajectory==="declining"?"down":"dim"}">${esc(r.trajectory)}</span>`:""},
+ ],
+ score:[
+  {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
+  {k:"name",l:"Player",f:r=>`${esc(r.name)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
+  {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
+  {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
+  {k:"prospect_grade",l:"Prospect grade",num:1,pri:1,f:r=>gradeChip(r.prospect_grade)},
+  {k:"craps_score",l:"CRAPS",num:1,f:r=>hs(r.craps_score,T_CRAPS)},
+  {k:"piss_score",l:"PISS",num:1,f:r=>hs(r.piss_score,T_PISS)},
+  {k:"piss_tier",l:"Tier",f:r=>esc(r.piss_tier||"")},
+  {k:"pos_grade",l:"Pos grade",num:1,f:r=>hs(r.pos_grade,T_GRADE)},
+  {k:"rank_score",l:"Rank score",num:1,f:r=>hs(r.rank_score,T_RANKS)},
+  {k:"ras",l:"RAS",num:1,f:r=>hs(r.ras,T_RAS,2)},
+  {k:"key_metric_adj",l:"Key metric",num:1,f:r=>r.key_metric_adj?`<span class="${r.key_metric_adj>0?"up":"down"}">${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)}</span>`:"–"},
+  {k:"red_flags",l:"Flags",f:r=>esc(r.red_flags||"")},
+ ],
+ madden:[
+  {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
+  {k:"name",l:"Player",f:r=>`${esc(r.name)}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
+  {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
+  {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
+  {k:"draft_pick",l:"Pick",num:1,f:r=>r.draft_pick??(r.draft_status==="undrafted"?"UDFA":"–")},
+  {k:"madden_y1",l:"Actual Y1",num:1,f:r=>pillI(r.madden_y1)},
+  {k:"proj_y1",l:"Proj Y1",num:1,f:r=>nf(r.proj_y1)},
+  {k:"madden_y2",l:"Actual Y2",num:1,f:r=>pillI(r.madden_y2)},
+  {k:"proj_y2",l:"Proj Y2",num:1,f:r=>nf(r.proj_y2)},
+  {k:"madden_y3",l:"Actual Y3",num:1,f:r=>pillI(r.madden_y3)},
+  {k:"proj_y3",l:"Proj Y3",num:1,f:r=>nf(r.proj_y3)},
+  {k:"madden_ovr",l:"Current",num:1,f:r=>pillI(r.madden_ovr)},
+  {k:"madden_status",l:"Status",f:r=>esc(r.madden_status||"")},
+ ]};
+function sortRows(rows,key,dir){
+  const cmp=(a,b)=>{ const x=a[key],y=b[key]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1;
+    return (typeof x==="string"?x.localeCompare(y):x-y)*dir; };
+  return rows.slice().sort((a,b)=>{
+    if(key==="consensus_rank"&&S.cls==="all"){ const d=b.draft_year-a.draft_year; if(d) return d; }
+    return cmp(a,b)||(a.consensus_rank-b.consensus_rank);});
+}
+function renderPlayers(){
+  const cols=COLS[S.preset]; let rows=sortRows(filtered(),S.sortKey,S.sortDir);
+  const total=rows.length; rows=rows.slice(0,S.limit);
+  $("#meta").textContent=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"");
+  if(!total){$("#main").innerHTML='<div class="empty">No players match these filters.</div>';return;}
+  let h='<div class="tablewrap"><table><thead><tr>';
+  for(const c of cols){ const on=S.sortKey===c.k; h+=`<th class="${c.num?"num":""} ${c.pri?"primary":""} ${c.hm?"hm":""}" data-k="${c.k}"${tipAttr(c.k)} ${on?`aria-sort="${S.sortDir>0?"ascending":"descending"}"`:""}><span class="lb">${c.l}</span></th>`; }
+  h+="</tr></thead><tbody>";
+  for(const r of rows){ h+=`<tr data-i="${r._i}" class="${S.sel===r._i?"sel":""}">`;
+    for(const c of cols) h+=`<td class="${c.num?"num":""} ${c.cls||""} ${c.pri?"primary":""} ${c.hm?"hm":""}">${c.f(r)}</td>`; h+="</tr>"; }
+  h+="</tbody></table></div>";
+  if(total>S.limit) h+=`<button class="btn more" id="more">Show ${Math.min(250,total-S.limit)} more</button>`;
+  $("#main").innerHTML=h;
+  $("#main").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(S.sortKey===k) S.sortDir*=-1; else{S.sortKey=k;S.sortDir=(k==="name"||k==="position"||k==="consensus_rank"||k==="draft_pick")?1:-1;} render();});
+  $("#main").querySelectorAll("tbody tr").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
+  const m=$("#more"); if(m) m.onclick=()=>{S.limit+=250;render();};
+}
+
+/* ---------- big board ---------- */
+const BM=[["consensus_rank","Consensus rank",1],["craps_score","CRAPS score",-1],["proj_y1","Projected rookie rating",-1],["proj_y3","Projected year-3 rating",-1],["exp_y3","Expected year 3 (incl. fall-out)",-1],["piss_score","PISS score",-1]];
+function renderBoard(){
+  if(S.cls==="all"){ $("#main").innerHTML='<div class="empty">Pick a single draft class above to build a board.</div>'; $("#meta").textContent=""; return; }
+  const dir=BM.find(b=>b[0]===S.boardMetric)[2];
+  const classRows=ROWS.filter(r=>String(r.draft_year)===S.cls&&!(S.boardMetric!=="consensus_rank"&&NOPROJ.has(r.position)));
+  const ranked=sortRows(classRows.map(r=>r),S.boardMetric,dir);
+  ranked.forEach((r,i)=>r._b=i+1);
+  const posCount={}; ranked.forEach(r=>{posCount[r.position]=(posCount[r.position]||0)+1; r._pb=posCount[r.position];});
+  let rows=ranked.filter(r=>{ if(S.pos.size&&!S.pos.has(r.position)) return false;
+    const q=S.q.trim().toLowerCase(); if(q&&!((r.name||"").toLowerCase().includes(q)||(r.school||"").toLowerCase().includes(q))) return false;
+    if(S.band!=="any"&&bandLabel(r.proj_y3)!==S.band) return false;
+    if(S.status!=="any"&&(r.draft_status||"")!==S.status) return false; if(!teamOk(r)) return false; return true;});
+  const total=rows.length; rows=rows.slice(0,S.boardTop);
+  $("#meta").textContent=`${total.toLocaleString()} players in the ${S.cls} class`;
+  let h=`<div class="bar" style="border:0;padding-top:0"><div class="group"><label>Rank by</label><select id="b-metric" aria-label="Rank board by">${BM.map(b=>`<option value="${b[0]}" ${b[0]===S.boardMetric?"selected":""}>${b[1]}</option>`).join("")}</select></div>
+    <div class="group"><label>Show</label><select id="b-top" aria-label="Rows to show">${[25,50,100,250,1000].map(n=>`<option value="${n}" ${n===S.boardTop?"selected":""}>${n===1000?"All":"Top "+n}</option>`).join("")}</select></div>
+    <button class="btn" id="b-copy">Copy board</button><button class="btn primary" id="b-save">Save as my board</button><span class="note" id="b-msg"></span></div><div class="board">`;
+  for(const r of rows){
+    const d=r.consensus_rank!=null?r.consensus_rank-r._b:null;
+    const dh=S.boardMetric==="consensus_rank"||d==null?"":`<span class="delta ${d>0?"up":d<0?"down":"dim"}" title="Consensus rank minus board rank">${d>0?"▲":d<0?"▼":"•"} ${Math.abs(d)}</span>`;
+    h+=`<div class="brow" data-i="${r._i}"><div class="n">${r._b}</div>
+      <div class="who"><b>${esc(r.name)}</b>${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<span>${esc(r.position)}${r._pb} · ${esc(r.school||"")} · consensus #${r.consensus_rank??"–"}${r.draft_pick?` · pick ${r.draft_pick}`:r.draft_status==="undrafted"?" · UDFA":""}</span></div>
+      <div class="vals">${dh}<span title="Projected rookie rating">${pill(r.proj_y1)}</span><span title="Projected year-3 rating (main grade)">${bigPill(r.proj_y3)}</span></div></div>`; }
+  h+=`</div><div class="note" style="margin-top:10px">&#9650; = this board ranks the player higher than the consensus board does, &#9660; = lower. The number is how many spots. Pills are projected rookie and year-3 ratings. Position tags (WR1, CB2) are the rank within the position on this board.</div>`; $("#main").innerHTML=h;
+  $("#b-metric").onchange=e=>{S.boardMetric=e.target.value;render();};
+  $("#b-top").onchange=e=>{S.boardTop=+e.target.value;render();};
+  $("#b-copy").onclick=()=>{ const txt=rows.map(r=>`${r._b}. ${r.name} (${r.position}, ${r.school||""})`).join("\n");
+    const done=ok=>{$("#b-msg").textContent=ok?"Copied.":"Copy blocked here; select the list manually.";};
+    try{navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false));}catch(e){done(false);} };
+  $("#b-save").onclick=()=>{ const lab=BM.find(b=>b[0]===S.boardMetric)[1];
+    const b=newBoard(`${S.cls} by ${lab}`,S.cls,rows.map(r=>({k:r.name+"|"+r.draft_year,note:""}))); S.view="mine"; S.curBoard=b.id; saveBoards(); render(); };
+  $("#main").querySelectorAll(".brow").forEach(el=>el.onclick=()=>openPlayer(+el.dataset.i));
+}
+
+/* ---------- player drawer ---------- */
+function chart(r){
+  const W=330,H=190,L=64,R=44,T=18,B=30, y0=58,y1=96;
+  const X=i=>L+(W-L-R)*i/2, Y=v=>T+(H-T-B)*(1-(Math.min(Math.max(v,y0),y1)-y0)/(y1-y0));
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Projected and actual Madden ratings by year">`;
+  for(const v of [60,70,75,80,90]) s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const labs=["Rookie","Year 2","Year 3"], pr=[r.proj_y1,r.proj_y2,r.proj_y3], ac=[r.madden_y1,r.madden_y2,r.madden_y3];
+  labs.forEach((l,i)=>s+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle">${l}</text>`);
+  const pts=pr.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+  if(pts.length>1) s+=`<polyline class="proj" points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
+  pr.forEach((v,i)=>{ if(v!=null) s+=`<circle class="pd" cx="${X(i)}" cy="${Y(v)}" r="5"/><text x="${X(i)}" y="${Y(v)-10}" text-anchor="middle" style="fill:var(--fg);font-weight:600">${nf(v)}</text>`; });
+  ac.forEach((v,i)=>{ if(v!=null) s+=`<rect class="ac" x="${X(i)-5}" y="${Y(v)-5}" width="10" height="10" transform="rotate(45 ${X(i)} ${Y(v)})"/><text x="${X(i)+12}" y="${Y(v)+4}" style="fill:var(--fg)">${Math.round(v)}</text>`; });
+  return s+"</svg>";
+}
+function bars(r){
+  const segs=[["p_under70","#8a948d","<70"],["p_70_74","var(--b70-fg)","70-74"],["p_75_79","var(--b75-fg)","75-79"],["p_80plus","var(--b80-fg)","80+"]];
+  const names=["Rookie","Year 2","Year 3"]; let h="";
+  for(let i=1;i<=3;i++){ const parts=segs.map(([k,c,l])=>({v:r[`${k}_y${i}`],c,l}));
+    if(parts.every(p=>p.v==null)) continue;
+    h+=`<div class="hz"><span>${names[i-1]}</span><div class="stack">${parts.map(p=>`<i style="width:${(p.v||0)*100}%;background:${p.c}" title="${p.l}: ${pc(p.v)}"></i>`).join("")}</div><span class="dim" title="Chance still in the game">${pc(r["p_stay_y"+i])}</span></div>`; }
+  h+=`<div class="leg">${segs.map(([k,c,l])=>`<span><b style="background:${c}"></b>${l}</span>`).join("")}<span>Right: still in game</span></div>`;
+  return h;
+}
+const COMP_STYLE=[["pos_grade",2],["wt",1.5],["f40",1.5],["ht",1],["ras",1],["vert",0.7],["broad",0.7],["km",1],["age",0.6],["grade_slope",0.5],["freshman_grade",0.5]];
+const COMP_RANK=[["lr",2],["pos_grade",1.5],["craps_score",1],["ras",1],["wt",0.8],["f40",0.7]];
+function comps(r){
+  const st=STATS[r.position]; if(!st) return [];
+  const F=S.compMode==="rank"?COMP_RANK:COMP_STYLE;
+  const out=[];
+  for(const o of ROWS){ if(o===r||o.position!==r.position) continue;
+    const hasOut=o.madden_y1!=null||o.madden_y2!=null||o.madden_y3!=null||o.madden_last_ovr!=null;
+    if(S.compOnlyOutcomes&&!hasOut) continue;
+    let sw=0,sd=0; for(const [f,w] of F){ if(f==="km"&&r.km_group!==o.km_group) continue; const a=featVal(r,f),b=featVal(o,f); if(a==null||b==null) continue;
+      const z=(a-b)/st[f].sd; sd+=w*z*z; sw+=w; }
+    if(sw<3) continue; const dist=Math.sqrt(sd/sw); out.push({o,dist}); }
+  out.sort((a,b)=>a.dist-b.dist); return out.slice(0,8).map(x=>({o:x.o,sim:Math.round(100*Math.exp(-x.dist/1.6))}));
+}
+function outcome(o){
+  const ch=(l,v)=>v==null?"":`<span class="pill ${band(v)}" style="min-width:0">${l} ${Math.round(v)}</span>`;
+  let s=ch("Y1",o.madden_y1)+ch("Y2",o.madden_y2)+ch("Y3",o.madden_y3);
+  if(o.madden_status==="dropped out") s+=`<span class="tag">out of game${o.madden_last_ovr!=null?`, last ${Math.round(o.madden_last_ovr)}`:""}</span>`;
+  else if(!s&&o.madden_ovr!=null) s=ch("Now",o.madden_ovr);
+  if(!s) s=`<span class="dim">proj Y3 ${nf(o.proj_y3)}</span>`;
+  return s;
+}
+function latest(o){return o.madden_y3??o.madden_y2??o.madden_y1;}
+
+/* ---------- strengths and weaknesses ---------- */
+// col, positions, strength text, weakness text, number format, lower-is-better, duplicate family (only the most extreme per family shows)
+const SWDEF=[
+ ["g_pass",["QB"],"Strong overall passer","Weak overall passer","g",0,"qpass"],
+ ["t_q_press",["QB"],"Plays well under pressure","Struggles under pressure","g",0,"qpress"],
+ ["t_q_blitz",["QB"],"Beats the blitz","Rattled by the blitz","g",0,"qblitz"],
+ ["t_q_btt",["QB"],"Makes big-time throws","Few big-time throws","p",0,"qbtt"],
+ ["t_q_twp",["QB"],"Protects the football","Turnover-prone","p",1,"qtwp"],
+ ["t_q_acc",["QB"],"Accurate passer","Inaccurate passer","pc",0,"qacc"],
+ ["t_q_sack",["QB"],"Avoids sacks","Takes too many sacks","pc",1,"qsack"],
+ ["t_q_run",["QB"],"Dangerous as a runner","Little threat as a runner","g",0,"qrun"],
+ ["g_run",["RB"],"Productive runner","Ineffective runner","g",0,"rrun"],
+ ["t_rb_elusive",["RB"],"Very elusive","Not elusive","n",0,"elu"],
+ ["t_rb_yco",["RB"],"Hard to bring down, gains yards after contact","Goes down on first contact","n",0,"yco"],
+ ["t_rb_break",["RB"],"Breakaway threat","Few big runs","pc",0,"brk"],
+ ["t_rb_avoid",["RB"],"Forces missed tackles","Rarely forces a miss","r",0,"avd"],
+ ["t_rb_fumble",["RB"],"Secure with the ball","Fumble risk","g",0,"fum"],
+ ["t_rb_rec",["RB"],"Real receiving threat","Limited in the passing game","n",0,"rrec"],
+ ["g_pass_route",["WR","TE"],"Excellent route runner","Poor route runner","g",0,"route"],
+ ["t_r_yprr",["WR","TE"],"Produces on every route","Low production per route","n",0,"yprr"],
+ ["t_r_zone",["WR","TE"],"Beats zone coverage","Struggles against zone coverage","g",0,"zone"],
+ ["t_r_man",["WR","TE"],"Wins against man coverage","Struggles against man coverage","g",0,"man"],
+ ["t_r_contest",["WR","TE"],"Wins contested catches","Loses contested catches","pr",0,"cont"],
+ ["g_hands",["WR","TE","RB"],"Reliable hands","Unreliable hands","g",0,"hands"],
+ ["t_r_drop",["WR","TE"],"Rarely drops the ball","Drops too many passes","pc",1,"hands"],
+ ["t_r_yac",["WR","TE"],"Dangerous after the catch","Little after the catch","n",0,"yac"],
+ ["t_r_avoid",["WR","TE"],"Slippery in the open field","Easy to tackle after the catch","r",0,"ravd"],
+ ["t_r_catch",["WR","TE"],"Catches nearly everything thrown his way","Inconsistent catching","pc",0,"hands"],
+ ["g_run_block",["TE","IOL","OT"],"Strong run blocker","Weak run blocker","g",0,"rblk"],
+ ["g_pass_block",["IOL","OT"],"Strong pass protector","Liability in pass protection","g",0,"pblk"],
+ ["t_o_press",["IOL","OT"],"Rarely allows pressure","Allows pressure often","r",1,"pblk"],
+ ["t_o_pbe",["IOL","OT"],"Efficient pass blocker","Inefficient pass blocker","n",0,"pblk"],
+ ["t_o_pen",["IOL","OT"],"Disciplined, few penalties","Penalty-prone","r",1,"pen"],
+ ["g_pass_rush",["EDGE","DL","LB"],"Disruptive pass rusher","Ineffective pass rusher","g",0,"rush"],
+ ["t_d_press",["EDGE","DL","LB"],"Gets home, high pressure rate","Low pressure rate","r",0,"rush"],
+ ["g_run_defense",["EDGE","DL","LB","S"],"Stout against the run","Gets pushed around against the run","g",0,"rdef"],
+ ["t_d_stop",["EDGE","DL","LB","S"],"Makes stops against the run","Few run stops","pc",0,"rdef"],
+ ["g_tackle",["EDGE","DL","LB","CB","S"],"Sure tackler","Poor tackler","g",0,"tack"],
+ ["t_d_miss",["EDGE","DL","LB","CB","S"],"Rarely misses tackles","Misses a lot of tackles","pc",1,"tack"],
+ ["t_d_tdepth",["LB","S"],"Tackles near the line of scrimmage","Tackles far downfield","n",1,"tdep"],
+ ["g_coverage",["LB","CB","S"],"Strong in coverage","Weak in coverage","g",0,"cov"],
+ ["t_c_man",["LB","CB","S"],"Locks up in man coverage","Beaten in man coverage","g",0,"cman"],
+ ["t_c_zone",["LB","CB","S"],"Excellent in zone coverage","Lost in zone coverage","g",0,"czone"],
+ ["t_c_qbr",["LB","CB","S"],"Quarterbacks struggle throwing at him","Quarterbacks light him up","n",1,"cres"],
+ ["t_c_catch",["LB","CB","S"],"Allows few completions","Allows many completions","pc",1,"cres"],
+ ["t_c_ball",["CB","S","LB"],"Makes plays on the ball","Rarely gets a hand on the ball","r",0,"ball"],
+ ["ras",["QB","RB","WR","TE","IOL","OT","EDGE","DL","LB","CB","S"],"Elite athlete","Poor athlete","n",0,"ath"],
+ ["40yd",["QB","RB","WR","TE","IOL","OT","EDGE","DL","LB","CB","S"],"Fast for his position","Slow for his position","f",1,"ath"],
+ ["vert",["QB","RB","WR","TE","IOL","OT","EDGE","DL","LB","CB","S"],"Explosive jumper","Poor jumper","n",0,"ath"],
+ ["grade_slope",["QB","RB","WR","TE","IOL","OT","EDGE","DL","LB","CB","S"],"Improving every year","Getting worse each year","sl",0,"trend"]
+];
+const SWNAME={g_pass:"PFF passing grade",g_run:"PFF rushing grade",g_pass_route:"PFF route grade",g_hands:"PFF hands grade",g_run_block:"PFF run-block grade",g_pass_block:"PFF pass-block grade",g_pass_rush:"PFF pass-rush grade",g_run_defense:"PFF run-defense grade",g_tackle:"PFF tackling grade",g_coverage:"PFF coverage grade",
+ t_q_press:"PFF grade when pressured",t_q_blitz:"PFF grade against the blitz",t_q_btt:"big-time throw rate",t_q_twp:"turnover-worthy play rate",t_q_acc:"accuracy rate",t_q_sack:"sack rate",t_q_run:"PFF rushing grade",
+ t_rb_elusive:"elusive rating",t_rb_yco:"yards after contact per carry",t_rb_break:"breakaway rate",t_rb_avoid:"missed tackles forced per carry",t_rb_fumble:"PFF ball-security grade",t_rb_rec:"yards per route run",
+ t_r_yprr:"yards per route run",t_r_zone:"PFF route grade vs zone",t_r_man:"PFF route grade vs man",t_r_contest:"contested catch rate",t_r_drop:"drop rate",t_r_yac:"yards after catch per reception",t_r_avoid:"missed tackles forced per catch",t_r_catch:"catch rate",
+ t_o_press:"pressures allowed per pass block",t_o_pbe:"pass-block efficiency",t_o_pen:"penalties per snap",t_d_press:"pressures per pass rush",t_d_stop:"run-stop rate",t_d_miss:"missed tackle rate",t_d_tdepth:"yards past the line when tackling",
+ t_c_man:"PFF grade in man",t_c_zone:"PFF grade in zone",t_c_qbr:"passer rating allowed",t_c_catch:"catch rate allowed",t_c_ball:"passes defended and picks per target",ras:"RAS","40yd":"40-yard dash",vert:"vertical (in)",grade_slope:""};
+const PLUR={QB:"quarterbacks",RB:"running backs",WR:"receivers",TE:"tight ends",IOL:"interior linemen",OT:"tackles",EDGE:"edge rushers",DL:"defensive linemen",LB:"linebackers",CB:"cornerbacks",S:"safeties"};
+const SWFMT={g:v=>v.toFixed(1)+" grade",n:v=>v.toFixed(1),f:v=>v.toFixed(2)+"s",p:v=>(v*100).toFixed(1)+"% of attempts",pc:v=>v.toFixed(1)+"%",pr:v=>(v*100).toFixed(0)+"%",r:v=>(v*100).toFixed(1)+"%",sl:v=>(v>=0?"+":"")+v.toFixed(1)+" PFF grade per year"};
+let SWC=null;
+function swPools(){ if(SWC&&SWC.n===ROWS.length) return SWC; const by={};
+  for(const d of SWDEF){ const col=d[0]; for(const pos of d[1]){ const k=col+"|"+pos; if(by[k]) continue; const a=[];
+    for(const r of ROWS){ if(r.position!==pos) continue; if(col.startsWith("g_")&&!(r.total_snaps>=250)) continue; const v=+r[col]; if(r[col]==null||r[col]===""||isNaN(v)||(col==="ras"&&v<=0)) continue; a.push(v); }
+    a.sort((x,y)=>x-y); by[k]=a; } }
+  SWC={n:ROWS.length,by}; return SWC; }
+function swFor(r){ const P=swPools().by, str=[], weak=[];
+  for(const d of SWDEF){ const [col,poss,sTxt,wTxt,fmt,lower,fam]=d; if(!poss.includes(r.position)) continue;
+    if(col.startsWith("g_")&&!(r.total_snaps>=250)) continue; const raw=r[col]; if(raw==null||raw===""||isNaN(+raw)) continue; const v=+raw; if(col==="ras"&&v<=0) continue;
+    const a=P[col+"|"+r.position]; if(!a||a.length<30) continue;
+    let lo=0,hi=a.length; while(lo<hi){ const m=(lo+hi)>>1; if(a[m]<v) lo=m+1; else hi=m; } let lo2=lo; while(lo2<a.length&&a[lo2]===v) lo2++; 
+    let pct=((lo+lo2)/2)/a.length; if(lower) pct=1-pct;
+    const o={col,fam,pct,v,fmt,top:pct>=0.5,txt:pct>=0.5?sTxt:wTxt};
+    if(pct>=0.85) str.push(o); else if(pct<=0.15) weak.push(o); }
+  const pick=(arr,top)=>{ const best={}; for(const o of arr){ const ext=top?o.pct:1-o.pct; if(!best[o.fam]||ext>best[o.fam].e) best[o.fam]={o,e:ext}; } return Object.values(best).map(x=>x.o).sort((x,y)=>(top?y.pct-x.pct:x.pct-y.pct)).slice(0,6); };
+  return {str:pick(str,true),weak:pick(weak,false)}; }
+function swSection(r){ if(NOPROJ&&NOPROJ.has(r.position)&&r.position!=="LS") { /* K/P/LS have no skill data */ }
+  const x=swFor(r); const item=(o,s)=>{ const share=s?Math.max(1,Math.round((1-o.pct)*100)):Math.max(1,Math.round(o.pct*100));
+    return `<li><b>${esc(o.txt)}</b><small>${SWFMT[o.fmt](o.v).replace(/ grade$| of attempts$/,"")} ${esc(SWNAME[o.col]||"")} · ${s?"top "+share+"%":"bottom "+share+"%"} of ${PLUR[r.position]||esc(r.position)+"s"}</small></li>`; };
+  if(!x.str.length&&!x.weak.length) return `<div class="sec"><h3>Strengths and weaknesses</h3><div class="note">Nothing stands out as clearly high or low for his position, or there is not enough PFF data to say.</div></div>`;
+  return `<div class="sec"><h3>Strengths and weaknesses</h3><div class="swg"><div class="sws"><h4>Strengths</h4><ul>${x.str.map(o=>item(o,true)).join("")||'<li class="dim">None stand out.</li>'}</ul></div><div class="sww"><h4>Weaknesses</h4><ul>${x.weak.map(o=>item(o,false)).join("")||'<li class="dim">None stand out.</li>'}</ul></div></div>
+   <div class="note" style="margin-top:6px">Each item compares his college numbers with the other ${PLUR[r.position]||esc(r.position)+"s"} in the results. Strengths are the top 15% and weaknesses the bottom 15%, and the list shows the most extreme first. Numbers are volume-weighted over his last three college seasons, and players without enough snaps for a stat are skipped.</div></div>`; }
+function openPlayer(i){
+  S.sel=i; const r=ROWS[i]; const cp=comps(r);
+  const withOut=cp.map(c=>latest(c.o)).filter(v=>v!=null);
+  const avg=withOut.length?withOut.reduce((a,b)=>a+b,0)/withOut.length:null;
+  const kv=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
+  const draft=r.draft_pick?`Round ${r.draft_round??"?"}, pick ${r.draft_pick}`:r.draft_status==="undrafted"?"Undrafted":"Not drafted yet";
+  const h=`<div class="dh"><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · consensus #${r.consensus_rank??"–"}</div>
+     <div style="margin-top:8px">${flagChips(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}${r.position_switched?'<span class="tag">position switcher</span>':""}${r.provisional?'<span class="tag">provisional data</span>':""}${r.red_flags?`<span class="tag">${esc(r.red_flags)}</span>`:""}</div></div>
+     <button class="x" id="close" aria-label="Close">×</button></div>
+   <div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
+   <div class="sec"><h3 data-tip="${esc(SECHELP['Projected Madden rating'])}">Projected Madden rating</h3>${r.proj_y1==null?'<div class="note">No projection for kickers, punters and long snappers.</div>':chart(r)+`<div class="note">Dots are projections; diamonds are actual end-of-year ratings where they exist. Trajectory: ${esc(r.trajectory||"–")}${r.traj_change!=null?` (${r.traj_change>0?"+":""}${r.traj_change} pts over three years)`:""}.</div>`}</div>
+   ${r.proj_y1==null?"":`<div class="sec"><h3 data-tip="${esc(SECHELP['Chance of each band'])}">Chance of each band</h3>${bars(r)}</div>`}
+   <div class="sec"><h3 data-tip="${esc(SECHELP['Scores'])}">Scores</h3><div class="hero">${bigPill(r.proj_y3)}<div><b>Projected year-3 Madden rating</b><small>The main grade. It is on the Madden scale, so it compares across positions.</small></div></div><div class="kv">${kv("Prospect grade",hs(r.prospect_grade,T_GRADEP))}${kv("CRAPS score",hs(r.craps_score,T_CRAPS))}${kv("PISS score",hs(r.piss_score,T_PISS)+(r.piss_tier?" · "+esc(r.piss_tier):""))}${kv("PFF position grade",hs(r.pos_grade,T_GRADE))}${kv("Rank score",hs(r.rank_score,T_RANKS))}${kv("RAS",hs(r.ras,T_RAS,2))}${kv("Key metric adj.",r.km_group?`${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)} (${r.km_group})`:"–")}${kv("Post-draft adj.",nf(r.post_draft_adj))}${kv("Data quality",esc(r.data_quality||"–"))}</div></div>
+   ${flagSection(r)}
+   ${swSection(r)}
+   <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
+   <div class="sec"><h3 data-tip="${esc(SECHELP['Madden today'])}">Madden today</h3><div class="kv">${kv("Current rating",r.madden_ovr!=null?Math.round(r.madden_ovr):"–")}${kv("Status",esc(r.madden_status||"–"))}${kv("Actual Y1 / Y2 / Y3",[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / "))}${kv("Expected Y3 (incl. fall-out)",nf(r.exp_y3))}</div></div>
+   <div class="sec"><h3>Comparable ${esc(r.position)}s</h3>
+     <div class="addrow" style="margin-bottom:6px"><label for="comp-mode" class="note">Match on</label><select id="comp-mode"><option value="style" ${S.compMode==="style"?"selected":""}>Style and athleticism</option><option value="rank" ${S.compMode==="rank"?"selected":""}>Include draft rank</option></select></div>
+     <label class="tg"><input type="checkbox" id="cmp-out" ${S.compOnlyOutcomes?"checked":""}> Only players with Madden results</label>
+     ${avg!=null?`<div class="note" style="margin:6px 0 8px">Latest actual rating of these comps averages <b style="color:var(--fg)">${nf(avg)}</b> (${withOut.length} players).</div>`:""}
+     <div style="margin-top:8px">${cp.length?cp.map(c=>`<div class="comp" data-i="${c.o._i}"><div><b>${esc(c.o.name)}</b> <span class="dim">${c.o.draft_year} · #${c.o.consensus_rank??"–"} · ${esc(c.o.school||"")}</span></div><div class="sim" title="Similarity">${c.sim}%</div><div class="o">${outcome(c.o)}</div></div>`).join(""):'<div class="note">Not enough data to find comps.</div>'}</div>
+     <div class="note" style="margin-top:6px">${S.compMode==="rank"?"Similarity uses draft rank, PFF grade, CRAPS score, RAS, weight and 40 time, compared within the same position.":"Similarity uses PFF position grade, weight, 40 time, height, RAS, vertical, broad jump, key metric, age, and grade trend, compared within the same position. Draft rank is not used, so comps can come from very different draft spots, and the average result is a weaker forecast than the projection."}</div></div>`;
+  $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail">${h}</aside>`;
+  $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer;
+  $("#ab-add").onclick=()=>{ let id=$("#ab-sel").value, b;
+    if(id==="__new"||!S.boards.length) b=newBoard(`My ${r.draft_year} board`,String(r.draft_year),[]); else b=S.boards.find(x=>x.id===id);
+    const k=r.name+"|"+r.draft_year; if(b.items.some(x=>x.k===k)){ $("#ab-msg").textContent="Already on that board."; return; }
+    b.items.push({k,note:""}); S.curBoard=b.id; saveBoards(); $("#ab-msg").textContent=`Added to ${b.name}.`;
+    const sel=$("#ab-sel"); if(!S.boards.some(x=>x.id===sel.value)||id==="__new"){ openPlayer(i); $("#ab-msg").textContent=`Added to ${b.name}.`; } };
+  $("#cmp-add").onclick=()=>{ const had=S.cmp.includes(i); const ok=cmpToggle(i); const m=$("#ab-msg");
+    if(!ok){ m.textContent="Compare holds 3 players. Remove one first."; return; }
+    $("#cmp-add").textContent=had?"Add to compare":"Remove from compare";
+    m.innerHTML=had?`Removed (${S.cmp.length}/3).`:`In compare (${S.cmp.length}/3). <button class="btn" id="cmp-go">Open compare</button>`;
+    const go=$("#cmp-go"); if(go) go.onclick=()=>{closeDrawer();S.view="compare";render();};
+    if(S.view==="compare") render(); };
+  $("#comp-mode").onchange=e=>{S.compMode=e.target.value;openPlayer(i);};
+  $("#cmp-out").onchange=e=>{S.compOnlyOutcomes=e.target.checked;openPlayer(i);};
+  document.querySelectorAll(".comp").forEach(el=>el.onclick=()=>openPlayer(+el.dataset.i));
+  document.querySelectorAll("tbody tr").forEach(tr=>tr.classList.toggle("sel",+tr.dataset.i===i));
+  $(".drawer").scrollTop=0; $("#close").focus();
+}
+function closeDrawer(){ S.sel=null; $("#layer").innerHTML=""; document.querySelectorAll("tbody tr.sel").forEach(t=>t.classList.remove("sel")); }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.sel!=null) closeDrawer(); });
+
+/* ---------- my boards ---------- */
+const LSK="pissBoards.v1";
+function loadBoards(){ try{ const t=localStorage.getItem(LSK); if(t){ const o=JSON.parse(t); if(Array.isArray(o.boards)){S.boards=o.boards;S.curBoard=o.cur||null;} } }catch(e){} }
+function saveBoards(){ try{ localStorage.setItem(LSK,JSON.stringify({boards:S.boards,cur:S.curBoard})); S.saveOk=true; }catch(e){ S.saveOk=false; } }
+const uid=()=>Math.random().toString(36).slice(2,9);
+function newBoard(name,cls,items){ const b={id:uid(),name:name||"My board",cls:cls||"all",items:items||[]}; S.boards.push(b); S.curBoard=b.id; saveBoards(); return b; }
+const curBoard=()=>S.boards.find(b=>b.id===S.curBoard)||S.boards[0]||null;
+function seedItems(cls,metric,n){
+  if(metric==="empty") return [];
+  const dir=BM.find(b=>b[0]===metric)[2];
+  let rows=ROWS.filter(r=>cls==="all"||String(r.draft_year)===cls); if(metric!=="consensus_rank") rows=rows.filter(r=>!NOPROJ.has(r.position));
+  return sortRows(rows,metric,dir).slice(0,n).map(r=>({k:r.name+"|"+r.draft_year,note:""}));
+}
+function csvCell(v){ v=v==null?"":String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function boardCSV(b){
+  const head=["board_rank","tier","name","position","school","class","consensus_rank","proj_y1","proj_y2","proj_y3","exp_y3","craps_score","band_y3","draft_pick","note"];
+  const lines=[head.join(",")]; let rank=0,tier=1;
+  for(const it of b.items){ if(it.tier){ tier++; continue; } const r=KEYIDX[it.k]; rank++;
+    const nm=it.k.split("|")[0], yr=it.k.split("|")[1];
+    lines.push([rank,tier,nm,r?r.position:"",r?r.school:"",r?r.draft_year:yr,r?r.consensus_rank:"",r?r.proj_y1:"",r?r.proj_y2:"",r?r.proj_y3:"",r?r.exp_y3:"",r?r.craps_score:"",r?r.band_y3:"",r?(r.draft_pick??(r.draft_status==="undrafted"?"UDFA":"")):"",it.note||""].map(csvCell).join(",")); }
+  return lines.join("\n");
+}
+function downloadCSV(name,text){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=(name.replace(/[^\w\-]+/g,"_")||"board")+".csv";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function moveItem(b,from,to){ if(from===to||from<0||to<0||to>=b.items.length) return; const [x]=b.items.splice(from,1); b.items.splice(to,0,x); saveBoards(); renderMine(); }
+function renderMine(){
+  const b=curBoard(); const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,c)=>c-a);
+  let h=`<div class="mine"><div class="bar" style="border:0;padding-top:4px">`;
+  if(S.boards.length) h+=`<div class="group"><label>Board</label><select id="m-sel" aria-label="Choose board">${S.boards.map(x=>`<option value="${x.id}" ${b&&x.id===b.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>`;
+  h+=`<button class="btn ${S.boards.length?"":"primary"}" id="m-new">New board</button>`;
+  if(b) h+=`<div class="group" style="flex:1;min-width:180px"><input type="text" id="m-name" value="${esc(b.name)}" aria-label="Board name"></div><button class="btn" id="m-dup">Duplicate</button><button class="btn" id="m-del">${S.delArm?"Click again to delete":"Delete"}</button>`;
+  h+="</div>";
+  if(S.newOpen||!b){
+    h+=`<div class="form"><div><label for="nf-name">Name</label><input type="text" id="nf-name" value="${esc(S.boards.length?"":"My board")}" placeholder="e.g. 2027 first round"></div>
+      <div><label for="nf-cls">Class</label><select id="nf-cls" style="width:100%">${yrs.map(y=>`<option value="${y}" ${String(y)===S.cls?"selected":""}>${y}</option>`).join("")}<option value="all">All classes</option></select></div>
+      <div><label for="nf-seed">Start from</label><select id="nf-seed" style="width:100%"><option value="empty">Empty board</option>${BM.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join("")}</select></div>
+      <div><label for="nf-n">Players</label><select id="nf-n" style="width:100%">${[32,50,100,250].map(n=>`<option value="${n}" ${n===50?"selected":""}>Top ${n}</option>`).join("")}</select></div>
+      <div style="display:flex;gap:8px"><button class="btn primary" id="nf-go">Create</button>${b?'<button class="btn" id="nf-x">Cancel</button>':""}</div></div>`;
+  }
+  if(!b){ h+=`<div class="empty">No boards yet. Create one, start it from a ranking, or add players from the player panel.</div></div>`; $("#main").innerHTML=h; wireMineTop(); return; }
+  const n=b.items.filter(x=>!x.tier).length;
+  h+=`<div class="bar" style="border:0;padding-top:0"><div class="group addres" style="flex:1;min-width:220px;max-width:420px;position:relative"><input type="search" id="m-add" placeholder="Add a player by name or school" aria-label="Add a player" style="width:100%"><div class="res" id="m-res" hidden></div></div>
+    <button class="btn" id="m-tier">+ Tier break</button><span class="spacer"></span>
+    <button class="btn primary" id="m-dl">Download CSV</button><button class="btn" id="m-copy">Copy CSV</button><button class="btn" id="m-show">${S.csvOpen?"Hide":"Show"} CSV text</button></div>
+   <div class="note" id="m-msg" style="margin-bottom:8px">${n} player${n===1?"":"s"} on this board. Drag the dots to reorder, or use the arrows. Boards are saved in this browser${S.saveOk===false?" (saving is blocked here, so export before you leave)":""}. Download works in the standalone file; in the hosted page use Copy CSV.</div>
+   ${S.csvOpen?`<textarea id="m-csv" readonly aria-label="Board as CSV">${esc(boardCSV(b))}</textarea>`:""}<div id="m-list" style="margin-top:10px">`;
+  let rank=0,tier=1;
+  b.items.forEach((it,ix)=>{
+    const ctl=`<div class="ctl"><button data-act="up" data-ix="${ix}" aria-label="Move up">&#9650;</button><button data-act="dn" data-ix="${ix}" aria-label="Move down">&#9660;</button><button data-act="rm" data-ix="${ix}" aria-label="Remove">&times;</button></div>`;
+    if(it.tier){ tier++; h+=`<div class="mtier" draggable="true" data-ix="${ix}"><span class="grip">&#8942;&#8942;</span><input type="text" class="tier-in" data-ix="${ix}" value="${esc(it.label||("Tier "+tier))}" aria-label="Tier name">${ctl}</div>`; return; }
+    rank++; const r=KEYIDX[it.k]; const nm=it.k.split("|")[0];
+    h+=`<div class="mrow" draggable="true" data-ix="${ix}"><span class="grip" title="Drag to reorder">&#8942;&#8942;</span><div class="n">${rank}</div>
+      <div class="who" ${r?`data-i="${r._i}"`:""}><b>${esc(nm)}</b>${r&&r.sleeper?'<span class="tag hot" style="display:inline-block">PFF sleeper</span>':""}<span>${r?`${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year} · consensus #${r.consensus_rank??"–"}`:"Not in the loaded results"}</span></div>
+      <div class="vals">${r?pill(r.proj_y1)+pill(r.proj_y3):""}</div><input type="text" class="note-in" data-ix="${ix}" value="${esc(it.note||"")}" placeholder="Note" aria-label="Note">${ctl}</div>`; });
+  h+="</div></div>"; $("#main").innerHTML=h; wireMineTop(); wireMineList(b);
+}
+function wireMineTop(){
+  const sel=$("#m-sel"); if(sel) sel.onchange=e=>{S.curBoard=e.target.value;S.delArm=false;saveBoards();renderMine();};
+  $("#m-new").onclick=()=>{S.newOpen=!S.newOpen;renderMine();};
+  const b=curBoard();
+  if(b){ $("#m-name").onchange=e=>{b.name=e.target.value.trim()||"My board";saveBoards();renderMine();};
+    $("#m-dup").onclick=()=>{ const c=newBoard(b.name+" copy",b.cls,JSON.parse(JSON.stringify(b.items))); S.curBoard=c.id; saveBoards(); renderMine(); };
+    $("#m-del").onclick=()=>{ if(!S.delArm){S.delArm=true;renderMine();return;} S.boards=S.boards.filter(x=>x.id!==b.id); S.curBoard=S.boards[0]?S.boards[0].id:null; S.delArm=false; saveBoards(); renderMine(); }; }
+  const go=$("#nf-go"); if(go) go.onclick=()=>{ const cls=$("#nf-cls").value; const items=seedItems(cls,$("#nf-seed").value,+$("#nf-n").value);
+    newBoard($("#nf-name").value.trim()||`${cls==="all"?"All":cls} board`,cls,items); S.newOpen=false; renderMine(); };
+  const x=$("#nf-x"); if(x) x.onclick=()=>{S.newOpen=false;renderMine();};
+}
+function wireMineList(b){
+  const msg=t=>{$("#m-msg").textContent=t;};
+  $("#m-tier").onclick=()=>{ b.items.push({tier:true,label:"Tier "+(b.items.filter(x=>x.tier).length+2)}); saveBoards(); renderMine(); };
+  $("#m-dl").onclick=()=>{ try{ downloadCSV(b.name,boardCSV(b)); msg("Download started. If nothing downloaded, use Copy CSV (downloads are blocked in the hosted page)."); }catch(e){ msg("Download is blocked here. Use Copy CSV."); } };
+  $("#m-copy").onclick=()=>{ const t=boardCSV(b); try{ navigator.clipboard.writeText(t).then(()=>msg("CSV copied. Paste it into a spreadsheet or a .csv file."),()=>{S.csvOpen=true;renderMine();}); }catch(e){S.csvOpen=true;renderMine();} };
+  $("#m-show").onclick=()=>{S.csvOpen=!S.csvOpen;renderMine();};
+  const add=$("#m-add"), res=$("#m-res");
+  add.oninput=()=>{ const q=add.value.trim().toLowerCase(); if(!q){res.hidden=true;return;}
+    const have=new Set(b.items.map(x=>x.k));
+    const hits=ROWS.filter(r=>(b.cls==="all"||String(r.draft_year)===b.cls)&&!have.has(r.name+"|"+r.draft_year)&&((r.name||"").toLowerCase().includes(q)||(r.school||"").toLowerCase().includes(q))).sort((a,c)=>a.consensus_rank-c.consensus_rank).slice(0,8);
+    res.innerHTML=hits.length?hits.map(r=>`<button data-i="${r._i}">${esc(r.name)} <span class="dim">${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year} · #${r.consensus_rank??"–"}</span></button>`).join(""):'<div class="note" style="padding:10px">No matches.</div>';
+    res.hidden=false; res.querySelectorAll("button").forEach(bt=>bt.onclick=()=>{ const r=ROWS[+bt.dataset.i]; b.items.push({k:r.name+"|"+r.draft_year,note:""}); saveBoards(); renderMine(); $("#m-add").focus(); }); };
+  const list=$("#m-list");
+  list.querySelectorAll(".ctl button").forEach(bt=>bt.onclick=()=>{ const ix=+bt.dataset.ix,a=bt.dataset.act;
+    if(a==="up") moveItem(b,ix,ix-1); else if(a==="dn") moveItem(b,ix,ix+1); else { b.items.splice(ix,1); saveBoards(); renderMine(); } });
+  list.querySelectorAll(".note-in").forEach(inp=>inp.onchange=()=>{ b.items[+inp.dataset.ix].note=inp.value; saveBoards(); });
+  list.querySelectorAll(".tier-in").forEach(inp=>inp.onchange=()=>{ b.items[+inp.dataset.ix].label=inp.value; saveBoards(); });
+  list.querySelectorAll(".who[data-i]").forEach(el=>el.onclick=()=>openPlayer(+el.dataset.i));
+  let drag=-1;
+  list.querySelectorAll("[draggable]").forEach(el=>{
+    el.ondragstart=e=>{ if(e.target.closest("input")){e.preventDefault();return;} drag=+el.dataset.ix; e.dataTransfer.effectAllowed="move"; try{e.dataTransfer.setData("text/plain",String(drag));}catch(x){} };
+    el.ondragover=e=>{ e.preventDefault(); el.classList.add("over"); };
+    el.ondragleave=()=>el.classList.remove("over");
+    el.ondrop=e=>{ e.preventDefault(); el.classList.remove("over"); const to=+el.dataset.ix; if(drag>=0) moveItem(b,drag,to); drag=-1; }; });
+}
+
+/* ---------- mock draft ---------- */
+const MOCK_POS_VALUE={QB:0.80,EDGE:0.90,OT:0.92,CB:0.95,WR:0.96,DL:0.97,TE:1.06,LB:1.10,S:1.10,IOL:1.10,RB:1.22,K:1,P:1,LS:1};
+const NEED_POS=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S"];
+const MOCK_METRICS=[["proj_y3","Projected year-3 rating"],["exp_y3","Expected year 3 (incl. fall-out)"],["proj_y1","Projected rookie rating"],["craps_score","CRAPS score"]];
+const TEAMS=32;
+function h32(a,b,c){ let x=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,2147483629); x=Math.imul(x^(x>>>13),1274126177); x^=x>>>16; x=Math.imul(x,2246822519); x^=x>>>13; return (x>>>0)/4294967296; }
+function gauss(a,b,c){ const u=Math.max(h32(a,b,c*2),1e-9),v=h32(a,b,c*2+1); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function strSeed(t){ let x=2166136261; for(const ch of String(t)){ x=Math.imul(x^ch.charCodeAt(0),16777619); } return x>>>0; }
+function nameKey(n){ return String(n||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[.'’`]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(t=>!["jr","sr","ii","iii","iv","v"].includes(t)).join(" "); }
+const teamName=(M,slot)=>slot===M.cfg.slot?"You":"Team "+slot;
+function mockStart(){
+  const c=Object.assign({},S.mockCfg); const pool=ROWS.filter(r=>String(r.draft_year)===c.cls);
+  const ranked=pool.filter(r=>r[c.metric]!=null).sort((a,b)=>b[c.metric]-a[c.metric]); const mr=new Map(); ranked.forEach((r,i)=>mr.set(r._i,i+1));
+  let lmap=null; if(c.source==="loaded"&&c.loaded){ lmap=new Map(); c.loaded.forEach(x=>{ if(!lmap.has(x.k)) lmap.set(x.k,x.rank); }); }
+  const P=pool.map(r=>({r,cr:r.consensus_rank??9999,mr:mr.get(r._i)??(r.consensus_rank??9999),lr:lmap?(lmap.get(nameKey(r.name))??(2000+(r.consensus_rank??9999))):null}));
+  const seed=c.seed!==""?strSeed(c.seed):Math.floor(Math.random()*1e9);
+  const need=[]; for(let t=1;t<=TEAMS;t++){ const pick=[]; let k=0; while(pick.length<3&&k<40){ const p=NEED_POS[Math.floor(h32(seed,t,100+k)*NEED_POS.length)]; if(!pick.includes(p)) pick.push(p); k++; } need[t]=pick; }
+  S.mock={cfg:c,P,seed,seedLabel:c.seed!==""?c.seed:String(seed),need,picks:[],taken:new Set(),teamPos:[],total:TEAMS*c.rounds};
+  for(let t=1;t<=TEAMS;t++) S.mock.teamPos[t]={};
+  S.mockPos=new Set(); S.mockQ=""; S.mockLimit=100; S.mockFull=false; S.mockCsvOpen=false;
+}
+const mockSlot=n=>((n-1)%TEAMS)+1, mockRound=n=>Math.floor((n-1)/TEAMS)+1;
+function mockPush(M,n,p){ M.picks.push({n,slot:mockSlot(n),p}); M.taken.add(p.r._i); const tp=M.teamPos[mockSlot(n)]; tp[p.r.position]=(tp[p.r.position]||0)+1; }
+function mockRebuild(M){ const old=M.picks; M.picks=[]; M.taken=new Set(); for(let t=1;t<=TEAMS;t++) M.teamPos[t]={}; old.forEach(x=>mockPush(M,x.n,x.p)); }
+function mockChoose(M,n,forUser){
+  const c=M.cfg, slot=mockSlot(n); let best=null,bv=Infinity;
+  const sigma=forUser?0:0.02+0.55*c.chaos/100;
+  const wTeam=c.source==="random"?h32(M.seed,slot,7):c.w/100;
+  for(const p of M.P){ if(M.taken.has(p.r._i)) continue;
+    let base;
+    if(forUser){ base=0.5*p.cr+0.5*p.mr; }
+    else if(c.source==="consensus") base=p.cr;
+    else if(c.source==="model") base=p.mr;
+    else if(c.source==="loaded") base=p.lr;
+    else base=(1-wTeam)*p.cr+wTeam*p.mr;
+    let f=1; const pos=p.r.position;
+    if(c.posValue||forUser) f*=MOCK_POS_VALUE[pos]||1;
+    if(c.needs&&!forUser){ const cnt=M.teamPos[slot][pos]||0; if(cnt===0&&M.need[slot].includes(pos)) f*=pos==="QB"?0.78:0.86; if(cnt>0) f*=Math.pow(pos==="QB"?2:1.3,cnt); }
+    const v=base*f*Math.exp(sigma*gauss(M.seed,n,p.r._i));
+    if(v<bv){ bv=v; best=p; } }
+  return best;
+}
+const mockDone=M=>M.picks.length>=M.total, mockNext=M=>M.picks.length+1;
+const mockIsMine=(M,n)=>mockSlot(n)===M.cfg.slot;
+function mockStepCPU(M){ if(mockDone(M)) return false; const n=mockNext(M); if(mockIsMine(M,n)) return false; const p=mockChoose(M,n,false); if(!p) return false; mockPush(M,n,p); return true; }
+function mockSimToMine(M){ while(!mockDone(M)&&!mockIsMine(M,mockNext(M))) if(!mockStepCPU(M)) break; }
+function mockAutoRest(M){ while(!mockDone(M)){ const n=mockNext(M); if(mockIsMine(M,n)){ const p=mockChoose(M,n,true); if(!p) break; mockPush(M,n,p); } else if(!mockStepCPU(M)) break; } }
+function mockCSV(M,scope){
+  const head=["overall","round","pick_in_round","team","is_mine","name","position","school","class","consensus_rank","model_rank","proj_y1","proj_y2","proj_y3","band_y3"];
+  const L=[head.join(",")];
+  for(const x of M.picks){ if(scope==="mine"&&!mockIsMine(M,x.n)) continue; const r=x.p.r;
+    L.push([x.n,mockRound(x.n),x.slot,teamName(M,x.slot),mockIsMine(M,x.n)?"yes":"",r.name,r.position,r.school,r.draft_year,r.consensus_rank,x.p.mr,r.proj_y1,r.proj_y2,r.proj_y3,r.band_y3].map(csvCell).join(",")); }
+  return L.join("\n");
+}
+function mockSetup(){
+  const c=S.mockCfg; const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!c.cls) c.cls=String(yrs[0]);
+  const slots=Array.from({length:TEAMS},(_,i)=>i+1);
+  const needM=["blend","model","random"].includes(c.source);
+  $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Mock draft</h2>
+   <p>Pick a draft slot and draft for up to seven rounds. The other 31 teams pick for themselves, using the board and settings below, so the result is different each time.</p>
+   <div class="form" style="margin-top:12px">
+     <div><label for="mc-cls">Draft class</label><select id="mc-cls" style="width:100%">${yrs.map(y=>`<option value="${y}" ${String(y)===c.cls?"selected":""}>${y}</option>`).join("")}</select></div>
+     <div><label for="mc-slot">Your pick (1-32)</label><select id="mc-slot" style="width:100%">${slots.map(n=>`<option value="${n}" ${n===c.slot?"selected":""}>Pick ${n}</option>`).join("")}</select></div>
+     <div><label for="mc-rounds">Rounds</label><select id="mc-rounds" style="width:100%">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===c.rounds?"selected":""}>${n} round${n>1?"s":""}</option>`).join("")}</select></div>
+   </div>
+   <div class="form">
+     <div style="grid-column:1/-1"><label for="mc-source">How the other teams rank players</label><select id="mc-source" style="width:100%">
+       <option value="consensus" ${c.source==="consensus"?"selected":""}>Consensus board only</option>
+       <option value="model" ${c.source==="model"?"selected":""}>Model ranking only</option>
+       <option value="blend" ${c.source==="blend"?"selected":""}>A blend of consensus and model</option>
+       <option value="random" ${c.source==="random"?"selected":""}>Random blend: each team leans on consensus or model differently</option>
+       <option value="loaded" ${c.source==="loaded"?"selected":""}>A consensus board I load from a CSV</option></select></div>
+     ${c.source==="blend"?`<div><label for="mc-w">Model weight: ${c.w}%</label><input class="rng" type="range" id="mc-w" min="0" max="100" step="5" value="${c.w}"><div class="hint">0% is pure consensus, 100% is pure model.</div></div>`:""}
+     ${needM?`<div><label for="mc-metric">Model ranking uses</label><select id="mc-metric" style="width:100%">${MOCK_METRICS.map(m=>`<option value="${m[0]}" ${m[0]===c.metric?"selected":""}>${m[1]}</option>`).join("")}</select></div>`:""}
+     ${c.source==="loaded"?`<div><label>Board file</label><button class="btn" id="mc-load">Choose CSV…</button><input type="file" id="mc-file" accept=".csv,text/csv" hidden><div class="hint">${c.loaded?`Loaded ${esc(c.loadedName)} (${c.loaded.length} players).`:"Needs Rank and Player Name columns, like your consensus board files."}</div></div>`:""}
+     <div><label for="mc-chaos">Variation: ${c.chaos}%</label><input class="rng" type="range" id="mc-chaos" min="0" max="100" step="5" value="${c.chaos}"><div class="hint">Higher means more reaches, slides and surprises. 0% follows the board exactly.</div></div>
+   </div>
+   <div class="form">
+     <label class="chk" style="margin:0"><input type="checkbox" id="mc-pv" ${c.posValue?"checked":""}><span><b>Positional value.</b> Teams favor quarterbacks, edge rushers and tackles, and let running backs, safeties, linebackers and interior linemen slide.</span></label>
+     <label class="chk" style="margin:0"><input type="checkbox" id="mc-needs" ${c.needs?"checked":""}><span><b>Team needs.</b> Each team gets a few positions it wants, and avoids taking the same position twice in a row.</span></label>
+     <div><label for="mc-seed">Seed (optional)</label><input type="text" id="mc-seed" value="${esc(c.seed)}" placeholder="blank = new draft each time"><div class="hint">Use the same seed and settings to replay the same CPU behavior.</div></div>
+   </div>
+   <button class="btn primary" id="mc-go" ${c.source==="loaded"&&!c.loaded?"disabled":""}>Start the draft</button></div>`;
+  const bind=(id,fn,ev="onchange")=>{ const el=$(id); if(el) el[ev]=fn; };
+  bind("#mc-cls",e=>{c.cls=e.target.value;}); bind("#mc-slot",e=>{c.slot=+e.target.value;}); bind("#mc-rounds",e=>{c.rounds=+e.target.value;});
+  bind("#mc-source",e=>{c.source=e.target.value;mockSetup();}); bind("#mc-metric",e=>{c.metric=e.target.value;});
+  bind("#mc-w",e=>{c.w=+e.target.value;e.target.previousElementSibling.textContent=`Model weight: ${c.w}%`;},"oninput");
+  bind("#mc-chaos",e=>{c.chaos=+e.target.value;e.target.previousElementSibling.textContent=`Variation: ${c.chaos}%`;},"oninput");
+  bind("#mc-pv",e=>{c.posValue=e.target.checked;}); bind("#mc-needs",e=>{c.needs=e.target.checked;}); bind("#mc-seed",e=>{c.seed=e.target.value.trim();});
+  bind("#mc-load",()=>$("#mc-file").click(),"onclick");
+  bind("#mc-file",e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{
+      try{ const t=parseCSV(String(rd.result).replace(/^﻿/,"")); const hd=t[0].map(x=>x.trim().toLowerCase()); const ri=hd.findIndex(x=>x==="rank"), ni=hd.findIndex(x=>x==="player name"||x==="player"||x==="name");
+        if(ri<0||ni<0) throw new Error("cols"); c.loaded=t.slice(1).filter(r=>r.length>ni&&r[ni]).map(r=>({k:nameKey(r[ni]),rank:parseFloat(r[ri])||9999})); c.loadedName=f.name; }catch(err){ c.loaded=null; c.loadedName=""; }
+      mockSetup(); }; rd.readAsText(f); });
+  bind("#mc-go",()=>{ mockStart(); renderMock(); },"onclick");
+}
+function renderMock(){
+  const M=S.mock; if(!M){ mockSetup(); return; }
+  const done=mockDone(M), n=mockNext(M), mine=!done&&mockIsMine(M,n);
+  const myNext=(()=>{ for(let k=n;k<=M.total;k++) if(mockIsMine(M,k)) return k; return null; })();
+  const myPicks=M.picks.filter(x=>mockIsMine(M,x.n));
+  let h=`<div class="mock"><div>`;
+  h+=done?`<div class="clock mine"><div><div class="big">Draft complete</div><div class="small">${M.picks.length} picks · ${myPicks.length} yours</div></div><div class="small">Seed ${esc(M.seedLabel)}</div></div>`
+    :`<div class="clock ${mine?"mine":""}"><div><div class="big">${mine?"You're on the clock":esc(teamName(M,mockSlot(n)))+" is on the clock"}</div><div class="small">Round ${mockRound(n)}, pick ${mockSlot(n)} (overall ${n})${!mine&&myNext?` · your next pick is overall ${myNext}, ${myNext-n} away`:""}${!mine&&!myNext?" · you have no picks left":""}</div></div><div class="small">Seed ${esc(M.seedLabel)}</div></div>`;
+  h+=`<div class="btnrow">${done?"":`<button class="btn primary" id="k-tomine" ${mine||!myNext?"disabled":""}>Sim to my pick</button><button class="btn" id="k-one" ${mine?"disabled":""}>Sim 1 pick</button><button class="btn" id="k-auto" ${mine?"":"disabled"}>Auto-pick for me</button><button class="btn" id="k-rest">Auto-draft the rest</button>`}
+    <button class="btn" id="k-undo" ${M.picks.length?"":"disabled"}>Undo 1 pick</button><button class="btn" id="k-rew" ${myPicks.length?"":"disabled"}>Back to my last pick</button><button class="btn" id="k-new">New mock</button></div>`;
+  if(done){
+    h+=`<div class="panel"><h3>Your picks</h3>${myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b><span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · consensus #${x.p.cr}</span></span><span>${pill(x.p.r.proj_y1)} ${pill(x.p.r.proj_y3)}</span></div>`).join("")||'<div class="note">You made no picks.</div>'}</div>
+      <div class="panel"><h3>Export</h3><div class="btnrow" style="margin-bottom:6px"><select id="x-scope" aria-label="Export scope"><option value="all" ${S.mockScope==="all"?"selected":""}>All picks</option><option value="mine" ${S.mockScope==="mine"?"selected":""}>My picks only</option></select><button class="btn primary" id="x-dl">Download CSV</button><button class="btn" id="x-copy">Copy CSV</button><button class="btn" id="x-show">${S.mockCsvOpen?"Hide":"Show"} CSV text</button><button class="btn" id="x-board">Save my picks as a board</button></div><div class="note" id="x-msg">Download works in the standalone file; in the hosted page use Copy CSV.</div>${S.mockCsvOpen?`<textarea readonly aria-label="Mock draft CSV">${esc(mockCSV(M,S.mockScope))}</textarea>`:""}</div>`;
+  } else {
+    const q=S.mockQ.trim().toLowerCase(); let av=M.P.filter(p=>!M.taken.has(p.r._i)&&(!S.mockPos.size||S.mockPos.has(p.r.position))&&(!q||(p.r.name||"").toLowerCase().includes(q)||(p.r.school||"").toLowerCase().includes(q)));
+    const srt={consensus:(a,b)=>a.cr-b.cr,model:(a,b)=>a.mr-b.mr,proj_y1:(a,b)=>(b.r.proj_y1??-1)-(a.r.proj_y1??-1),proj_y3:(a,b)=>(b.r.proj_y3??-1)-(a.r.proj_y3??-1)}[S.mockSort];
+    av.sort(srt); const total=av.length; av=av.slice(0,S.mockLimit);
+    h+=`<div class="bar" style="border:0;padding:0 0 8px"><input type="search" id="k-q" placeholder="Search available players" value="${esc(S.mockQ)}" aria-label="Search available players" style="max-width:260px"><select id="k-sort" aria-label="Sort available players"><option value="consensus" ${S.mockSort==="consensus"?"selected":""}>Consensus rank</option><option value="model" ${S.mockSort==="model"?"selected":""}>Model rank</option><option value="proj_y1" ${S.mockSort==="proj_y1"?"selected":""}>Projected rookie</option><option value="proj_y3" ${S.mockSort==="proj_y3"?"selected":""}>Projected year 3</option></select>
+      <div class="group">${POS.map(p=>`<button class="chip" data-p="${p}" aria-pressed="${S.mockPos.has(p)}">${p}</button>`).join("")}</div></div>
+      <div class="note" style="margin-bottom:6px">${total.toLocaleString()} players available</div>
+      <div class="tablewrap"><table><thead><tr><th>Cons.</th><th>Player</th><th class="hm">Pos</th><th class="num hm">Model</th><th class="num">Rookie</th><th class="num primary">Year 3</th><th></th></tr></thead><tbody>
+      ${av.map(p=>`<tr data-i="${p.r._i}"><td><span class="rk">${p.cr}</span></td><td class="name">${esc(p.r.name)}<small>${esc(p.r.school||"")}<span class="mpos"> · ${esc(p.r.position)}</span></small></td><td class="hm">${esc(p.r.position)}</td><td class="num hm">${p.mr}</td><td class="num">${pill(p.r.proj_y1)}</td><td class="num primary">${bigPill(p.r.proj_y3)}</td><td><button class="btn ${mine?"primary":""}" data-d="${p.r._i}" ${mine?"":"disabled"}>Draft</button></td></tr>`).join("")}</tbody></table></div>
+      ${total>S.mockLimit?`<button class="btn more" id="k-more">Show more</button>`:""}`;
+  }
+  h+=`</div><aside>`;
+  if(!done) h+=`<div class="panel"><h3>Your picks (${myPicks.length})</h3>${myPicks.length?myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b><span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")}</span></span><span>${pill(x.p.r.proj_y3)}</span></div>`).join(""):'<div class="note">Nothing yet.</div>'}</div>`;
+  const rows=S.mockFull||done?M.picks.slice().reverse():M.picks.slice(-12).reverse();
+  h+=`<div class="panel"><h3>${S.mockFull||done?"All picks":"Recent picks"}</h3>${rows.map(x=>`<div class="plog ${mockIsMine(M,x.n)?"me":""}"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b><span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · cons. #${x.p.cr}</span></span><span class="dim">${esc(teamName(M,x.slot))}</span></div>`).join("")||'<div class="note">No picks yet.</div>'}${done?"":`<button class="btn" id="k-full" style="margin-top:8px">${S.mockFull?"Show recent only":"Show every pick"}</button>`}</div></aside></div>`;
+  $("#main").innerHTML=h;
+  const on=(id,fn)=>{const el=$(id); if(el) el.onclick=fn;};
+  on("#k-tomine",()=>{mockSimToMine(M);renderMock();}); on("#k-one",()=>{mockStepCPU(M);renderMock();});
+  on("#k-auto",()=>{ const p=mockChoose(M,mockNext(M),true); if(p) mockPush(M,mockNext(M),p); renderMock(); });
+  on("#k-rest",()=>{mockAutoRest(M);renderMock();});
+  on("#k-undo",()=>{M.picks.pop();mockRebuild(M);renderMock();});
+  on("#k-rew",()=>{ while(M.picks.length){ const x=M.picks.pop(); if(mockIsMine(M,x.n)) break; } mockRebuild(M); renderMock(); });
+  on("#k-new",()=>{S.mock=null;renderMock();}); on("#k-more",()=>{S.mockLimit+=100;renderMock();}); on("#k-full",()=>{S.mockFull=!S.mockFull;renderMock();});
+  const q=$("#k-q"); if(q) q.oninput=e=>{ S.mockQ=e.target.value; S.mockLimit=100; const pos=e.target.selectionStart; renderMock(); const q2=$("#k-q"); q2.focus(); q2.setSelectionRange(pos,pos); };
+  const so=$("#k-sort"); if(so) so.onchange=e=>{S.mockSort=e.target.value;renderMock();};
+  document.querySelectorAll("#main .chip[data-p]").forEach(b=>b.onclick=()=>{ const p=b.dataset.p; S.mockPos.has(p)?S.mockPos.delete(p):S.mockPos.add(p); S.mockLimit=100; renderMock(); });
+  document.querySelectorAll("#main button[data-d]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const i=+b.dataset.d; const p=M.P.find(x=>x.r._i===i); if(p&&mine&&!M.taken.has(i)){ mockPush(M,mockNext(M),p); renderMock(); } });
+  document.querySelectorAll("#main tbody tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
+  const sc=$("#x-scope"); if(sc) sc.onchange=e=>{S.mockScope=e.target.value;renderMock();};
+  on("#x-dl",()=>{ try{ downloadCSV("mock_draft_"+M.cfg.cls,mockCSV(M,S.mockScope)); $("#x-msg").textContent="Download started. If nothing downloaded, use Copy CSV."; }catch(e){ $("#x-msg").textContent="Download is blocked here. Use Copy CSV."; } });
+  on("#x-copy",()=>{ const t=mockCSV(M,S.mockScope); try{ navigator.clipboard.writeText(t).then(()=>{$("#x-msg").textContent="CSV copied.";},()=>{S.mockCsvOpen=true;renderMock();}); }catch(e){S.mockCsvOpen=true;renderMock();} });
+  on("#x-show",()=>{S.mockCsvOpen=!S.mockCsvOpen;renderMock();});
+  on("#x-board",()=>{ const b=newBoard(`Mock draft ${M.cfg.cls}, pick ${M.cfg.slot}`,M.cfg.cls,myPicks.map(x=>({k:x.p.r.name+"|"+x.p.r.draft_year,note:`Pick ${x.n}`}))); S.curBoard=b.id; saveBoards(); S.view="mine"; render(); });
+}
+
+/* ---------- compare ---------- */
+const CMP_MAX=3, CMP_COL=["var(--accent)","var(--b75-fg)","var(--b70-fg)"], CMP_SHAPE=["circle","square","diamond"];
+function cmpToggle(i){ const k=S.cmp.indexOf(i); if(k>=0){S.cmp.splice(k,1);return true;} if(S.cmp.length>=CMP_MAX) return false; S.cmp.push(i); return true; }
+const draftTxt=r=>r.draft_pick?`R${r.draft_round??"?"} #${r.draft_pick}`:r.draft_status==="undrafted"?"Undrafted":"Not drafted";
+function cmpChart(P){
+  const sets=P.map(r=>[r.proj_y1,r.proj_y2,r.proj_y3]); const all=sets.flat().filter(v=>v!=null); if(!all.length) return "";
+  const lo=Math.floor(Math.min(...all)-3), hi=Math.ceil(Math.max(...all)+3), sm=window.innerWidth<640, W=sm?360:640,H=sm?230:250,L=sm?40:48,R=sm?22:30,T=18,B=38;
+  const x=i=>L+(sm?26:34)+(W-L-R-(sm?52:68))*i/2, y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let g=""; const step=(hi-lo)>24?10:5; for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step) g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v}</text>`;
+  ["Rookie","Year 2","Year 3"].forEach((t,i)=>g+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle" font-size="12.5" fill="var(--muted)">${t}</text>`);
+  const mk=(sh,cx,cy,c)=>sh==="circle"?`<circle cx="${cx}" cy="${cy}" r="5" fill="${c}"/>`:sh==="square"?`<rect x="${cx-4.5}" y="${cy-4.5}" width="9" height="9" fill="${c}"/>`:`<path d="M${cx} ${cy-6}L${cx+6} ${cy}L${cx} ${cy+6}L${cx-6} ${cy}Z" fill="${c}"/>`;
+  sets.forEach((v,k)=>{ const pts=v.map((a,i)=>a==null?null:[x(i),y(a)]).filter(Boolean); if(!pts.length) return;
+    g+=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${CMP_COL[k]}" stroke-width="2.5"/>`;
+    v.forEach((a,i)=>{ if(a!=null) g+=mk(CMP_SHAPE[k],x(i),y(a),CMP_COL[k])+`<text x="${x(i)}" y="${y(a)-(k===1?-18:10)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${CMP_COL[k]}">${nf(a)}</text>`; }); });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Projected Madden ratings for the compared players" style="max-width:${W}px;display:block">${g}</svg>`;
+}
+function renderCompare(){
+  S.cmp=S.cmp.filter(i=>ROWS[i]); const P=S.cmp.map(i=>ROWS[i]);
+  const q=S.cmpQ.trim().toLowerCase();
+  const hits=q.length>=2?ROWS.filter(r=>!S.cmp.includes(r._i)&&((r.name||"").toLowerCase().includes(q)||(r.school||"").toLowerCase().includes(q))).sort((a,b)=>b.draft_year-a.draft_year||(a.consensus_rank??9999)-(b.consensus_rank??9999)).slice(0,8):[];
+  let h=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Compare players</h2>
+   <div class="panel"><h3>${P.length>=CMP_MAX?"Compare is full (3 players)":"Add a player ("+P.length+"/"+CMP_MAX+")"}</h3>
+   ${P.length>=CMP_MAX?'<div class="note">Remove one with the x in its column to add another.</div>':`<input type="search" id="cm-q" placeholder="Search by name or school" aria-label="Search players to compare" value="${esc(S.cmpQ)}" style="width:100%;max-width:340px"><div class="srlist" style="margin-top:8px">${hits.map(r=>`<button class="btn" data-a="${r._i}">${esc(r.name)} <span class="dim">${esc(r.position)} · ${r.draft_year}</span></button>`).join("")}${q.length>=2&&!hits.length?'<span class="note">No matches.</span>':""}</div>`}
+   <div class="note" style="margin-top:6px">You can also open any player and choose "Add to compare".</div></div>`;
+  if(!P.length){ h+='<div class="empty">Pick two or three players to put them side by side.</div></div>'; $("#main").innerHTML=h; wireCompare(); return; }
+  const poss=new Set(P.map(r=>r.position)), same=poss.size===1;
+  const R=[
+   {g:"Overview"},
+   ["Position",r=>esc(r.position)],["School",r=>esc(r.school||"–")],["Class",r=>r.draft_year],
+   ["Consensus rank",r=>r.consensus_rank??"–",r=>r.consensus_rank,-1],["Draft",r=>esc(draftTxt(r))],
+   {g:"Projection (any position)"},
+   ["Prospect grade",r=>gradeChip(r.prospect_grade),r=>r.prospect_grade,1],
+   ["Rookie",r=>pill(r.proj_y1),r=>r.proj_y1,1],["Year 2",r=>pill(r.proj_y2),r=>r.proj_y2,1],["Year 3",r=>bigPill(r.proj_y3),r=>r.proj_y3,1],
+   ["Expected Y3",r=>nf(r.exp_y3),r=>r.exp_y3,1],
+   ["Band (Y3)",r=>r.band_y3?`${esc(r.band_y3)} <span class="dim">${pc(r.band_conf_y3)}</span>`:"–"],
+   ["Stays in game",r=>pc(r.p_stay_y3),r=>r.p_stay_y3,1],["Trajectory",r=>r.trajectory?esc(r.trajectory):"–"],
+   {g:"Inputs"+(same?"":" (* same position only)")},
+   ["CRAPS",r=>hs(r.craps_score,T_CRAPS),r=>r.craps_score,1,1],["PFF position grade",r=>hs(r.pos_grade,T_GRADE),r=>r.pos_grade,1,1],
+   ["Rank score",r=>hs(r.rank_score,T_RANKS),r=>r.rank_score,1],["RAS",r=>hs(r.ras,T_RAS,2),r=>r.ras,1,1],
+   ["Height / weight",r=>`${esc(r.height||"–")} / ${r.wt!=null?r.wt:"–"}`],["40-yard",r=>nf(r["40yd"],2),r=>r["40yd"],-1,1],
+   ["Key metric",r=>r.km_group?`${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)}`:"–"],
+   {g:"Actual Madden (end of season)"},
+   ["Year 1 / 2 / 3",r=>[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / ")],
+   ["Latest rating",r=>r.madden_ovr!=null?Math.round(r.madden_ovr):"–"],
+  ];
+  let t=`<div class="cmpwrap"><table class="cmpt"><thead><tr><th></th>${P.map((r,k)=>`<th><span class="pn" data-o="${r._i}" style="color:${CMP_COL[k]}">${esc(r.name)}</span><span class="ps">${esc(r.position)} · ${esc(r.school||"")}<button class="rm" data-r="${r._i}" aria-label="Remove ${esc(r.name)}">×</button></span></th>`).join("")}</tr></thead><tbody>`;
+  for(const row of R){ if(row.g){ t+=`<tr class="grp"><td colspan="${P.length+1}">${esc(row.g)}</td></tr>`; continue; }
+    const [lab,f,val,dir,sp]=row; let best=null;
+    if(val&&P.length>1&&(same||!sp)){ const vs=P.map(val).filter(v=>v!=null&&!isNaN(v)); if(vs.length>1){ const b=dir>0?Math.max(...vs):Math.min(...vs); if(vs.some(v=>v!==b)) best=b; } }
+    t+=`<tr><td>${lab}${sp&&!same?' <span class="sp">*</span>':""}</td>${P.map(r=>`<td class="${best!=null&&val(r)===best?"best":""}">${f(r)}</td>`).join("")}</tr>`; }
+  t+=`</tbody></table></div>`;
+  h+=`<div class="legend">${P.map((r,k)=>`<span><i style="background:${CMP_COL[k]};border-radius:${CMP_SHAPE[k]==="circle"?"50%":"0"}"></i>${esc(r.name)}</span>`).join("")}</div><div class="panel">${cmpChart(P)}</div>`;
+  h+=t+(same?"":'<div class="note">* These players play different positions. Compare them with the projection rows (prospect grade and Year 1-3 ratings). CRAPS, position grade, RAS and 40 time mean different things at different positions, so no best value is marked there.</div>')+`<div class="note">The shaded cell is the best value in that row. For consensus rank and 40-yard time, lower is better.</div><button class="btn" id="cm-clear" style="margin-top:10px">Clear all</button></div>`;
+  $("#main").innerHTML=h; wireCompare();
+}
+function wireCompare(){
+  const q=$("#cm-q"); if(q) q.oninput=e=>{ S.cmpQ=e.target.value; const p=e.target.selectionStart; renderCompare(); const q2=$("#cm-q"); if(q2){q2.focus(); q2.setSelectionRange(p,p);} };
+  document.querySelectorAll("#main button[data-a]").forEach(b=>b.onclick=()=>{ cmpToggle(+b.dataset.a); S.cmpQ=""; renderCompare(); });
+  document.querySelectorAll("#main button[data-r]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); cmpToggle(+b.dataset.r); renderCompare(); });
+  document.querySelectorAll("#main .pn[data-o]").forEach(b=>b.onclick=()=>openPlayer(+b.dataset.o));
+  const c=$("#cm-clear"); if(c) c.onclick=()=>{S.cmp=[];renderCompare();};
+}
+
+/* ---------- class overview ---------- */
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function top5(rows){ const v=rows.map(r=>r.prospect_grade).filter(x=>x!=null).sort((a,b)=>b-a); return v.length>=3?mean(v.slice(0,5)):null; }
+const LBMET=[
+ {g:"Overall",items:[
+  {id:"grade",l:"Prospect grade",f:r=>r.prospect_grade,fmt:v=>nf(v)},
+  {id:"pos_grade",l:"PFF position grade",f:r=>r.pos_grade,fmt:v=>nf(v),snaps:1}]},
+ {g:"Athletic",items:[
+  {id:"f40",l:"Fastest (40-yard)",f:r=>r["40yd"],dir:-1,fmt:v=>nf(v,2)+" s"},
+  {id:"ras",l:"Most athletic (RAS)",f:r=>r.ras,fmt:v=>nf(v,2)},
+  {id:"vert",l:"Vertical jump",f:r=>r.vert,fmt:v=>nf(v,1)+'"'},
+  {id:"broad",l:"Broad jump",f:r=>r.broad,fmt:v=>Math.round(v)+'"'}]},
+ {g:"PFF skill grades",items:[
+  {id:"g_pass_block",l:"Pass blocking",pos:["OT","IOL","TE"]},{id:"g_run_block",l:"Run blocking",pos:["OT","IOL","TE"]},
+  {id:"g_pass_route",l:"Route running",pos:["WR","TE","RB"]},{id:"g_hands",l:"Hands (drop grade)",pos:["WR","TE","RB"]},
+  {id:"g_run",l:"Rushing",pos:["RB"]},{id:"g_pass",l:"Passing",pos:["QB"]},
+  {id:"g_pass_rush",l:"Pass rush",pos:["EDGE","DL","LB"]},{id:"g_run_defense",l:"Run defense",pos:["DL","EDGE","LB","S"]},
+  {id:"g_coverage",l:"Coverage",pos:["CB","S","LB"]},{id:"g_tackle",l:"Tackling",pos:["LB","S","CB","EDGE","DL"]}]},
+ {g:"Key metrics",items:[
+  {id:"km_edge",l:"Pressure rate",f:r=>r.km_group==="EDGE"&&r.key_metric_value!=null?r.key_metric_value*100:null,fmt:v=>nf(v)+"%",pos:["EDGE"],snaps:1},
+  {id:"km_stop",l:"Run-stop %",f:r=>(r.km_group==="IDL"||r.km_group==="LB")?r.key_metric_value:null,fmt:v=>nf(v)+"%",pos:["DL","LB"],snaps:1},
+  {id:"km_te",l:"TE zone route grade",f:r=>r.km_group==="TE"?r.key_metric_value:null,fmt:v=>nf(v),pos:["TE"],snaps:1}]}];
+for(const grp of LBMET) for(const m of grp.items){ if(m.id.startsWith("g_")){ m.f=r=>r[m.id]; m.fmt=v=>nf(v); m.snaps=1; } }
+const LBALL=LBMET.flatMap(g=>g.items);
+function renderLeaderboard(cls){
+  const m=LBALL.find(x=>x.id===S.lbMetric)||LBALL[0]; const dir=m.dir||1;
+  const hasData=cls.some(r=>m.f(r)!=null)||ROWS.some(r=>m.f(r)!=null);
+  let pool=cls.filter(r=>{ const v=m.f(r); if(v==null||isNaN(v)) return false;
+    if(m.snaps&&(r.total_snaps==null||r.total_snaps<S.lbMin)) return false;
+    if(S.ovPos) return r.position===S.ovPos; return !m.pos||m.pos.includes(r.position); });
+  pool.sort((a,b)=>dir*(m.f(b)-m.f(a))||(a.consensus_rank??9999)-(b.consensus_rank??9999));
+  const total=pool.length, rows=pool.slice(0,S.lbLimit);
+  const vals=rows.map(r=>m.f(r)), best=vals[0], worst=vals[vals.length-1];
+  const bar=v=>best===worst?100:Math.round(25+75*Math.abs(v-worst)/Math.abs(best-worst));
+  const chips=LBMET.map(g=>`<div class="lbgrp"><span class="note">${g.g}</span><div class="group">${g.items.map(i=>`<button class="chip" data-m="${i.id}" aria-pressed="${i.id===m.id}">${i.l}</button>`).join("")}</div></div>`).join("");
+  const posOpts=POS.filter(p=>!NOPROJ.has(p));
+  const msg=!hasData?`<div class="note">${m.id.startsWith("g_")?"This results file does not have the individual PFF skill grades yet. Rerun the pipeline with the updated script, then load the new file.":"No data for this measure in this results file."}</div>`:"";
+  return `<h2>Leaderboards</h2><div class="lb">${chips}</div>
+   <div class="ctl"><label for="lb-pos">Position</label><select id="lb-pos"><option value="">${m.pos?"Where it applies ("+m.pos.join(", ")+")":"All positions"}</option>${posOpts.map(p=>`<option ${S.ovPos===p?"selected":""}>${p}</option>`).join("")}</select>
+   ${m.snaps?`<label for="lb-min">Minimum snaps</label><select id="lb-min">${[0,200,300,500,800].map(n=>`<option value="${n}" ${S.lbMin===n?"selected":""}>${n===0?"any":n}</option>`).join("")}</select>`:""}</div>${msg}
+   <div class="note" style="margin-bottom:6px"><b style="color:var(--fg)">${esc(m.l)}</b> in the ${S.ovCls} class${dir<0?" (lower is better)":""}. ${total.toLocaleString()} player${total===1?"":"s"} qualify.${m.snaps?" Players with fewer snaps than the minimum are left out, since a few snaps can produce an extreme grade.":""}</div>
+   <div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th class="num primary">${esc(m.l)}</th><th class="num hm">Cons.</th><th class="num">Prospect grade</th><th class="num hm">Year 3</th></tr></thead><tbody>
+   ${rows.map((r,i)=>`<tr class="clickrow" data-i="${r._i}"><td class="dim">${i+1}</td><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)}</small></td><td class="num primary"><span class="mini" style="width:${bar(m.f(r))*0.5}px"></span><b>${m.fmt(m.f(r))}</b></td><td class="num hm"><span class="rk">${r.consensus_rank??"–"}</span></td><td class="num">${gradeChip(r.prospect_grade)}</td><td class="num hm">${pill(r.proj_y3)}</td></tr>`).join("")||'<tr><td colspan="6" class="note">No players match.</td></tr>'}</tbody></table></div>
+   ${total>S.lbLimit?'<button class="btn more" id="lb-more">Show more</button>':""}`;
+}
+function renderClasses(){
+  const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.ovCls) S.ovCls=String(yrs[0]);
+  const PV=POS.filter(p=>!NOPROJ.has(p)); const cls=ROWS.filter(r=>String(r.draft_year)===S.ovCls&&r.proj_y3!=null);
+  const avgAll={}; for(const p of PV){ const t=yrs.map(y=>top5(ROWS.filter(r=>r.draft_year===y&&r.position===p&&r.proj_y3!=null))).filter(v=>v!=null); avgAll[p]=mean(t); }
+  const st=PV.map(p=>{ const g=cls.filter(r=>r.position===p); const sorted=g.slice().sort((a,b)=>b.prospect_grade-a.prospect_grade);
+    return {p,n:g.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75&&r.proj_y3<80).length,b70:g.filter(r=>r.proj_y3>=70&&r.proj_y3<75).length,t5:top5(g),vs:top5(g)!=null&&avgAll[p]!=null?top5(g)-avgAll[p]:null,best:sorted[0]}; }).filter(x=>x.n>0).sort((a,b)=>(b.t5??-1)-(a.t5??-1));
+  const hi=Math.max(...st.map(x=>x.t5??0),1);
+  const top=cls.slice().sort((a,b)=>b.prospect_grade-a.prospect_grade);
+  let h=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Class overview</h2>
+   <div class="ctl"><label for="ov-cls">Class</label><select id="ov-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.ovCls?"selected":""}>${y}</option>`).join("")}</select></div>
+   <div><span class="stat"><b>${cls.length.toLocaleString()}</b><span>players with a projection</span></span><span class="stat"><b>${cls.filter(r=>r.proj_y3>=80).length}</b><span>project 80+ by year 3</span></span><span class="stat"><b>${cls.filter(r=>r.proj_y3>=75).length}</b><span>project 75+ by year 3</span></span>${top[0]?`<span class="stat"><b>${esc(top[0].name)}</b><span>top prospect grade, ${nf(top[0].prospect_grade)}</span></span>`:""}</div>
+   <h2>By position</h2><p class="note">Sorted by the average prospect grade of the five best players at each position. "vs avg class" compares that to the average class in your data. Click a row to filter the leaderboards below to that position.</p>
+   <div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num">80+</th><th class="num hm">75-79</th><th class="num hm">70-74</th><th class="num">Top-5 avg</th><th class="num">vs avg class</th><th class="hm">Best player</th></tr></thead><tbody>
+   ${st.map(x=>`<tr class="clickrow ${S.ovPos===x.p?"picked":""}" data-p="${x.p}"><td><b>${x.p}</b></td><td class="num">${x.n}</td><td class="num">${x.b80}</td><td class="num hm">${x.b75}</td><td class="num hm">${x.b70}</td><td class="num"><span class="mini" style="width:${Math.round(60*(x.t5??0)/hi)}px"></span>${nf(x.t5)}</td><td class="num">${x.vs==null?"–":`<span class="${x.vs>=0?"up":"down"}">${x.vs>=0?"+":""}${nf(x.vs)}</span>`}</td><td class="hm">${x.best?esc(x.best.name)+' <span class="dim">'+nf(x.best.prospect_grade)+"</span>":"–"}</td></tr>`).join("")}</tbody></table></div>
+   ${renderLeaderboard(cls)}</div>`;
+  $("#main").innerHTML=h;
+  $("#ov-cls").onchange=e=>{S.ovCls=e.target.value;S.ovPos="";renderClasses();};
+  document.querySelectorAll("#main tr[data-p]").forEach(tr=>tr.onclick=()=>{S.ovPos=S.ovPos===tr.dataset.p?"":tr.dataset.p;renderClasses();});
+  document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
+  document.querySelectorAll("#main .chip[data-m]").forEach(b=>b.onclick=()=>{S.lbMetric=b.dataset.m;S.lbLimit=15;renderClasses();});
+  $("#lb-pos").onchange=e=>{S.ovPos=e.target.value;S.lbLimit=15;renderClasses();};
+  const mn=$("#lb-min"); if(mn) mn.onchange=e=>{S.lbMin=+e.target.value;S.lbLimit=15;renderClasses();};
+  const mo=$("#lb-more"); if(mo) mo.onclick=()=>{S.lbLimit+=15;renderClasses();};
+}
+
+/* ---------- sleepers and busts ---------- */
+function svCompute(){
+  const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); const use=S.svCls==="all"?yrs:[+S.svCls]; const out=[];
+  for(const y of use){ const pool=ROWS.filter(r=>r.draft_year===y&&r.proj_y3!=null&&r.consensus_rank!=null);
+    const cr=new Map(), mr=new Map();
+    pool.slice().sort((a,b)=>a.consensus_rank-b.consensus_rank).forEach((r,i)=>cr.set(r._i,i+1));
+    pool.slice().sort((a,b)=>b.proj_y3-a.proj_y3||a.consensus_rank-b.consensus_rank).forEach((r,i)=>mr.set(r._i,i+1));
+    for(const r of pool){ const c=cr.get(r._i), m=mr.get(r._i); out.push({r,c,m,gap:c-m,lg:Math.log(c/m)}); } }
+  return out.filter(x=>(!S.svPos||x.r.position===S.svPos)&&x.c<=S.svCap);
+}
+let FLC=null;
+function flagCache(){ if(FLC&&FLC.n===ROWS.length) return FLC; const gap=new Map(); const yrs=[...new Set(ROWS.map(r=>r.draft_year))];
+  for(const y of yrs){ const pool=ROWS.filter(r=>r.draft_year===y&&r.proj_y3!=null&&r.consensus_rank!=null), cr=new Map(), mr=new Map();
+    pool.slice().sort((a,b)=>a.consensus_rank-b.consensus_rank).forEach((r,i)=>cr.set(r._i,i+1));
+    pool.slice().sort((a,b)=>b.proj_y3-a.proj_y3||a.consensus_rank-b.consensus_rank).forEach((r,i)=>mr.set(r._i,i+1));
+    for(const r of pool) gap.set(r._i,{c:cr.get(r._i),m:mr.get(r._i),gap:cr.get(r._i)-mr.get(r._i)}); }
+  const pb={}, ys=[]; let tot=0, bad=0; const lp={n:0,b:0}, hp={n:0,b:0}, lm={n:0,b:0}, hm={n:0,b:0};
+  for(const y of yrs){ const cls=ROWS.filter(r=>r.draft_year===y); if(cls.filter(r=>r.madden_y3!=null).length<100) continue; ys.push(y);
+    for(const r of cls){ if(r.consensus_rank==null||r.consensus_rank>64||["K","P","LS"].includes(r.position)) continue; const b=(r.madden_y3==null||r.madden_y3<72)?1:0; const o=pb[r.position]=pb[r.position]||{n:0,b:0}; o.n++; o.b+=b; tot++; bad+=b;
+      if(r.pos_grade!=null){ const lo=r.pos_grade<LOWPROD; const t=lo?lp:hp; t.n++; t.b+=b; if(r.proj_y3!=null&&r.proj_y3>=76){ const u=lo?lm:hm; u.n++; u.b+=b; } } } }
+  FLC={n:ROWS.length,gap,pb,tot,bad,ys:ys.sort(),lp,hp,lm,hm}; return FLC; }
+const LOWPROD=73;
+const isLowProd=r=>r.pos_grade!=null&&r.pos_grade<LOWPROD&&r.consensus_rank!=null&&r.consensus_rank<=64&&!["K","P","LS"].includes(r.position);
+function flagsFor(r){ const f=flagCache(), g=f.gap.get(r._i), out={model:null,bust:null,skill:null,ctx:null,low:null};
+  if(isLowProd(r)&&f.lp.n>=10) out.low={g:r.pos_grade,lp:f.lp,hp:f.hp,lm:f.lm,hm:f.hm,yrs:f.ys[0]+"-"+String(f.ys[f.ys.length-1]).slice(2),hi:r.proj_y3!=null&&r.proj_y3>=76};
+  if(g&&g.gap>=15) out.model=g; if(g&&g.gap<=-15) out.bust=g;
+  const o=skillPct().map.get(r._i); if(o&&o.pct>=0.9&&r.consensus_rank!=null&&r.consensus_rank>100) out.skill=o;
+  const p=f.pb[r.position]; if(r.consensus_rank!=null&&r.consensus_rank<=64&&p&&p.n>=6&&f.ys.length) out.ctx={n:p.n,b:p.b,all:f.bad/f.tot,yrs:f.ys[0]+"-"+String(f.ys[f.ys.length-1]).slice(2)};
+  return out; }
+function flagChips(r){ const x=flagsFor(r); return (x.model?'<span class="stag sm">▲ Model sleeper</span>':"")+(x.skill?'<span class="stag ss">★ Elite skill</span>':"")+(x.bust?'<span class="stag sb">▼ Bust risk</span>':"")+(x.low?'<span class="stag sp">⚠ Low production</span>':""); }
+function flagSection(r){ const x=flagsFor(r); if(!x.model&&!x.skill&&!x.bust&&!x.ctx&&!x.low) return "";
+  const p=r.position, li=[];
+  if(x.model) li.push(`<div class="flg"><span class="stag sm">▲ Model sleeper</span> The model's projected year-3 rating ranks him #${x.model.m} in the ${r.draft_year} class, but the consensus board has him #${x.model.c}. That is ${x.model.gap} spots better than the board.</div>`);
+  if(x.skill) li.push(`<div class="flg"><span class="stag ss">★ Elite skill</span> His ${esc(x.skill.label.toLowerCase())} (${x.skill.v.toFixed(1)}) is in the top ${Math.max(1,Math.round((1-x.skill.pct)*100))}% of ${esc(p)}s in your data, yet the board has him #${r.consensus_rank}, outside the top 100. Players like this have reached a 74 or higher rating by year 3 more often than other players ranked that low.</div>`);
+  if(x.bust) li.push(`<div class="flg"><span class="stag sb">▼ Bust risk</span> The model's projected year-3 rating ranks him #${x.bust.m} in the ${r.draft_year} class, but the consensus board has him #${x.bust.c}. That is ${Math.abs(x.bust.gap)} spots lower than the board.</div>`);
+  if(x.low){ const L=x.low, pc2=(t)=>Math.round(t.b/t.n*100); li.push(`<div class="flg"><span class="stag sp">⚠ Low production</span> His PFF position grade is ${L.g.toFixed(1)}, below ${LOWPROD}, and he is ranked in the consensus top 64. In the ${L.yrs} classes, top-64 players under ${LOWPROD} finished year 3 below 72 or out of the game ${L.lp.b} of ${L.lp.n} times (${pc2(L.lp)}%), against ${L.hp.b} of ${L.hp.n} (${pc2(L.hp)}%) for players at ${LOWPROD} or higher.${L.hi&&L.lm.n>=10&&L.hm.n>=10?` Among those the model projected at 76 or higher, low-production players busted ${L.lm.b} of ${L.lm.n} (${pc2(L.lm)}%) against ${L.hm.b} of ${L.hm.n} (${pc2(L.hm)}%). He is in that group.`:""} This is a warning, not a verdict, and the sample is small.</div>`); }
+  if(x.ctx) li.push(`<div class="flg"><b>Position context.</b> Among consensus top-64 ${esc(p)}s in the ${x.ctx.yrs} classes, ${x.ctx.b} of ${x.ctx.n} (${Math.round(x.ctx.b/x.ctx.n*100)}%) finished year 3 below 72 or out of the game, against ${Math.round(x.ctx.all*100)}% for all positions. This is background only, not a flag.</div>`);
+  return `<div class="sec"><h3>Sleeper and bust flags</h3>${li.join("")}</div>`; }
+const SKM={WR:["g_pass_route","Route grade"],TE:["g_pass_route","Route grade"],CB:["g_coverage","Coverage grade"],S:["g_coverage","Coverage grade"],LB:["g_run_defense","Run-defense grade"],EDGE:["g_pass_rush","Pass-rush grade"],DL:["g_pass_rush","Pass-rush grade"],RB:["g_run","Rushing grade"],OT:["g_pass_block","Pass-blocking grade"],IOL:["g_pass_block","Pass-blocking grade"],QB:["g_pass","Passing grade"]};
+const SKMIN=250; let SKC=null;
+function skillPct(){ if(SKC&&SKC.n===ROWS.length) return SKC; const by={}; for(const r of ROWS){ const m=SKM[r.position]; if(!m||r.total_snaps<SKMIN) continue; const v=r[m[0]]; if(v==null||isNaN(v)) continue; (by[r.position]=by[r.position]||[]).push({r,v}); }
+  const out=new Map(); for(const p in by){ const a=by[p].sort((x,y)=>x.v-y.v), n=a.length; a.forEach((o,i)=>out.set(o.r._i,{v:o.v,pct:(i+0.5)/n,label:SKM[p][1]})); }
+  SKC={n:ROWS.length,map:out}; return SKC; }
+function svModeBar(){ return `<div class="group" style="margin:6px 0 10px"><label>Method</label><button class="chip" data-svm="all" aria-pressed="${(S.svMode||"all")==="all"}">All</button><button class="chip" data-svm="gap" aria-pressed="${S.svMode==="gap"}">Model vs board</button><button class="chip" data-svm="skill" aria-pressed="${S.svMode==="skill"}">Elite skill grade</button></div>`; }
+function wireSvMode(){ document.querySelectorAll("#main [data-svm]").forEach(b=>b.onclick=()=>{ S.svMode=b.dataset.svm; renderValue(); }); }
+function renderAllSleepers(){
+  const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.svCls) S.svCls=String(yrs[0]);
+  S.svTeam=S.svTeam||"any"; S.svOut=S.svOut??100; S.svTop=S.svTop??0.10; const MINGAP=15;
+  const mod=svCompute().filter(x=>teamOk(x.r,S.svTeam)); const map=new Map();
+  mod.filter(x=>x.gap>=MINGAP).forEach(x=>map.set(x.r._i,{r:x.r,m:x,s:null}));
+  const sp=skillPct().map;
+  for(const r of ROWS){ if(S.svCls!=="all"&&String(r.draft_year)!==S.svCls) continue; if(S.svPos&&r.position!==S.svPos) continue; const o=sp.get(r._i); if(!o||o.pct<1-S.svTop) continue;
+    if(r.consensus_rank==null||r.consensus_rank<=S.svOut||!teamOk(r,S.svTeam)) continue; const e=map.get(r._i); if(e) e.s=o; else map.set(r._i,{r,m:null,s:o}); }
+  const L=[...map.values()].sort((a,b)=>((b.m&&b.s)?1:0)-((a.m&&a.s)?1:0)||(b.r.proj_y3??0)-(a.r.proj_y3??0)); const both=L.filter(x=>x.m&&x.s).length, shown=L.slice(0,80);
+  const bmap=new Map(); mod.filter(x=>x.gap<=-MINGAP).forEach(x=>bmap.set(x.r._i,{r:x.r,m:x,low:false}));
+  for(const r of ROWS){ if(S.svCls!=="all"&&String(r.draft_year)!==S.svCls) continue; if(S.svPos&&r.position!==S.svPos) continue; if(!isLowProd(r)||!teamOk(r,S.svTeam)) continue; const e=bmap.get(r._i); if(e) e.low=true; else bmap.set(r._i,{r,m:null,low:true}); }
+  const bu=[...bmap.values()].sort((a,b)=>((b.m&&b.low)?1:0)-((a.m&&a.low)?1:0)||a.r.consensus_rank-b.r.consensus_rank).slice(0,40);
+  const btags=x=>(x.m? `<span class="stag sb" title="The model ranks him ${Math.abs(x.m.gap)} spots below the consensus board">▼ Model</span>`:"")+(x.low? `<span class="stag sp" title="PFF position grade ${x.r.pos_grade.toFixed(1)} is below ${LOWPROD} for a consensus top-64 player">⚠ Low production</span>`:"");
+  const act=r=>r.madden_y3!=null?Math.round(r.madden_y3):null, showCls=S.svCls==="all";
+  const tags=x=>(x.m? `<span class="stag sm" title="The model ranks him ${x.m.gap} spots above the consensus board">▲ Model</span>`:"")+(x.s? `<span class="stag ss" title="${esc(x.s.label)} is in the top ${Math.max(1,Math.round((1-x.s.pct)*100))}% at his position">★ Skill</span>`:"");
+  const w=L.filter(x=>act(x.r)!=null), hit=w.filter(x=>act(x.r)>=74).length;
+  $("#main").innerHTML=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Sleepers and busts</h2>
+   <p>Every sleeper from both methods in one list. <span class="stag sm">▲ Model</span> means the model ranks him well above where the consensus board does. <span class="stag ss">★ Skill</span> means his PFF grade for the skill that matters at his position is elite but the board did not rank him highly. Players with both tags are listed first.</p>
+   ${svModeBar()}
+   <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
+   <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select></div>
+   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   <h2>Sleepers</h2><div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}, ${both} with both tags.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""} The model list uses a gap of at least ${MINGAP} spots. The skill list uses the top ${Math.round(S.svTop*100)}% of position and a consensus rank outside the top ${S.svOut}. Change those on the two method views.</div>
+   <div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Skill grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
+   ${shown.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name nw">${esc(x.r.name)}${tags(x)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${showCls?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank??"–"}</td><td class="num hm">${x.m?x.m.m:"–"}</td><td class="num hm">${x.s?x.s.v.toFixed(1):"–"}</td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>
+   <h2>Bust risks</h2><div class="note" style="margin-bottom:6px"><span class="stag sb">▼ Model</span> means the model ranks him at least ${MINGAP} spots below the consensus board. <span class="stag sp">⚠ Low production</span> means a consensus top-64 player whose PFF position grade is under ${LOWPROD}. ${bu.length} players, with players that have both tags first.</div><div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Position grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
+   ${bu.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name nw">${esc(x.r.name)}${btags(x)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${showCls?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank??"–"}</td><td class="num hm">${x.m?x.m.m:"–"}</td><td class="num hm">${x.r.pos_grade!=null?x.r.pos_grade.toFixed(1):"–"}</td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>
+   <div class="note" style="margin-top:10px">Bust risks combine the model-versus-board gap with the low-production warning. Both sleeper methods and both bust flags are a prompt to look closer, not a guarantee. See the Guide for how each works.</div></div>`;
+  $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();};
+  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
+  document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i)); wireSvMode();
+}
+function renderSkillSleepers(){
+  const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.svCls) S.svCls=String(yrs[0]);
+  S.svTeam=S.svTeam||"any"; S.svOut=S.svOut??100; S.svTop=S.svTop??0.10;
+  const sp=skillPct().map; const L=[];
+  for(const r of ROWS){ if(S.svCls!=="all"&&String(r.draft_year)!==S.svCls) continue; if(S.svPos&&r.position!==S.svPos) continue; const o=sp.get(r._i); if(!o||o.pct<1-S.svTop) continue;
+    if(r.consensus_rank==null||r.consensus_rank<=S.svOut) continue; if(!teamOk(r,S.svTeam)) continue; L.push({r,o}); }
+  L.sort((a,b)=>b.o.pct-a.o.pct||(b.r.proj_y3??0)-(a.r.proj_y3??0));
+  const shown=L.slice(0,60), act=r=>r.madden_y3!=null?Math.round(r.madden_y3):null;
+  const w=L.filter(x=>act(x.r)!=null), hit=w.filter(x=>act(x.r)>=74).length;
+  $("#main").innerHTML=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Sleepers and busts</h2>
+   <p>Players whose PFF grade for the skill that matters at their position is among the best at that position, but whom the consensus board did not rank highly. The grade is the snap-weighted average over his last three college seasons (players under ${SKMIN} snaps are left out).</p>
+   ${svModeBar()}
+   <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
+   <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${Object.keys(SKM).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
+   <label for="sv-out">Consensus rank</label><select id="sv-out">${[[0,"any"],[50,"outside top 50"],[100,"outside top 100"],[200,"outside top 200"]].map(o=>`<option value="${o[0]}" ${S.svOut===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
+   <label for="sv-top">Skill grade</label><select id="sv-top">${[[0.05,"top 5% of position"],[0.10,"top 10% of position"],[0.20,"top 20% of position"]].map(o=>`<option value="${o[0]}" ${S.svTop===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
+   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   <div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""}</div>
+   <div class="tablewrap"><table><thead><tr><th>Player</th>${S.svCls==="all"?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num">Skill grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
+   ${shown.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name">${esc(x.r.name)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${S.svCls==="all"?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank}</td><td class="num">${x.o.v.toFixed(1)}<small style="display:block;color:var(--muted)">${esc(x.o.label)} · top ${Math.max(1,Math.round((1-x.o.pct)*100))}%</small></td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="7" class="note">None with these settings.</td></tr>'}</tbody></table></div>
+   <div class="note" style="margin-top:10px">In the 2022-24 classes, players ranked outside the consensus top 100 whose skill grade was in the top 10% of their position reached a Year 3 rating of 74 or higher 15% of the time (11 of 74), against 6% for everyone else (71 of 1,258). Among round 4 and later picks ranked in the top 300 it was 24% against 13%. That is a real but modest edge from a small sample, so treat it as a reason to look closer. Grades here are one combined number per position, not a man or zone split.</div></div>`;
+  $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();}; $("#sv-out").onchange=e=>{S.svOut=+e.target.value;renderValue();}; $("#sv-top").onchange=e=>{S.svTop=+e.target.value;renderValue();};
+  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
+  document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i)); wireSvMode();
+}
+function renderValue(){
+  if(S.svMode==="skill") return renderSkillSleepers();
+  if(!S.svMode||S.svMode==="all") return renderAllSleepers();
+  const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.svCls) S.svCls=String(yrs[0]);
+  S.svTeam=S.svTeam||"any"; const all=svCompute().filter(x=>teamOk(x.r,S.svTeam)); const MINGAP=15;
+  const sl=all.filter(x=>x.gap>=MINGAP).sort((a,b)=>b.lg-a.lg).slice(0,25), bu=all.filter(x=>x.gap<=-MINGAP).sort((a,b)=>a.lg-b.lg).slice(0,25);
+  const act=x=>x.r.madden_y3!=null?Math.round(x.r.madden_y3):null;
+  const sum=(L)=>{ const w=L.filter(x=>act(x)!=null); return w.length>=5?{n:w.length,a:mean(w.map(act)),p:mean(w.map(x=>x.r.proj_y3))}:null; };
+  const ss=sum(sl), bs=sum(bu);
+  const tbl=(L,kind)=>`<div class="tablewrap"><table><thead><tr><th>Player</th>${S.svCls==="all"?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num">Model #</th><th class="num">${kind==="s"?"Model likes by":"Model lower by"}</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
+   ${L.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name">${esc(x.r.name)}${x.r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${S.svCls==="all"?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.c}</td><td class="num">${x.m}</td><td class="num"><span class="gap ${kind==="s"?"up":"dn"}">${Math.abs(x.gap)} spots</span></td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>`;
+  const line=(n,s2)=>s2?`<div class="note">${n}: ${s2.n} players with a known year-3 rating averaged <b style="color:var(--fg)">${nf(s2.a)}</b> against a projection of ${nf(s2.p)}.</div>`:"";
+  $("#main").innerHTML=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Sleepers and busts</h2>
+   <p>Where the model and the consensus board disagree. A <b>sleeper</b> is ranked well below where the model's projected year-3 rating puts him. A <b>bust risk</b> is ranked well above it. Both ranks are within the same class, and only players with a projection are counted.</p>
+   ${svModeBar()}
+   <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
+   <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
+   <label for="sv-cap">Consensus rank within</label><select id="sv-cap">${[[100,"top 100"],[200,"top 200"],[300,"top 300"],[9999,"any rank"]].map(o=>`<option value="${o[0]}" ${S.svCap===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
+   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   <h2>Sleepers</h2>${tbl(sl,"s")}${line("Sleepers",ss)}
+   <h2>Bust risks</h2>${tbl(bu,"b")}${line("Bust risks",bs)}
+   <div class="note" style="margin-top:10px">Only players at least ${MINGAP} spots apart are listed. Madden rates some positions higher than the draft board does (RBs and WRs especially), so those positions show up as sleepers more often, and EDGE, QB and TE as bust risks. That is a real difference in what the ratings reward, but treat it as a prompt to look closer, not a verdict. For classes with actual ratings, the model was fitted on those classes, so the comparison flatters it.</div></div>`;
+  $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();}; $("#sv-cap").onchange=e=>{S.svCap=+e.target.value;renderValue();};
+  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
+  document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i)); wireSvMode();
+}
+
+/* ---------- teams ---------- */
+const RLS="pissRosters.v1";
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pp=null,p=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++){ let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); if(pp&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,pp[j-2]+1); c[j]=v; } pp=p; p=c; } return p[n]; }
+const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+const rKey=n=>nameKey(String(n||"").replace(/\([^)]*\)/g,"").replace(/,\s*(K|P|LS)\s*$/i,"").replace(/\s+Playing\s*$/i,""));
+let RIDX=null;
+function rIndex(){ if(RIDX&&RIDX.n===ROWS.length) return RIDX; const byK=new Map(), byY=new Map();
+  for(const r of ROWS){ const k=rKey(r.name); if(!byK.has(k)) byK.set(k,[]); byK.get(k).push(r); if(!byY.has(r.draft_year)) byY.set(r.draft_year,[]); byY.get(r.draft_year).push({k,r}); }
+  RIDX={n:ROWS.length,byK,byY}; return RIDX; }
+function rosterMatch(x){
+  const {byK,byY}=rIndex();
+  if(x.match_name==="-") return null;
+  if(x.match_name){ const c=byK.get(rKey(x.match_name))||[]; const y=+x.match_year||+x.year; const h=c.find(r=>r.draft_year===y)||c[0]; return h?{r:h,how:"set by you"}:null; }
+  const k=rKey(x.name), y=+x.year, c=byK.get(k)||[]; const same=c.filter(r=>r.draft_year===y);
+  if(same.length) return {r:same[0],how:"exact"};
+  if(c.length===1) return {r:c[0],how:"year differs"};
+  if(y&&byY.has(y)){ const pool=byY.get(y); let best=null,bs=0; for(const p of pool){ const sc=sim(k,p.k); if(sc>bs){bs=sc;best=p;} }
+    if(best&&bs>=0.88) return {r:best.r,how:"similar spelling"};
+    const t=k.split(" "); if(t.length>=2){ const f=t[0], l=t[t.length-1]; const cc=pool.filter(p=>{ const q=p.k.split(" "); return q[q.length-1]===l&&(q[0].startsWith(f)||f.startsWith(q[0])||q[0][0]===f[0]); }); if(cc.length===1) return {r:cc[0].r,how:"last name + year"}; } }
+  return null;
+}
+function rosterLoad(text){
+  const t=parseCSV(String(text).replace(/^﻿/,"")); if(t.length<2) throw new Error("empty");
+  const hd=t[0].map(x=>x.trim().toLowerCase()); const ix=n=>hd.indexOf(n);
+  if(ix("team")<0||ix("name")<0) throw new Error("cols");
+  const rows=[]; for(const row of t.slice(1)){ const g=n=>ix(n)<0?"":(row[ix(n)]||"").trim(); if(!g("name")) continue;
+    const x={team:g("team"),unit:g("unit")||"Other",slot:g("slot"),name:g("name"),year:g("year"),match_name:g("match_name"),match_year:g("match_year")}; x.m=rosterMatch(x); x.id=rows.length; rows.push(x); }
+  return rows;
+}
+function rosterInit(){ if(S.rost) return; try{ const t=localStorage.getItem(RLS); if(t) S.rost=rosterLoad(t); }catch(e){} }
+const TM_UNITS=["All","Offense","Defense","Special teams","Practice squad"];
+const STARTERS={Offense:/^(QB1|RB1|TE1|WR(X|Y|Z|SL|1|2|3(SLOT)?)|LT|LG|C1?|RG|RT|G[12])$/,Defense:/^(EDGE[12]|(DT|DL)[12]|LB[123]|CB[12]|S[12]|FS|SS(\/SLOT)?)$/,"Special teams":/^(K1?|P1?)$/};
+const isStarter=x=>{ const re=STARTERS[x.unit]; return !!re&&re.test(String(x.slot||"").toUpperCase().replace(/[\s\-_]/g,"")); };
+const starterList=(R,team)=>{ const seen=new Set(); return R.filter(x=>{ if(x.team!==team||!isStarter(x)) return false; const k=x.unit+"|"+String(x.slot).toUpperCase().replace(/[\s\-_]/g,""); if(seen.has(k)) return false; seen.add(k); return true; }); };
+const mval=r=>r.madden_last_ovr??r.madden_ovr;
+const pv=v=>v==null||isNaN(v)?'<span class="dim">–</span>':pill(v);
+const avgOf=a=>{ const v=a.filter(x=>x!=null&&!isNaN(x)); return v.length?v.reduce((p,q)=>p+q,0)/v.length:null; };
+const nodeKey=x=>x.unit+"|"+String(x.slot).toUpperCase().replace(/[\s\-_]/g,"");
+const slotGroup=x=>{ const k=String(x.slot).toUpperCase().replace(/[\s\-_]/g,""); if(x.unit==="Special teams") return /^K/.test(k)?"K":"P";
+  if(/^QB/.test(k)) return "QB"; if(/^RB/.test(k)) return "RB"; if(/^TE/.test(k)) return "TE"; if(/^WR/.test(k)) return "WR";
+  if(/^(LT|LG|C1?|RG|RT|G\d)$/.test(k)) return "OL"; if(/^(EDGE|DT|DL)/.test(k)) return "DL"; if(/^LB/.test(k)) return "LB"; return "DB"; };
+const posGroup=p=>({IOL:"OL",OT:"OL",EDGE:"DL",DL:"DL",CB:"DB",S:"DB"})[p]||p;
+const GROUPNAME={OL:"offensive linemen",DL:"defensive linemen (edge and interior)",DB:"corners and safeties",QB:"quarterbacks",RB:"running backs",WR:"receivers",TE:"tight ends",LB:"linebackers",K:"kickers",P:"punters"};
+function effStarters(R,team){ const ov=(S.tmEdit&&S.tmOv[team])||{};
+  return starterList(R,team).map(x=>{ const k=nodeKey(x), id=ov[k]; if(id==null) return Object.assign({},x,{nk:k,rid:x.id}); const y=R[id]; return Object.assign({},x,{nk:k,rid:y.id,m:y.m,name:y.name}); }); }
+function doSwap(nk,candId){ const team=S.tmTeam, eff=effStarters(S.rost,team), A=eff.find(n=>n.nk===nk), B=eff.find(n=>n.rid===candId);
+  const ov=(S.tmOv[team]=S.tmOv[team]||{}); if(B&&B.nk!==nk) ov[B.nk]=A.rid; ov[nk]=candId; S.tmPick=""; renderTeams(); }
+function pickerHtml(R){
+  if(!S.tmPick) return ""; const eff=effStarters(R,S.tmTeam), A=eff.find(n=>n.nk===S.tmPick); if(!A) return ""; const g=slotGroup(A);
+  const cands=R.filter(x=>x.team===S.tmTeam&&x.m&&x.id!==A.rid&&posGroup(x.m.r.position)===g).map(x=>{ const B=eff.find(n=>n.rid===x.id); return {x,r:x.m.r,B}; }).filter(c=>!c.B||slotGroup(c.B)===g)
+    .sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+  const cur=A.m&&A.m.r;
+  return `<div class="panel pick"><div class="note" style="margin-bottom:6px"><b>${esc(A.slot)}</b>: ${esc(cur?cur.name:A.name)}. Choose a replacement from your roster (${GROUPNAME[g]||g}). If he already starts at another spot, the two swap places. <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th><th class="num">Grade</th><th class="num">Madden</th><th class="num hm">Year 3</th><th></th></tr></thead><tbody>
+  ${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td><td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td><td><button class="btn primary" data-swap="${c.x.id}">${c.B?"Swap":"Use"}</button></td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
+function editBar(R){
+  const sum=(list)=>{ const g=list.filter(x=>x.m).map(x=>x.m.r); return {pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),y3:avgOf(g.map(r=>r.proj_y3))}; };
+  const base=starterList(R,S.tmTeam).map(x=>Object.assign({},x)), eff=effStarters(R,S.tmTeam);
+  const dl=(a,b)=>a==null||b==null||Math.abs(a-b)<0.05?"":`<small class="dlt ${a>b?"up":"dn"}">${a>b?"+":""}${(a-b).toFixed(1)}</small>`;
+  const row=(lab,u)=>{ const a=sum(u?eff.filter(x=>x.unit===u):eff), b=sum(u?base.filter(x=>x.unit===u):base); return `<tr class="${u?"":"total"}"><td><b>${lab}</b></td><td class="num">${a.pg==null?"–":gradeChip(a.pg)}${dl(a.pg,b.pg)}</td><td class="num">${a.md==null?"–":bigPill(a.md)}${dl(a.md,b.md)}</td><td class="num">${pv(a.y3)}${dl(a.y3,b.y3)}</td></tr>`; };
+  return `<div class="btnrow" style="margin:4px 0 8px"><button class="btn ${S.tmEdit?"primary":""}" id="tm-edit">${S.tmEdit?"Done (discard changes)":"Edit depth chart"}</button>${S.tmEdit?'<button class="btn" id="tm-reset">Reset lineup</button>':""}</div>`
+   +(S.tmEdit?`<div class="note" style="margin-bottom:6px">Editing: click any player on the field, then pick a replacement from your roster. Linemen swap with linemen, corners with safeties, and so on. Changes are only a what-if on this page. Your roster file is never changed, and pressing Done puts the original lineup back.</div>
+   <div class="tablewrap" style="margin-bottom:8px"><table><thead><tr><th>Edited lineup</th><th class="num">Grade</th><th class="num">Madden</th><th class="num">Year 3</th></tr></thead><tbody>${row("Offense","Offense")}${row("Defense","Defense")}${row("Special teams","Special teams")}${row("All starters","")}</tbody></table></div>`+pickerHtml(R):""); }
+const lastNm=n=>{ const t=String(n||"").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i,"").split(" "); return t.length>1?t[0][0]+". "+t.slice(1).join(" "):t[0]; };
+const OLORD={LT:0,LG:1,G1:1,C:2,C1:2,RG:3,G2:3,RT:4};
+function depthLayout(unit,list){
+  const k=x=>String(x.slot).toUpperCase().replace(/[\s\-_]/g,""), out=[]; const put=(x,l,t)=>{ if(x) out.push({x,l,t}); };
+  if(unit==="Offense"){
+    const g=re=>list.filter(x=>re.test(k(x)));
+    put(g(/^QB/)[0],48,52); put(g(/^RB/)[0],48,74); put(g(/^TE/)[0],81,30);
+    const wr=g(/^WR/); put(wr[0],7,30); put(wr[1],93,30); put(wr[2],82,50);
+    const ol=g(/^(LT|LG|C1?|RG|RT|G[12])$/).sort((a,b)=>OLORD[k(a)]-OLORD[k(b)]); const xs=[26,37,48,59,70]; ol.forEach((x,i)=>put(x,xs[Math.min(i,4)],30));
+  } else if(unit==="Defense"){
+    const edge=list.filter(x=>/^EDGE/.test(k(x))), dt=list.filter(x=>/^(DT|DL)/.test(k(x))), lb=list.filter(x=>/^LB/.test(k(x))), cb=list.filter(x=>/^CB/.test(k(x))), sf=list.filter(x=>/^(S\d|FS|SS)/.test(k(x)));
+    put(edge[0],22,28); put(dt[0],40,28); put(dt[1],60,28); put(edge[1],78,28);
+    const lx=lb.length>=3?[26,50,74]:[38,62]; lb.forEach((x,i)=>put(x,lx[i],50));
+    put(cb[0],8,44); put(cb[1],92,44); put(sf[0],36,76); put(sf[1],64,76);
+  } else { put(list.find(x=>/^K/.test(k(x))),38,50); put(list.find(x=>/^P/.test(k(x))),62,50); }
+  return out;
+}
+function depthNode(n){ const x=n.x, r=x.m&&x.m.r; const md=r?mval(r):null;
+  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(x.slot)}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${md==null?'<span class="dim">–</span>':bigPill(md)}</span><span class="fy">Y3 ${r&&r.proj_y3!=null?Math.round(r.proj_y3):"–"}</span></div>`; }
+function depthHtml(R){
+  const list=effStarters(R,S.tmTeam);
+  const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
+  return editBar(R)+part("Offense",520)+part("Defense",500)+part("Special teams",110)+`<div class="note" style="margin-top:6px">Starters only, placed by the slot labels on your sheet. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
+}
+function startersPanel(R){
+  const units=["Offense","Defense","Special teams"], all=effStarters(R,S.tmTeam);
+  const agg=list=>{ const g=list.filter(x=>x.m).map(x=>x.m.r); return {n:list.length,f:g.length,pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),y1:avgOf(g.map(r=>r.proj_y1)),y2:avgOf(g.map(r=>r.proj_y2)),y3:avgOf(g.map(r=>r.proj_y3))}; };
+  const line=(label,a,cls,attr)=>`<tr class="${cls}" ${attr}><td><b>${label}</b></td><td class="num hm">${a.f}/${a.n}</td><td class="num">${a.pg==null?"–":gradeChip(a.pg)}</td><td class="num primary">${a.md==null?"–":bigPill(a.md)}</td><td class="num hm">${pv(a.y1)}</td><td class="num hm">${pv(a.y2)}</td><td class="num">${pv(a.y3)}</td></tr>`;
+  let body="";
+  for(const u of units){ const l=all.filter(x=>x.unit===u), open=S.tmOpen===u;
+    body+=line((open?"▾ ":"▸ ")+u,agg(l),"clickrow","data-su=\""+u+"\"");
+    if(open) body+=l.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow sub" data-i="${r._i}"><td class="dim">&nbsp;&nbsp;${esc(x.slot)} · ${esc(r.name)}</td><td class="num hm"></td><td class="num">${r.prospect_grade==null?"–":gradeChip(r.prospect_grade)}</td><td class="num primary">${mval(r)==null?"–":bigPill(mval(r))}</td><td class="num hm">${pv(r.proj_y1)}</td><td class="num hm">${pv(r.proj_y2)}</td><td class="num">${pv(r.proj_y3)}</td></tr>`:`<tr class="sub"><td class="dim">&nbsp;&nbsp;${esc(x.slot)} · ${esc(x.name)}</td><td class="num hm"></td><td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td></tr>`; }).join(""); }
+  body+=line("All starters",agg(all),"total","");
+  return `<div class="tablewrap" style="margin-bottom:8px"><table><thead><tr><th>Starters</th><th class="num hm">Found</th><th class="num">Grade</th><th class="num primary">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th></tr></thead><tbody>${body}</tbody></table></div>
+  <div class="note" style="margin-bottom:10px">Click Offense, Defense or Special teams to see the starters. Starters are taken from the slot labels on your sheet: QB1, RB1, TE1, the top three WRs and five linemen on offense; two EDGE, two DL, up to three LB, two CB and two safeties on defense; and the K and P. Slots your sheet doesn't label that way are skipped. Each figure is a plain average of the starters found in your results. Kickers and punters have a Madden rating but no projection.</div>`;
+}
+
+/* ---------- team needs ---------- */
+const NEEDORD=["QB","RB","WR","TE","OL","DL","LB","DB","K","P"], NEEDW={K:0.5,P:0.5};
+const outlookOf=r=>{ const a=[mval(r),r.proj_y3].filter(v=>v!=null&&!isNaN(v)&&v>0); return a.length?a.reduce((x,y)=>x+y,0)/a.length:null; };
+function teamNeeds(R,team){
+  const eff=effStarters(R,team), used=new Set(eff.map(x=>x.rid)), out=[];
+  for(const g of NEEDORD){
+    const sl=eff.filter(x=>slotGroup(x)===g); if(!sl.length) continue;
+    const st=sl.map(x=>{ const r=x.m&&x.m.r; return {slot:x.slot,r,o:r?outlookOf(r):null,name:r?r.name:x.name}; });
+    const rated=st.filter(s=>s.o!=null), unrated=st.length-rated.length, miss=st.filter(s=>!s.r).length;
+    if(!rated.length&&!miss){ out.push({g,st,score:-1,level:"No data",avg:null,mn:null,weak:st[0],bench:null,holes:0,unrated}); continue; }
+    const val=st.map(s=>s.o==null?(s.r?null:62):s.o).filter(v=>v!=null), avg=val.reduce((a,b)=>a+b,0)/val.length, mn=Math.min(...val);
+    const score=(0.6*(80-avg)+0.4*(80-mn))*(NEEDW[g]||1);
+    const weak=(rated.length?rated:st).reduce((a,b)=>((a.o??62)<=(b.o??62)?a:b));
+    const bench=R.filter(x=>x.team===team&&x.m&&!used.has(x.id)&&posGroup(x.m.r.position)===g).map(x=>({r:x.m.r,o:outlookOf(x.m.r)})).filter(b=>b.o!=null&&b.o>(weak.o??62)+1).sort((a,b)=>b.o-a.o);
+    const holes=st.filter(s=>!s.r).length;
+    out.push({g,st,avg,mn,score,weak,bench:bench[0]||null,holes,unrated,level:score>=8?"High":score>=4?"Medium":"Solid"});
+  }
+  return out.sort((a,b)=>b.score-a.score);
+}
+function needsPanel(R){
+  const yrs=[...new Set(ROWS.map(r=>+r.draft_year))].sort((a,b)=>b-a); if(!S.needCls||!yrs.includes(+S.needCls)) S.needCls=String(yrs[0]);
+  const nd=teamNeeds(R,S.tmTeam); if(!nd.length) return "";
+  const lvl={High:"b70",Medium:"b75",Solid:"b80"};
+  const targets=g=>ROWS.filter(r=>String(r.draft_year)===S.needCls&&posGroup(r.position)===g&&r.prospect_grade!=null).sort((a,b)=>b.prospect_grade-a.prospect_grade).slice(0,3);
+  const row=n=>{ const t=targets(n.g), w=n.weak;
+    const why=n.level==="No data"?`No rating or projection yet for ${esc(n.weak.name)}`:n.holes?`${n.holes} starter${n.holes>1?"s":""} not found in your results`:`Weakest starter: ${esc(w.name)} (${Math.round(w.o)})`+(n.bench?`. Bench option: ${esc(n.bench.r.name)} (${Math.round(n.bench.o)})`:"");
+    return `<tr><td><b>${n.g}</b><small class="dim" style="display:block">${n.st.length} starter${n.st.length>1?"s":""}</small></td>
+     <td class="num"><span class="stag ${n.level==="High"?"sb":n.level==="Medium"?"sm":n.level==="Solid"?"sg":"sn"}">${n.level==="Solid"||n.level==="No data"?n.level:n.level+" need"}</span></td>
+     <td class="num">${pill(n.avg)}</td><td class="num hm">${pill(n.mn)}</td>
+     <td class="hm" style="white-space:normal;min-width:190px"><small>${why}</small></td>
+     <td style="white-space:normal;min-width:170px">${t.map(r=>`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${Math.round(r.prospect_grade)}</small>`).join("<br>")||'<span class="dim">–</span>'}</td></tr>`; };
+  return `<div class="panel" style="padding:10px 12px"><div style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px"><h3 style="margin:0">Team needs</h3>
+   <span class="ofg"><label>Targets from class</label><select id="tm-ncls" aria-label="Draft class for targets">${yrs.map(y=>`<option value="${y}" ${String(y)===S.needCls?"selected":""}>${y}</option>`).join("")}</select></span></div>
+   <div class="tablewrap"><table><thead><tr><th>Group</th><th class="num">Need</th><th class="num" title="Average outlook of the starters">Avg outlook</th><th class="num hm" title="Outlook of the weakest starter">Weakest</th><th class="hm">Why</th><th>Top prospects</th></tr></thead><tbody>${nd.map(row).join("")}</tbody></table></div>
+   <div class="note" style="margin-top:6px">Outlook for each starter is the average of his latest actual Madden rating and his projected year 3 rating, so a young player who is expected to improve counts for more than his current number. A group's need score blends its average outlook with its weakest starter (a hole hurts more than a low average), measured against 80. High need is a score of 8 or more, Medium is 4 to 8. Kickers and punters count half. A starter missing from your results counts as a 62, and a starter with no rating or projection (most kickers and punters) is left out of the math. Top prospects are the highest prospect grades at that position group in the class you pick, with the grade beside each name. This follows the lineup shown above, so it updates when you edit the depth chart.</div></div>`;
+}
+function renderTeams(){
+  rosterInit(); const R=S.rost;
+  if(!R||!R.length){
+    $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Teams</h2>
+     <p>Import your league's rosters to see which players are on which team, with their projections next to them. Rosters stay in this browser only. They are not uploaded or published anywhere.</p>
+     <div class="panel"><h3>Import a roster file</h3><button class="btn primary" id="tm-load">Choose roster CSV…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><div class="note" id="tm-msg" style="margin-top:6px">The file needs these columns: <b>team, unit, name, year</b> (the draft year). Optional: slot, match_name and match_year (to point a row at a specific player when the spelling differs; put a dash in match_name to say a player is not on the board).</div></div></div>`;
+    wireTeamsLoad(); return; }
+  const teams=[...new Set(R.map(x=>x.team))]; if(!S.tmTeam||!teams.includes(S.tmTeam)) S.tmTeam=teams[0];
+  const stats=t=>{ const rr=R.filter(x=>x.team===t&&x.m); const g=rr.map(x=>x.m.r); return {n:R.filter(x=>x.team===t).length,m:rr.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75).length,pg:avgOf(g.map(r=>r.prospect_grade)),y3:avgOf(g.map(r=>r.proj_y3)),md:avgOf(g.map(r=>r.madden_last_ovr??r.madden_ovr))}; };
+  let h=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2>
+   <div class="btnrow"><button class="btn" id="tm-load">Import new roster file…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><button class="btn" id="tm-clear">Remove rosters</button><span class="note" id="tm-msg"></span></div>
+   <div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">Players</th><th class="num hm">Found</th><th class="num">80+</th><th class="num">75+</th><th class="num">Avg grade</th><th class="num">Avg Madden</th><th class="num hm">Avg Y3</th></tr></thead><tbody>
+   ${teams.map(t=>{const x=stats(t); return `<tr class="clickrow ${t===S.tmTeam?"picked":""}" data-t="${esc(t)}"><td><b>${esc(t)}</b></td><td class="num">${x.n}</td><td class="num hm">${x.m}</td><td class="num">${x.b80}</td><td class="num">${x.b75}</td><td class="num">${x.pg==null?"–":gradeChip(x.pg)}</td><td class="num">${x.md==null?"–":pill(x.md)}</td><td class="num hm">${x.y3==null?"–":pill(x.y3)}</td></tr>`;}).join("")}</tbody></table></div>
+   <div class="note" style="margin:6px 0 10px">80+ and 75+ count players projected at that level by year 3. Averages cover the players found in your results. Madden is each player's latest actual rating, so it is blank for players not in the Madden file.</div>
+   <h2>${esc(S.tmTeam)}</h2>${startersPanel(R)}${needsPanel(R)}<div class="group" style="margin-bottom:8px">${[["list","List"],["depth","Depth chart"]].map(([k,l])=>`<button class="chip" data-vw="${k}" aria-pressed="${(S.tmView||"list")===k}">${l}</button>`).join("")}</div><div class="group" style="margin-bottom:8px${S.tmView==="depth"?";display:none":""}">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}</div>`;
+  if(S.tmView==="depth"){ h+=depthHtml(R)+"</div>"; wireTeams(h); return; }
+  let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||x.unit===S.tmUnit));
+  const unsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
+  const nrev=rows.filter(x=>!x.m||unsure(x)).length;
+  if(S.tmRev) rows=rows.filter(x=>!x.m||unsure(x));
+  h+=`<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
+   <div class="tablewrap"><table><thead><tr><th>Slot</th><th>Player</th><th class="num hm">Class</th><th class="num hm">Cons.</th><th class="num">Grade</th><th class="num primary" title="Latest actual Madden overall">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th><th class="hm">Match</th></tr></thead><tbody>
+   ${rows.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow ${unsure(x)?"rev":""}" data-i="${r._i}"><td class="dim">${esc(x.slot)}</td><td class="name">${esc(r.name)}${x.unit==="Practice squad"&&S.tmUnit==="All"?'<span class="unit">PS</span>':""}<small>${esc(r.position)} · ${esc(r.school||"")}${S.tmUnit==="All"&&x.unit!=="Practice squad"?" · "+esc(x.unit):""}</small></td><td class="num hm">${r.draft_year}</td><td class="num hm">${r.consensus_rank??"–"}</td><td class="num">${gradeChip(r.prospect_grade)}</td><td class="num primary" title="${r.madden_last_season?"Madden "+r.madden_last_season:""}">${bigPill(r.madden_last_ovr??r.madden_ovr)}</td><td class="num hm">${pill(r.proj_y1)}</td><td class="num hm">${pill(r.proj_y2)}</td><td class="num">${pill(r.proj_y3)}</td><td class="hm dim">${esc(x.m.how)}${x.name!==r.name?" ("+esc(x.name)+")":""}</td></tr>`
+      :`<tr class="rev"><td class="dim">${esc(x.slot)}</td><td class="name">${esc(x.name)}<small class="nodata">not found in results${x.year?" (class "+esc(x.year)+")":""}</small></td><td class="num hm">${esc(x.year)}</td><td class="num hm">–</td><td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td><td class="hm dim">no match</td></tr>`; }).join("")||'<tr><td colspan="10" class="note">Nothing here.</td></tr>'}</tbody></table></div></div>`;
+  wireTeams(h);
+}
+function wireTeams(h){
+  $("#main").innerHTML=h; wireTeamsLoad();
+  document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;renderTeams();});
+  document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
+  document.querySelectorAll("#main .chip[data-u]").forEach(b=>b.onclick=()=>{S.tmUnit=b.dataset.u;renderTeams();});
+  document.querySelectorAll("#main tr[data-i], #main .fn[data-i]").forEach(tr=>tr.onclick=()=>{ if(S.tmEdit&&tr.classList.contains("fn")) return; openPlayer(+tr.dataset.i); });
+  document.querySelectorAll("#main .fn[data-nk]").forEach(n=>{ if(S.tmEdit) n.onclick=()=>{ S.tmPick=n.dataset.nk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); }; });
+  const te=$("#tm-edit"); if(te) te.onclick=()=>{ S.tmEdit=!S.tmEdit; if(!S.tmEdit){ S.tmOv={}; } S.tmPick=""; renderTeams(); };
+  const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ S.tmOv={}; S.tmPick=""; renderTeams(); };
+  const px=$("#tm-pickx"); if(px) px.onclick=()=>{ S.tmPick=""; renderTeams(); };
+  document.querySelectorAll("#main [data-swap]").forEach(b=>b.onclick=()=>doSwap(S.tmPick,+b.dataset.swap));
+  const nc=$("#tm-ncls"); if(nc) nc.onchange=e=>{S.needCls=e.target.value;renderTeams();};
+  document.querySelectorAll("#main a.tgt").forEach(a=>a.onclick=e=>{e.preventDefault();openPlayer(+a.dataset.pi);});
+  const rv=$("#tm-rev"); if(rv) rv.onchange=e=>{S.tmRev=e.target.checked;renderTeams();};
+  document.querySelectorAll("#main .chip[data-vw]").forEach(b=>b.onclick=()=>{S.tmView=b.dataset.vw;renderTeams();});
+  $("#tm-clear").onclick=()=>{ S.rost=null; try{localStorage.removeItem(RLS);}catch(e){} renderTeams(); };
+}
+function wireTeamsLoad(){
+  const b=$("#tm-load"), f=$("#tm-file"); if(!b||!f) return; b.onclick=()=>f.click();
+  f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>{
+    try{ const rows=rosterLoad(rd.result); S.rost=rows; S.tmTeam=""; S.tmUnit="All"; S.tmRev=false; try{localStorage.setItem(RLS,String(rd.result));}catch(e){} renderTeams(); }
+    catch(err){ const m=$("#tm-msg"); if(m) m.textContent="That file could not be read. It needs team, unit, name and year columns."; } }; rd.readAsText(file); };
+}
+
+/* ---------- guide ---------- */
+function renderGuide(){
+  const order=["consensus_rank","name","prospect_grade","proj_y1","proj_y2","proj_y3","band_conf_y3","p_stay_y3","exp_y3","trajectory","craps_score","piss_score","piss_tier","pos_grade","rank_score","ras","key_metric_adj","red_flags","draft_pick","madden_y1","madden_y2","madden_y3","madden_ovr","madden_status"];
+  const rows=order.filter(k=>HELP[k]).map(k=>`<tr><td>${esc(HELP[k][0])}</td><td>${esc(HELP[k][1])}</td></tr>`).join("");
+  $("#main").innerHTML=`<div class="guide">
+  <h2>What the numbers are</h2>
+  <p>Every projection is a guess at the player's Madden overall at the <b>end of a season</b> (the post-Super Bowl ratings your sim uses), not the launch rating. Rookie means the end of his first NFL season, then year 2 and year 3.</p>
+  <h2>The scores, explained</h2>
+  <p><b>The grade to use is the projected Madden rating</b>, especially <b>Year 3</b>. It is on the Madden scale, so an 80 means the same thing at any position, and it is the only score you can compare across positions. The rest are inputs and supporting numbers.</p>
+  <table class="gt"><thead><tr><th>Score</th><th>What it is</th><th>Use it for</th></tr></thead><tbody>
+  <tr><td><b>Rookie / Year 2 / Year 3</b></td><td>Projected end-of-season Madden overall in each of the player's first three seasons. Typical error is about 3 points for the rookie year and about 5.6 by year 3.</td><td>Comparing any players. Year 3 is the main grade.</td></tr>
+  <tr><td><b>Prospect grade</b></td><td>The Year 3 projection rescaled to 0-100 so it reads like a grade: (rating minus 50) divided by 0.45. Madden 70 is about 44, 75 is 56, 80 is 67, 85 is 78 and 95 is 100. Players with no projection (K, P, LS) have none.</td><td>Ranking prospects across positions on a 0-100 scale. It is the same information as the Year 3 projection.</td></tr>
+  <tr><td><b>Expected Y3</b></td><td>The year-3 projection adjusted for the chance the player is no longer in Madden by then.</td><td>When you care about players who may drop out, such as late picks and undrafted players.</td></tr>
+  <tr><td><b>CRAPS</b></td><td>A 0-100 prospect score that feeds the projections. Mostly the consensus rank, plus the PFF position grade, plus athletic testing at edge rushers, plus the key-metric adjustment at four positions. The mix differs by position.</td><td>Comparing players at the <b>same position</b>. A given CRAPS converts to different ratings at different positions (RBs and WRs run higher than EDGE and QBs).</td></tr>
+  <tr><td><b>PFF position grade</b></td><td>How well the player played at his position in college, according to PFF. Roughly 65-70 is typical for a prospect and 80+ is excellent.</td><td>Judging his college production. It counts for a lot at TE, interior line and EDGE (40-45% of CRAPS) and little at LB, OT, RB and WR (10%), where draft rank predicted ratings better.</td></tr>
+  <tr><td><b>Rank score</b></td><td>The consensus board rank turned into a 0-100 number on a log scale. #1 is about 99, #32 about 57, #100 about 43.</td><td>Seeing how much of a player's CRAPS comes from where the board has him.</td></tr>
+  <tr><td><b>RAS</b></td><td>Relative Athletic Score from 0 to 10, from combine and pro-day testing. Blank means not tested yet.</td><td>Athleticism. Only edge rushers get it directly in CRAPS, because elsewhere it mostly repeats what draft rank already says.</td></tr>
+  <tr><td><b>Key metric</b></td><td>Points added to or taken from CRAPS for the stat that mattered at that position: TE zone route grade, EDGE pressure rate, LB and DL run-stop percentage.</td><td>Seeing whether a specific skill is helping or hurting the player. Blank at other positions.</td></tr>
+  <tr><td><b>PISS score</b></td><td>A simpler 0-100 blend: 50% overall PFF grade, 30% rank score, 20% RAS. Not position-adjusted and not used by the projections.</td><td>A rough all-around reference only.</td></tr>
+  <tr><td><b>Tier</b></td><td>A label from CRAPS: Impact 85+, Starter 75-84, Contributor 65-74, Developmental 55-64, Depth under 55.</td><td>A quick label. Not a projection.</td></tr>
+  <tr><td><b>Band and band confidence</b></td><td>The Madden range the projection falls in (80+, 75-79, 70-74, under 70), and the chance the real rating lands in that range.</td><td>Judging how firm a projection is.</td></tr>
+  </tbody></table>
+  <h2>How the projections are made</h2>
+  <ul><li><b>Consensus board rank</b> is the biggest driver, on a log scale so the very top picks stand apart.</li>
+  <li><b>PFF position grade</b>, weighted by snaps over the last three college seasons, adds a smaller amount at most positions.</li>
+  <li><b>Position key metrics</b> add a little at four positions: TE zone route grade, EDGE pressure rate, and LB and DL run-stop percentage.</li>
+  <li><b>Athletic testing</b> (RAS and the 40) matters mainly for edge rushers.</li>
+  <li><b>Real draft results</b> count once a draft has happened: a pick much later than the board's rank, or going undrafted, lowers the projection; younger players do slightly better.</li>
+  <li>Each position has its own baseline, because Madden rates positions differently (running backs start high, quarterbacks start low).</li></ul>
+  <p>The rookie, year-2 and year-3 projections are each fitted to what real players from recent draft classes actually had at that point, using your end-of-season Madden files.</p>
+  <h2>How accurate it is</h2>
+  <table><tbody><tr><td>Rookie rating</td><td>Typically off by about 3 Madden points. The band is right about 7 times in 10.</td></tr>
+  <tr><td>Year 2</td><td>Off by about 4 points. The band is right about 6 times in 10.</td></tr>
+  <tr><td>Year 3</td><td>Off by about 5 points. The band is right about half the time, so read it as a range.</td></tr></tbody></table>
+  <p>Quarterbacks are the weakest projections, since college data did not predict them beyond draft slot. Kickers, punters and long snappers have no projection.</p>
+  <h2>Bands and band confidence</h2>
+  <p>The band (80+, 75-79, 70-74, under 70) is where the projected rating falls. <b>Band confidence</b> is the chance the actual rating lands in that same band, given the model's typical error and the chance of dropping out of the game. A player projected at 79.8 sits on the edge of 80+ and might show 32%; a player projected at 88 shows about 90%.</p>
+  <h2>Dropping out of the game</h2>
+  <p>Players who are not rated in a later Madden file have dropped out, usually at a rating of about 69 if drafted and about 65 if undrafted. <b>Stays in game</b> is the chance of still being rated, based on draft rank and whether he was drafted. <b>Expected year 3</b> blends the projection with those fall-out ratings, so a late pick with a decent projection but a low chance of sticking shows a lower expected rating.</p>
+  <h2>How comps are chosen</h2>
+  <p>Comps are other players at the <b>same position</b>, from any class. Pick how to match in the player drawer. <b>Style and athleticism</b> (the default) compares how the player played and tested: PFF position grade (counts the most), then weight and 40 time, then height, RAS, vertical, broad jump, the key metric, age at draft, and grade trend. Draft rank is left out on purpose, so a comp is a player who looks and plays like him, whatever the board thought. <b>Include draft rank</b> compares draft rank (counts the most), PFF grade, CRAPS, RAS, weight and 40 time, which finds players who were drafted similarly. Each measure is compared against the spread of that position, and anything missing for either player is skipped (athletic testing is missing for about a third of players, so those comps rest on fewer measures). The distance becomes the similarity percentage, so 100% would be an identical profile. Comps are for browsing and do not feed any score.</p>
+  <p>By default only comps with Madden results are shown, so you can see how similar players actually turned out (their Y1/Y2/Y3 ratings, or "out of game"). Untick that box to see every close match, including prospects who have not played yet.</p>
+  <h2>Column guide</h2><div class="tablewrap" style="border:0"><table><tbody>${rows}</tbody></table></div>
+  <h2>Tags</h2>
+  <table><tbody><tr><td>PFF sleeper</td><td>Strong PFF production, but a consensus rank outside the top 200. See Sleepers and busts for the model and skill sleeper tags.</td></tr>
+  <tr><td>position switcher</td><td>His PFF position differs from the board position, so he is scored at the board position.</td></tr>
+  <tr><td>provisional data</td><td>Testing or the latest college season is not final yet, so scores can still move.</td></tr>
+  <tr><td>no_testing / ras_pending</td><td>No athletic testing is available yet.</td></tr>
+  <tr><td>Data quality</td><td>FULL means PFF and testing are present; NO_RAS means no testing; NO_PFF means no PFF seasons matched.</td></tr></tbody></table>
+  <h2>Compare</h2>
+  <p>Put two or three players side by side: projections, inputs, body and testing, and actual Madden ratings where they exist. Add players by searching on the Compare tab, or open any player and choose "Add to compare". The shaded cell is the best value in each row. When the players play different positions, only the projection rows are marked, since CRAPS, position grade and testing do not mean the same thing across positions.</p>
+  <h2>Classes</h2>
+  <p>A summary of one draft class: how many players project at each level, and how strong each position is. The position strength number is the average prospect grade of the five best players at that position, compared with the average class in your data. Click a position to see its top players.</p>
+  <h2>Class leaderboards</h2>
+  <p>On the Classes tab, pick a measure to rank the class by it. <b>Athletic</b> measures use combine and pro-day testing: 40-yard time, RAS, vertical and broad jump. <b>PFF skill grades</b> are the individual PFF grades (pass blocking, run blocking, route running, hands, rushing, passing, pass rush, run defense, coverage, tackling), averaged over the player's last three college seasons and weighted by snaps. <b>Key metrics</b> are the ones used in the scores: pressure rate for edge rushers, run-stop percentage for linebackers and defensive linemen, and zone route grade for tight ends. Measures that only make sense at certain positions list those positions unless you pick one. Grade-based leaderboards leave out players under the minimum snaps. Testing is missing for roughly a third of players, and the skill grades need a results file made with the updated pipeline.</p>
+  <h2>Strengths and weaknesses</h2>
+  <p>Open any player and look for the Strengths and weaknesses section. It compares his PFF numbers with every other player at his position in the results and lists what is clearly good (top 15%) or clearly bad (bottom 15%): things like route running against zone or man coverage, how well a quarterback plays under pressure or against the blitz, how elusive a back is, tackling, pressure rate, pass protection and athletic testing. Each item shows the number behind it and where it ranks. The strongest items come first, and if several stats describe the same thing, only the most extreme one is shown. Numbers cover his last three college seasons and are skipped when he did not play enough snaps for them to mean much. The man, zone, pressure and blitz splits only appear once your results file was made with the newest pipeline. These are descriptions of how he played in college, not part of any score.</p>
+  <h2>Sleepers and busts</h2>
+  <p>The Sleepers/busts tab has three views. <b>Model vs board</b> and <b>Elite skill grade</b> are two different ways to find sleepers, and <b>All</b> puts both in one list with a tag on every player showing why he is there. Bust risks come from the model-versus-board gap and the low-production warning. Past classes also show the actual year-3 rating.</p>
+  <table class="gt"><thead><tr><th>Tag</th><th>What it means</th></tr></thead><tbody>
+  <tr><td><span class="stag sm">▲ Model sleeper</span></td><td>Within his class, the model's projected year-3 rating ranks him at least 15 spots higher than the consensus board does. The model blends draft rank, PFF position grade, key metrics and (for edge rushers) athletic testing, so this means the board may be undervaluing his production or testing.</td></tr>
+  <tr><td><span class="stag ss">★ Elite skill</span></td><td>His PFF grade for the skill that matters at his position is in the top 10% of that position, but the consensus board has him outside the top 100. The skills are route running (WR, TE), coverage (CB, S), run defense (LB), pass rush (EDGE, DL), rushing (RB), pass blocking (OT, IOL) and passing (QB). The grade is the snap-weighted average of his last three college seasons, and players under 250 snaps are left out.</td></tr>
+  <tr><td><span class="stag sb">▼ Bust risk</span></td><td>The model ranks him at least 15 spots lower than the consensus board does.</td></tr>
+  <tr><td><span class="stag sp">⚠ Low production</span></td><td>A consensus top-64 player whose PFF position grade is under 73. In the 2022-24 classes, top-64 players under 73 finished year 3 below 72 or out of the game 28% of the time (21 of 75), against 9% for grades of 73 to 77 (5 of 57) and 16% at 77 or higher (9 of 57). It matters most when the model still likes him: among top-64 players projected at 76 or higher, those under 73 busted 19% of the time (9 of 48) against 3% (3 of 91) for the rest. It is a warning, not a verdict, and the sample is small.</td></tr>
+  <tr><td><span class="tag hot">PFF sleeper</span></td><td>A separate data flag: strong PFF production but a consensus rank outside the top 200. It has not predicted well (4 of 203 flagged players in the 2022-24 classes reached a year-3 rating of 74), so treat it lightly.</td></tr></tbody></table>
+  <p>Click any player to see which tags he has and why, in the Sleeper and bust flags section of his panel. For a top-64 consensus player the panel also shows how often players at his position in earlier classes finished below 72 or out of the game, as background.</p>
+  <h2>What earlier classes show</h2>
+  <p>These figures come from the 2022-2024 classes, where year-3 ratings exist. A "hit" is a year-3 rating of 74 or higher, and a player who was out of the game by year 3 counts as a miss. The samples are small and the model was fitted on these same classes, so use them as a guide, not a guarantee.</p>
+  <ul><li><b>Late sleepers.</b> Of 1,523 players picked in round 4 or later or undrafted, 97 (6%) were hits. Consensus rank still predicts best: players ranked in the top 100 hit 44% (24 of 55), 100-200 hit 17%, 200-300 hit 6%, 300-400 hit 4%, and beyond 400 only 1 of 555.</li>
+  <li><b>Position.</b> Among late picks ranked in the top 300, CB, RB, S and WR hit about 20% of the time, interior line, defensive line and OT 7-10%, and QB 0 of 27. By round, round 4 hit 28%, round 5 21%, round 6 14% and round 7 7%.</li>
+  <li><b>Faster and younger helps a little.</b> The PFF position grade and RAS add very little once draft rank is known.</li>
+  <li><b>Elite skill grades.</b> Players ranked outside the top 100 with a top-10% skill grade hit 15% of the time (11 of 74), against 6% for everyone else. Among round 4 and later picks ranked in the top 300 it was 24% against 13%. That is a real but modest edge. The effect beyond draft rank is largest for tight ends and edge rushers (roughly 5-6 rating points), and small for corners, linebackers and defensive linemen. A split into man and zone coverage or route grades was tested and was no better than the single combined grade, so the explorer uses one grade per position.</li>
+  <li><b>Busts.</b> Of 192 players ranked in the consensus top 64, 35 (18%) finished year 3 below 72 or out of the game. By position: QB 8 of 16 (50%), LB 4 of 12, S 2 of 8, TE 2 of 8, EDGE 7 of 31, DL 3 of 15, IOL 2 of 13, WR 3 of 30, OT 2 of 25, CB 2 of 28, and RB 0 of 6. A model projection under 76 busted 45% of the time and one at 80 or higher 3%. A PFF position grade under 70 busted 39%, against 6% at 80 or higher. Raw snaps, seasons as a starter and counting stats such as sacks did not predict busts, but PFF grades did, and for edge rushers so did pressure rate per snap. The four top-64 quarterbacks with a position grade under 75 all busted. Athleticism did not protect anyone: most top picks test well and those with a high RAS busted at nearly the same rate.</li></ul>
+  <p><b>Cautions.</b> Madden rates RBs and WRs higher than the draft board does, so they show up as sleepers more often, while QB, EDGE and TE show up as bust risks more often. Some players who were drafted are listed as undrafted in the source data because the draft file uses a nickname, which makes the undrafted numbers less reliable than the drafted ones.</p>
+  <h2>Team filters and highlights</h2>
+  <p>With a roster file imported on the Teams tab, the Players, Big board and Sleepers/busts tabs get Team buttons (each of the three teams, on a team, or not on a team). Players on your rosters are shaded in their team's color with a small team tag on every tab. You can turn the shading off in Settings.</p>
+  <h2>Teams</h2>
+  <p>Import a roster CSV with the columns team, unit (Offense, Defense, Special teams or Practice squad), name and year (the draft year). Each row is matched to a player in your results by name and draft year, with fallbacks for a different year, small spelling differences and nicknames. Rows that needed a fallback are shaded so you can check them, and you can fix one by adding match_name and match_year columns. Rosters are saved in this browser only and are never uploaded or published.</p>
+  <p>Each team also shows a <b>starters summary</b> (the average prospect grade, actual Madden rating and projections for the offensive, defensive and special teams starters, plus all starters together) and a <b>depth chart</b> that places the starters on a field. In the depth chart you can choose <b>Edit depth chart</b> to click a player and swap him with another player from the roster in the same position group (linemen with linemen, corners and safeties together, and so on). The summary shows how the edited lineup changes. Edits are a what-if only: your roster file is never changed and they are discarded when you press Done.</p>
+  <h2>Mock draft</h2>
+  <p>You pick a slot from 1 to 32 and draft for up to seven rounds, with the order repeating each round (not a snake). The other teams pick by ranking every available player with the board you choose (consensus, the model, a blend, a random blend per team, or a consensus CSV you load), then applying three things. <b>Positional value</b> moves quarterbacks, edge rushers and tackles up and running backs, safeties, linebackers and interior linemen down. <b>Team needs</b> give each team a few positions it wants and make it less likely to take the same position again. <b>Variation</b> adds random noise to every pick so the draft differs each time. Use the same seed and settings to replay the same behavior. Teams are numbered by pick slot; trades and compensatory picks are not simulated.</p>
+  <h2>Settings</h2>
+  <p>Choose a color theme based on the three teams (Da Vindow Vipers, The Bengalorians or 20th Maine Lions) and light or dark mode. Rating colors keep their meaning in every theme. Your choice is saved in this browser only.</p>
+  <h2>Boards</h2>
+  <p>Use <b>My boards</b> to build your own rankings. Start empty or from any ranking, add players from search or the player panel, drag to reorder, add tier breaks and notes, and export to CSV. Boards are saved in your browser on this computer.</p>
+  </div>`;
+}
+
+/* ---------- wiring ---------- */
+loadBoards();
+const SETK="pissSettings.v1";
+const THEMES=[
+ {id:"vipers",name:"Da Vindow Vipers",d:"Turf green on chalk, the original look.",sw:["#1d6b45","#62d391","#dcebe1","#18211b"]},
+ {id:"bengals",name:"The Bengalorians",d:"Orange and black.",sw:["#fb5a1a","#c2410c","#0a0a0a","#f6f1ea"]},
+ {id:"lions",name:"20th Maine Lions",d:"Union blue and brass on parchment, a Civil War look.",sw:["#1f3b63","#d9b25a","#0c1420","#f1eee4"]}];
+function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false}; }catch(e){ return {team:"lions",mode:"auto",hl:true}; } }
+function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); }
+function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
+applySet(getSet());
+function renderSettings(){ const c=getSet();
+  $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Settings</h2>
+   <h3>Team theme</h3><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
+   <h3>Light or dark</h3><div class="group" style="margin-bottom:10px">${[["auto","Match my device"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="chip" data-md="${k}" aria-pressed="${k===c.mode}">${l}</button>`).join("")}</div>
+   <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
+   <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the Teams tab.</div>
+   <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choice is remembered in this browser only.</div></div>`;
+  document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
+  const hb=$("#st-hl"); if(hb) hb.onchange=()=>{ const o=getSet(); o.hl=hb.checked; saveSet(o); };
+  document.querySelectorAll("#main [data-md]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.mode=b.dataset.md; saveSet(o); renderSettings(); }); }
+const TMK=n=>{ n=String(n||"").toLowerCase(); return /vindow|viper/.test(n)?"vipers":/bengal/.test(n)?"bengals":/maine|lion/.test(n)?"lions":"other"; };
+const TMB={vipers:"VIP",bengals:"BEN",lions:"20M"};
+function rosterOwners(){ if(!ROWS.length) return null; rosterInit(); const R=S.rost; if(!R||!R.length) return null;
+  const sig=ROWS.length+"|"+(ROWS[0]&&ROWS[0].name); if(S.rostSig!==sig){ RIDX=null; for(const x of R) x.m=rosterMatch(x); S.rostSig=sig; S.rostMap=null; }
+  if(!S.rostMap){ const m=new Map(); for(const x of R){ if(x.m&&!m.has(x.m.r._i)) m.set(x.m.r._i,{team:x.team,key:TMK(x.team)}); } S.rostMap=m; }
+  return S.rostMap; }
+function teamNote(){ try{
+  const mn=document.getElementById("main"); if(!mn) return; const old=document.getElementById("nr-note"); if(old) old.remove();
+  const want=(S.view==="players"||S.view==="board")?S.team:(S.view==="value"||S.view==="sleepers")?S.svTeam:"any";
+  if(!want||want==="any"||rosterOwners()) return; if(!ROWS.length) return;
+  const d=document.createElement("div"); d.id="nr-note"; d.className="note"; d.style.cssText="margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface2)";
+  d.innerHTML='The team filter needs your rosters, and none are loaded in this browser yet. Rosters are saved per browser, so a new device, a different link or a different copy of the file starts empty. <button class="btn" id="nr-go">Import on the Teams tab</button>';
+  mn.insertBefore(d,mn.firstChild); document.getElementById("nr-go").onclick=()=>{S.view="teams";render();};
+}catch(e){} }
+function markRostered(){ try{ teamNote();
+  if(!getSet().hl) return; const m=rosterOwners(); if(!m||!m.size) return;
+  document.querySelectorAll("#main [data-i]").forEach(el=>{ const o=m.get(+el.dataset.i); if(!o||el.classList.contains("fn")||el.classList.contains("tm")) return;
+    el.classList.add("tm","tm-"+o.key); el.title=(el.title?el.title+" · ":"")+o.team;
+    const nm=el.querySelector(".name,.nm"); if(nm&&!nm.querySelector(".tbadge")){ const bd=`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(TMB[o.key]||o.team.slice(0,3).toUpperCase())}</span>`; const sm=nm.querySelector("small"); if(sm) sm.insertAdjacentHTML("beforebegin",bd); else nm.insertAdjacentHTML("beforeend",bd); } });
+  document.querySelectorAll("#main .pn[data-o]").forEach(el=>{ const o=m.get(+el.dataset.o); if(o&&!el.querySelector(".tbadge")) el.insertAdjacentHTML("beforeend",`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(TMB[o.key]||"")}</span>`); });
+  }catch(e){} }
+let mkT=0; const mkObs=new MutationObserver(()=>{ if(mkT) return; mkT=requestAnimationFrame(()=>{ mkT=0; mkObs.disconnect(); markRostered(); mkObs.observe($("#main"),{childList:true,subtree:true}); }); });
+mkObs.observe($("#main"),{childList:true,subtree:true});
+function render(){ sync(); ({players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); }
+$("#v-players").onclick=()=>{S.view="players";render();};
+$("#v-mine").onclick=()=>{S.view="mine";closeDrawer();render();};
+$("#v-mock").onclick=()=>{S.view="mock";closeDrawer();render();};
+$("#v-compare").onclick=()=>{S.view="compare";render();};
+$("#v-classes").onclick=()=>{S.view="classes";closeDrawer();render();};
+$("#v-value").onclick=()=>{S.view="value";closeDrawer();render();};
+$("#v-teams").onclick=()=>{S.view="teams";closeDrawer();render();};
+$("#v-guide").onclick=()=>{S.view="guide";closeDrawer();render();};
+$("#v-settings").onclick=()=>{S.view="settings";closeDrawer();render();};
+$("#v-board").onclick=()=>{S.view="board";if(S.cls==="all"&&ROWS.length){S.cls=String(Math.max(...ROWS.map(r=>r.draft_year)));}render();};
+let qt; $("#q").oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;S.limit=250;render();},120);};
+$("#load").onclick=()=>$("#file").click();
+$("#file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const rows=toRows(String(rd.result)); if(!rows.length||!("name" in rows[0])) throw new Error("bad");
+      prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · loaded from ${f.name}`; closeDrawer(); render(); }
+    catch(err){ $("#main").innerHTML='<div class="empty">That file does not look like piss_results.csv.</div>'; } };
+  rd.readAsText(f); e.target.value=""; };
+fetch("piss_results.csv").then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t=>{ const rows=toRows(t); prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; render();
+    fetch("rosters.csv").then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; rosterInit(); if(S.rost&&S.rost.length) return; try{ S.rost=rosterLoad(t); S.rostShared=true; render(); }catch(e){} }).catch(()=>{}); })
+  .catch(()=>{ $("#main").innerHTML='<div class="empty">Could not load the built-in results. Use “Load newer results…” and choose your piss_results.csv.</div>'; });
+})();
+</script>
