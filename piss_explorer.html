@@ -410,11 +410,11 @@ function buildFilters(yrs){
   const all=document.createElement("button");all.className="chip";all.textContent="All";all.dataset.v="";all.onclick=()=>{S.pos.clear();S.limit=250;sync();render();};gp.appendChild(all);
   POS.forEach(p=>{const b=document.createElement("button");b.className="chip";b.textContent=p;b.dataset.v=p;
     b.onclick=()=>{S.pos.has(p)?S.pos.delete(p):S.pos.add(p);S.limit=250;sync();render();};gp.appendChild(b);});
-  const gt=$("#g-team"); gt.innerHTML="<label>Team</label>"; gt.title="Needs your roster file imported on the Teams tab";
+  const gt=$("#g-team"); gt.innerHTML="<label>Team</label>"; gt.title="Needs your roster file imported on the Teams tab. Click more than one team to show players from several teams.";
   [["All","any",""],["Da Vindow Vipers","vipers","#2f9e63"],["The Bengalorians","bengals","#f26a21"],["20th Maine Lions","lions","#3b6db5"],["On a team","some",""],["Not on a team","none",""]].forEach(([t,v,c])=>{
-    const b=document.createElement("button"); b.className="chip"; b.dataset.v=v; b.setAttribute("aria-pressed",String(S.team===v));
+    const b=document.createElement("button"); b.className="chip"; b.dataset.v=v; b.setAttribute("aria-pressed",String(teamHas(S.team,v)));
     if(c) b.innerHTML=`<i class="tdot" style="background:${c}"></i>`+t; else b.textContent=t;
-    b.onclick=()=>{S.team=v;S.limit=250;sync();render();}; gt.appendChild(b); });
+    b.onclick=()=>{S.team=teamPick(S.team,v);S.limit=250;sync();render();}; gt.appendChild(b); });
   const go=$("#g-opts");
   go.innerHTML=`<span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
    <span class="ofg"><label>Draft</label><select id="f-status" aria-label="Draft status"><option value="any">Any</option><option value="drafted">Drafted</option><option value="undrafted">Undrafted</option><option value="">Not yet drafted</option></select></span>
@@ -426,15 +426,19 @@ function buildFilters(yrs){
 }
 function sync(){
   document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
-  document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.team)));
+  document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(teamHas(S.team,b.dataset.v))));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
   for(const v of ["players","board","mine","mock","compare","classes","value","teams","league","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
   const filt=S.view==="players"||S.view==="board";
   $("#bar1").style.display=filt?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
   const pw=$("#presetwrap"); if(pw) pw.style.display=S.view==="players"?"contents":"none";
 }
+const TEAMKEYS=["vipers","bengals","lions"];
+const teamList=v=>String(v||"any").split(",");
+const teamHas=(cur,v)=>teamList(cur).includes(v);
+function teamPick(cur,v){ if(!TEAMKEYS.includes(v)) return v; const a=teamList(cur).filter(x=>TEAMKEYS.includes(x)), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); return a.length?TEAMKEYS.filter(k=>a.includes(k)).join(","):"any"; }
 function teamOk(r,v){ v=v||S.team; if(v==="any") return true; const m=rosterOwners(); if(!m) return true; const o=m.get(r._i);
-  return v==="none"?!o:v==="some"?!!o:!!o&&o.key===v; }
+  return v==="none"?!o:v==="some"?!!o:!!o&&teamList(v).includes(o.key); }
 const TEAMBTN=[["All","any",""],["Da Vindow Vipers","vipers","#2f9e63"],["The Bengalorians","bengals","#f26a21"],["20th Maine Lions","lions","#3b6db5"],["On a team","some",""],["Not on a team","none",""]];
 function filtered(base){
   const q=S.q.trim().toLowerCase();
@@ -1306,7 +1310,7 @@ function renderAllSleepers(){
    ${svSideBar()}
    <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select></div>
-   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
    <div class="svpane" data-pane="s"><h2>Sleepers</h2><div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}, ${both} with both tags.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""} The model list uses a gap of at least ${MINGAP} spots. The skill list uses the top ${Math.round(S.svTop*100)}% of position and a consensus rank outside the top ${S.svOut}. Change those on the two method views.</div>
    <div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Skill grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
    ${shown.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name nw">${esc(x.r.name)}${tags(x)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${showCls?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank??"–"}</td><td class="num hm">${x.m?x.m.m:"–"}</td><td class="num hm">${x.s?x.s.v.toFixed(1):"–"}</td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>
@@ -1315,7 +1319,7 @@ function renderAllSleepers(){
    </div>
    <div class="note" style="margin-top:10px">Bust risks combine the model-versus-board gap with the low-production warning. Both sleeper methods and both bust flags are a prompt to look closer, not a guarantee. See the Guide for how each works.</div></div>`;
   $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();};
-  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
+  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=teamPick(S.svTeam,b.dataset.tv);renderValue();});
   document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i)); wireSvMode();
 }
 function renderSkillSleepers(){
@@ -1334,13 +1338,13 @@ function renderSkillSleepers(){
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${Object.keys(SKM).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
    <label for="sv-out">Consensus rank</label><select id="sv-out">${[[0,"any"],[50,"outside top 50"],[100,"outside top 100"],[200,"outside top 200"]].map(o=>`<option value="${o[0]}" ${S.svOut===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
    <label for="sv-top">Skill grade</label><select id="sv-top">${[[0.05,"top 5% of position"],[0.10,"top 10% of position"],[0.20,"top 20% of position"]].map(o=>`<option value="${o[0]}" ${S.svTop===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
-   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
    <div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""}</div>
    <div class="tablewrap"><table><thead><tr><th>Player</th>${S.svCls==="all"?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num">Skill grade</th><th class="num">Year 3</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
    ${shown.map(x=>`<tr class="clickrow" data-i="${x.r._i}"><td class="name">${esc(x.r.name)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${S.svCls==="all"?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank}</td><td class="num">${x.o.v.toFixed(1)}<small style="display:block;color:var(--muted)">${esc(x.o.label)} · top ${Math.max(1,Math.round((1-x.o.pct)*100))}%</small></td><td class="num">${pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="7" class="note">None with these settings.</td></tr>'}</tbody></table></div>
    <div class="note" style="margin-top:10px">In the 2022-24 classes, players ranked outside the consensus top 100 whose skill grade was in the top 10% of their position reached a Year 3 rating of 74 or higher 15% of the time (11 of 74), against 6% for everyone else (71 of 1,258). Among round 4 and later picks ranked in the top 300 it was 24% against 13%. That is a real but modest edge from a small sample, so treat it as a reason to look closer. Grades here are one combined number per position, not a man or zone split.</div></div>`;
   $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();}; $("#sv-out").onchange=e=>{S.svOut=+e.target.value;renderValue();}; $("#sv-top").onchange=e=>{S.svTop=+e.target.value;renderValue();};
-  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
+  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=teamPick(S.svTeam,b.dataset.tv);renderValue();});
   document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i)); wireSvMode();
 }
 function renderValue(){
@@ -1362,12 +1366,12 @@ function renderValue(){
    <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
    <label for="sv-cap">Consensus rank within</label><select id="sv-cap">${[[100,"top 100"],[200,"top 200"],[300,"top 300"],[9999,"any rank"]].map(o=>`<option value="${o[0]}" ${S.svCap===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
-   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${S.svTeam===v}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   <div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the Teams tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
    <div class="svpane" data-pane="s"><h2>Sleepers</h2>${tbl(sl,"s")}${line("Sleepers",ss)}</div>
    <div class="svpane" data-pane="b"><h2>Bust risks</h2>${tbl(bu,"b")}${line("Bust risks",bs)}</div>
    <div class="note" style="margin-top:10px">Only players at least ${MINGAP} spots apart are listed. Madden rates some positions higher than the draft board does (RBs and WRs especially), so those positions show up as sleepers more often, and EDGE, QB and TE as bust risks. That is a real difference in what the ratings reward, but treat it as a prompt to look closer, not a verdict. For classes with actual ratings, the model was fitted on those classes, so the comparison flatters it.</div></div>`;
   $("#sv-cls").onchange=e=>{S.svCls=e.target.value;renderValue();}; $("#sv-pos").onchange=e=>{S.svPos=e.target.value;renderValue();}; $("#sv-cap").onchange=e=>{S.svCap=+e.target.value;renderValue();};
-  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=b.dataset.tv;renderValue();});
+  document.querySelectorAll("#sv-team .chip").forEach(b=>b.onclick=()=>{S.svTeam=teamPick(S.svTeam,b.dataset.tv);renderValue();});
   document.querySelectorAll("#main tr[data-i]").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i)); wireSvMode();
 }
 
@@ -1603,10 +1607,10 @@ function radMark(shape,x,y,c){ const f=`fill="${c}" stroke="var(--surface)" stro
   return shape===1?`<rect x="${(x-4).toFixed(1)}" y="${(y-4).toFixed(1)}" width="8" height="8" ${f}/>`:shape===2?`<path d="M${x.toFixed(1)} ${(y-5.5).toFixed(1)}L${(x+5.5).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y+5.5).toFixed(1)}L${(x-5.5).toFixed(1)} ${y.toFixed(1)}Z" ${f}/>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" ${f}/>`; }
 function radarPanel(R){
   const teams=[...new Set(R.map(x=>x.team))]; if(teams.length<2) return "";
-  const axes=["QB","RB","WR","TE","OL","DL","LB","CB","S"], off=S.radOff=S.radOff||new Set();
+  const axes=["QB","RB","WR","TE","OL","EDGE","DL","LB","CB","S"], off=S.radOff=S.radOff||new Set();
   const RM={madden:["Madden rating","latest Madden rating",r=>mval(r),50,90,[60,70,80,90],"The player's actual rating in the most recent Madden game in your data. This is what he is worth right now, so it favors established veterans over young players who have not developed yet."],y3:["Projected year 3","projected year 3 Madden rating",r=>r.proj_y3,50,90,[60,70,80,90],"The model's projection of his Madden rating in his third year in the league. It looks ahead, so it favors young players with room to grow. Players without a projection are left out of the average."],grade:["Prospect grade","prospect grade (0-100)",r=>r.prospect_grade,20,100,[40,60,80,100],"A 0-100 grade for the prospect: the projected year 3 Madden rating rescaled so it reads like a score (a 70 Madden is about 44, 80 is 67, 95 is 100). It only exists for players in your draft data, so veterans without one are left out of the average."],outlook:["Outlook","outlook, the average of his latest Madden rating and projected year 3 rating",r=>outlookOf(r),50,90,[60,70,80,90],"The average of his latest Madden rating and his projected year 3 rating. It balances how good he is now with where he is headed, and uses whichever one exists if he only has one."]};
   const rk=RM[S.radMetric]?S.radMetric:"madden", rm=RM[rk];
-  const data=teams.map(t=>{ const acc={}; for(const x of effStarters(R,t)){ const r=x.m&&x.m.r; if(!r) continue; const v=rm[2](r); if(v==null||isNaN(v)||v<=0) continue; const g=needG(x); if(!NEEDORD.slice(0,9).includes(g)) continue; (acc[g]=acc[g]||[]).push(v); } const m={}; for(const g in acc) m[g]=acc[g].reduce((a,b)=>a+b,0)/acc[g].length; return m; });
+  const data=teams.map(t=>{ const acc={}; for(const x of effStarters(R,t)){ const r=x.m&&x.m.r; if(!r) continue; const v=rm[2](r); if(v==null||isNaN(v)||v<=0) continue; let g=needG(x); if(!NEEDORD.slice(0,9).includes(g)) continue; if(g==="DL"&&(r.position==="EDGE"||(r.position==="LB"&&slotType(x.slot)==="EDGE"))) g="EDGE"; (acc[g]=acc[g]||[]).push(v); } const m={}; for(const g in acc) m[g]=acc[g].reduce((a,b)=>a+b,0)/acc[g].length; return m; });
   const LO=rm[3],HI=rm[4],cx=210,cy=205,rad=135, ang=i=>-Math.PI/2+i*2*Math.PI/axes.length;
   const pt=(i,v)=>{ const f=Math.max(0,Math.min(1,(v-LO)/(HI-LO))); return [cx+rad*f*Math.cos(ang(i)),cy+rad*f*Math.sin(ang(i))]; };
   let g="";
@@ -1624,7 +1628,7 @@ function radarPanel(R){
   return `<div class="panel"><h3>Compare teams</h3><div class="group" style="margin-bottom:6px">${chips}</div><div class="group" style="margin-bottom:8px"><span class="dim" style="font-size:12px;align-self:center">Compare on</span> ${Object.entries(RM).map(([k,v])=>`<button class="chip" data-rm="${k}" aria-pressed="${k===rk}">${v[0]}</button>`).join(" ")}</div><div class="note" style="margin:-2px 0 10px"><b>${rm[0]}.</b> ${rm[6]}</div>
    <div class="rad"><svg viewBox="0 0 420 410" role="img" aria-label="${esc(lab)}">${g}</svg>
    <div class="rt"><div class="tablewrap"><table><thead><tr><th>Group</th>${teams.map((t,ti)=>`<th class="num" style="cursor:default" title="${esc(t)}">${esc(TMB[TMK(t)]||t.slice(0,3).toUpperCase())}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
-   <div class="note" style="margin-top:6px">Each corner is a position group. Farther out is stronger, on a scale from ${LO} to ${HI}. The value is the average ${rm[1]} of that group's starters. The shaded cell is the strongest team in each group. Each team follows its active depth chart, so picking a different chart or scheme changes the shape. Kickers and punters are left out. A missing group sits at the centre.</div></div></div></div>`;
+   <div class="note" style="margin-top:6px">Each corner is a position group. Edge rushers and interior linemen are counted separately here, by the position listed for each player, even though either can be placed in any defensive line slot on the depth chart. A linebacker you put in an EDGE slot counts as EDGE too, which is how to show a 3-4 outside linebacker as a pass rusher. Farther out is stronger, on a scale from ${LO} to ${HI}. The value is the average ${rm[1]} of that group's starters. The shaded cell is the strongest team in each group. Each team follows its active depth chart, so picking a different chart or scheme changes the shape. Kickers and punters are left out. A missing group sits at the centre.</div></div></div></div>`;
 }
 function startersPanel(R){
   const units=["Offense","Defense","Special teams"], all=effStarters(R,S.tmTeam);
