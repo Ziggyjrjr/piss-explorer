@@ -61,6 +61,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 button,input,select{font:inherit;color:inherit}
 .app{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;min-height:100%}
+.lvlchip{display:inline-block;min-width:44px;text-align:center;padding:1px 8px;border-radius:12px;border:1px solid var(--accent);font-weight:700;font-size:13px;background:var(--accent-soft)}
 .dnd-sheet{display:none}
 html[data-dnd="on"] .dnd-sheet{display:block;border:2px solid var(--accent);background:linear-gradient(180deg,#2a0f0f,#170b0b);border-radius:10px;padding:12px 14px;margin:10px 0;box-shadow:0 0 0 1px #5b1c1c inset}
 .dsh-name{font:700 22px "Cinzel",Georgia,serif;color:var(--accent)}.dsh-line{font:600 15px "Cinzel",Georgia,serif;margin-top:2px}.dsh-sub{color:var(--muted);font-size:12px;margin:2px 0 8px}
@@ -452,6 +453,7 @@ function buildFilters(yrs){
   sync();
 }
 function sync(){
+  try{ dndPresetSync(); }catch(e){}
   document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
   document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(teamHas(S.team,b.dataset.v))));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
@@ -505,6 +507,9 @@ const HELP={
  madden_y1:["Actual Y1","Actual end-of-rookie-season Madden overall, when it exists in your files."],
  madden_y2:["Actual Y2","Actual end-of-year-2 Madden overall, when available."],
  madden_y3:["Actual Y3","Actual end-of-year-3 Madden overall, when available."],
+ dnd_race:["Race","D&D mode: a best guess at his fantasy race from his height, weight, athletic testing and draft pedigree. Open his card for the reasoning."],
+ dnd_class:["Class","D&D mode: a best guess at his fantasy class from his position and playing style, not just his position. Open his card to see the runner-up."],
+ dnd_level:["Level","D&D mode: his level from 1 to 20. It comes from his current Madden rating, or his prospect grade when he has no Madden rating."],
  madden_ovr:["Current","Rating in the newest Madden file you loaded (in-season until the final ratings replace it)."],
  madden_status:["Status","In game means the player is in the newest Madden file. Dropped out means he was rated earlier and is gone now."]
 };
@@ -639,6 +644,16 @@ const COLS={
   {k:"key_metric_adj",l:"Key metric",num:1,f:r=>r.key_metric_adj?`<span class="${r.key_metric_adj>0?"up":"down"}">${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)}</span>`:"–"},
   {k:"red_flags",l:"Flags",f:r=>esc(r.red_flags||"")},
  ],
+ dnd:[
+  {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
+  {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
+  {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
+  {hm:1,k:"draft_year",l:"Draft",f:r=>r.draft_year},
+  {k:"dnd_race",l:"Race",f:r=>esc(r.dnd_race||"")},
+  {k:"dnd_class",l:"Class",f:r=>esc(r.dnd_class||"")},
+  {k:"dnd_level",l:"Level",num:1,pri:1,f:r=>r.dnd_level==null?'<span class="dim">–</span>':`<span class="lvlchip" title="${esc(r.dnd_src||"")}">Lv ${r.dnd_level}</span>`},
+  {k:"prospect_grade",l:"Prospect grade",num:1,f:r=>gradeChip(r.prospect_grade)},
+ ],
  madden:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
   {k:"name",l:"Player",f:r=>`${esc(r.name)}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
@@ -661,8 +676,11 @@ function sortRows(rows,key,dir){
     if(key==="consensus_rank"&&S.cls==="all"){ const d=b.draft_year-a.draft_year; if(d) return d; }
     return cmp(a,b)||(a.consensus_rank-b.consensus_rank);});
 }
+function dndEnsure(){ if(DNDN===ROWS.length) return; for(const r of ROWS){ const L=dndLevel(r); r.dnd_level=L.lv; r.dnd_src=L.src; r.dnd_class=dndClass(r).c; r.dnd_race=dndRace(r); } DNDN=ROWS.length; }
+let DNDN=-1;
 function renderPlayers(){
-  const cols=COLS[S.preset]; let rows=sortRows(filtered(),S.sortKey,S.sortDir);
+  if(S.preset==="dnd"){ if(!S.dnd) S.preset="proj"; else dndEnsure(); }
+  const cols=COLS[S.preset]||COLS.proj; let rows=sortRows(filtered(),S.sortKey,S.sortDir);
   const total=rows.length; rows=rows.slice(0,S.limit);
   $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span></span>`;
   if(!total){$("#main").innerHTML='<div class="empty">No players match these filters.</div>';return;}
@@ -674,7 +692,7 @@ function renderPlayers(){
   h+="</tbody></table></div>";
   if(total>S.limit) h+=`<button class="btn more" id="more">Show ${Math.min(250,total-S.limit)} more</button>`;
   $("#main").innerHTML=h;
-  $("#main").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(S.sortKey===k) S.sortDir*=-1; else{S.sortKey=k;S.sortDir=(k==="name"||k==="position"||k==="consensus_rank"||k==="draft_pick")?1:-1;} render();});
+  $("#main").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(S.sortKey===k) S.sortDir*=-1; else{S.sortKey=k;S.sortDir=(k==="name"||k==="position"||k==="consensus_rank"||k==="draft_pick"||k==="dnd_race"||k==="dnd_class")?1:-1;} render();});
   $("#main").querySelectorAll("tbody tr").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
   const m=$("#more"); if(m) m.onclick=()=>{S.limit+=250;render();};
 }
@@ -900,7 +918,7 @@ const DRACE={Human:"Versatile: no extreme build, adapts to any role.",Elf:"Grace
  Dragonborn:"Draconic Heritage: elite pedigree and a powerful frame.",Orc:"Relentless Endurance: huge, strong and tough to keep down.",Goliath:"Powerful Build: tall, strong and built to dominate.",Tiefling:"Infernal Legacy: flashy tools with a wild ceiling."};
 function dndRace(r){ const F=dndFeat(r), p=r.position, flag=r.red_flags?1:0;
   const s={Human:.56,Elf:.03+F.hA*.3+(1-F.wA)*.3+F.agi*.3+F.spd*.1,Dwarf:.03+((1-F.hA)*.35+F.wA*.35+F.pow*.3)*(F.haAbs<.5?1:.7),Halfling:((1-F.hA)*.5+F.agi*.3+(1-F.wA)*.2)*(F.haAbs<.45?1:.7)-.03,Gnome:((1-F.hA)*.4+F.iq*.4+F.tec*.2)*(F.haAbs<.45?1:.72)-.03,
-   Dragonborn:F.hype*.4+F.ras*.3+F.pow*.15+F.spd*.15,Orc:F.wA*.4+F.pow*.4+F.dur*.2,Goliath:(F.hA*.4+F.pow*.4+F.wA*.2)*(F.haAbs>.55?1:.8)-.03,Tiefling:(F.ras*.35+(1-F.prod)*.3+flag*.2+F.hype*.15)*.9};
+   Dragonborn:(F.hype*.25+F.ras*.3+F.pow*.2+F.spd*.25)*(F.hype>.8&&F.ras>.7?1.04:.94),Orc:F.wA*.4+F.pow*.4+F.dur*.2,Goliath:(F.hA*.4+F.pow*.4+F.wA*.2)*(F.haAbs>.55?1:.8)-.03,Tiefling:(F.ras*.35+(1-F.prod)*.3+flag*.2+F.hype*.15)*.9};
   const k=Object.keys(s).sort((a,b)=>s[b]-s[a]); return k[0]; }
 function dndAlign(r){ const F=dndFeat(r), law=F.dur>=.62?"Lawful":F.dur<=.38?"Chaotic":"Neutral", mor=r.red_flags?(F.prod>=.6?"Neutral":"Evil"):(F.hype>=.5?"Good":"Neutral");
   return law==="Neutral"&&mor==="Neutral"?"True Neutral":law+" "+mor; }
@@ -2046,7 +2064,10 @@ function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); re
 function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); }
 function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
 applySet(getSet());
-function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876; D&amp;D mode: on":"&#9876; D&amp;D mode"; } S.dnd=!!on; }
+function dndPresetSync(){ const sel=$("#f-preset"); if(!sel) return; const has=[...sel.options].some(o=>o.value==="dnd");
+  if(S.dnd&&!has){ const o=document.createElement("option"); o.value="dnd"; o.textContent="D&D character"; sel.insertBefore(o,sel.firstChild); } else if(!S.dnd&&has){ [...sel.options].find(o=>o.value==="dnd").remove(); }
+  sel.value=S.preset==="dnd"&&!S.dnd?"proj":S.preset; }
+function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876; D&amp;D mode: on":"&#9876; D&amp;D mode"; } S.dnd=!!on; if(on&&S.preset!=="dnd"){ S.presetBefore=S.preset; S.preset="dnd"; if(S.sortKey==="madden_ovr") S.sortKey="consensus_rank"; } if(!on&&S.preset==="dnd"){ S.preset=S.presetBefore||"proj"; } dndPresetSync(); }
 dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){ return false; } })());
 $("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
 function renderSettings(){ const c=getSet();
