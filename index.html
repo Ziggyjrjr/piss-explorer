@@ -1418,6 +1418,37 @@ function renderClassesD(){
   const dp=$("#dlb-pos"); if(dp) dp.onchange=e=>{S.ovPos=e.target.value;S.lbLimit=15;renderClassesD();};
   const mo=$("#dlb-more"); if(mo) mo.onclick=()=>{S.lbLimit=(S.lbLimit||15)+15;renderClassesD();};
 }
+function btHtml(){
+  const H=S.btH||3, A="madden_y"+H, B="bt_y"+H, P="proj_y"+H, hl={1:"rookie season",2:"year 2",3:"year 3"}[H];
+  const has=ROWS.some(r=>r[B]!=null);
+  if(!has) return '<p class="note">No back-test columns in this results file. Re-run the pipeline with the latest piss_pipeline.py and upload the new piss_results.csv.</p>';
+  const rows=ROWS.filter(r=>r[A]!=null&&r[B]!=null);
+  const yrs=[...new Set(rows.map(r=>r.draft_year))].sort((a,b)=>a-b);
+  const sel=S.btCls&&yrs.map(String).includes(S.btCls)?S.btCls:"all";
+  const err=r=>r[B]-r[A];
+  const stat=g=>{ if(!g.length) return null; const e=g.map(err), ab=e.map(Math.abs);
+    const mx=mean(g.map(r=>r[B])), my=mean(g.map(r=>r[A])); let sxy=0,sxx=0,syy=0; g.forEach(r=>{const a=r[B]-mx,b=r[A]-my; sxy+=a*b; sxx+=a*a; syy+=b*b;});
+    const ip=g.filter(r=>r[P]!=null); 
+    return {n:g.length,mae:mean(ab),bias:mean(e),w3:ab.filter(v=>v<=3).length/g.length*100,w5:ab.filter(v=>v<=5).length/g.length*100,r:sxx&&syy?sxy/Math.sqrt(sxx*syy):null,pub:ip.length?mean(ip.map(r=>Math.abs(r[P]-r[A]))):null}; };
+  const posAvg={}; // baseline: average actual rating of the same position in the OTHER classes
+  const base=g=>{ const ab=[]; g.forEach(r=>{ const o=rows.filter(q=>q.draft_year!==r.draft_year&&q.position===r.position); if(o.length>=5) ab.push(Math.abs(mean(o.map(q=>q[A]))-r[A])); }); return ab.length?mean(ab):null; };
+  const f1=v=>v==null?"–":v.toFixed(1), f2=v=>v==null?"–":(v>0?"+":"")+v.toFixed(1);
+  const cl=yrs.map(y=>{const g=rows.filter(r=>r.draft_year===y); return {y,s:stat(g),b:base(g)};});
+  const all={y:"All",s:stat(rows),b:base(rows)};
+  const clRow=c=>`<tr><td><b>${c.y}</b></td><td class="num">${c.s.n}</td><td class="num"><b>${f1(c.s.mae)}</b></td><td class="num">${f1(c.b)}</td><td class="num hm">${f1(c.s.pub)}</td><td class="num">${c.s.w3.toFixed(0)}%</td><td class="num hm">${c.s.w5.toFixed(0)}%</td><td class="num hm">${c.s.r==null?"–":c.s.r.toFixed(2)}</td><td class="num hm">${f2(c.s.bias)}</td></tr>`;
+  const grp=sel==="all"?rows:rows.filter(r=>String(r.draft_year)===sel);
+  const ps=[...new Set(grp.map(r=>r.position))].map(p=>({p,s:stat(grp.filter(r=>r.position===p))})).filter(x=>x.s.n>=5).sort((a,b)=>b.s.n-a.s.n);
+  const posRows=ps.map(x=>`<tr><td><b>${x.p}</b></td><td class="num">${x.s.n}</td><td class="num"><b>${f1(x.s.mae)}</b></td><td class="num">${x.s.w3.toFixed(0)}%</td><td class="num hm">${x.s.r==null?"–":x.s.r.toFixed(2)}</td><td class="num hm">${f2(x.s.bias)}</td></tr>`).join("");
+  const miss=(g,dir)=>g.slice().sort((a,b)=>dir*(err(b)-err(a))).slice(0,10).map(r=>`<tr class="clickrow" data-i="${r._i}"><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)} · ${r.draft_year}</small></td><td class="num">${r[B].toFixed(0)}</td><td class="num">${r[A]}</td><td class="num"><b>${f2(err(r))}</b></td></tr>`).join("");
+  const mt=(t,g,dir)=>`<div><h3 style="margin:8px 0 4px">${t}</h3><div class="tablewrap"><table><thead><tr><th>Player</th><th class="num">Predicted</th><th class="num">Actual</th><th class="num">Miss</th></tr></thead><tbody>${miss(g,dir)}</tbody></table></div></div>`;
+  return `<p class="note">Each class is predicted by a line fitted only on the <i>other</i> classes, so the model never saw the players it is being graded on. "Miss" is predicted minus the actual Madden rating at the end of ${hl}. "Position avg" is the error you would get by just guessing the average rating of that position.</p>
+  <div class="group tmtabs" style="margin:6px 0 10px">${[1,2,3].map(h=>`<button class="chip" data-bh="${h}" aria-pressed="${h===H}">${{1:"Rookie",2:"Year 2",3:"Year 3"}[h]}</button>`).join(" ")}</div>
+  <h2>Accuracy by class</h2><div class="tablewrap"><table><thead><tr><th>Class</th><th class="num">Players</th><th class="num">Avg miss</th><th class="num">Position avg</th><th class="num hm">Published*</th><th class="num">Within 3</th><th class="num hm">Within 5</th><th class="num hm">Corr.</th><th class="num hm">Bias</th></tr></thead><tbody>${cl.map(clRow).join("")}${clRow(all)}</tbody></table></div>
+  <p class="note">Avg miss is in Madden points. *Published is the error of the projections shown elsewhere in the Explorer, which are fitted on these same classes, so it flatters the model. Use the Avg miss column as the honest number. Bias above zero means the model runs high.</p>
+  <h2>By position</h2><div class="ctl"><label for="bt-cls">Class</label><select id="bt-cls"><option value="all" ${sel==="all"?"selected":""}>All classes</option>${yrs.map(y=>`<option value="${y}" ${String(y)===sel?"selected":""}>${y}</option>`).join("")}</select></div>
+  <div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num">Avg miss</th><th class="num">Within 3</th><th class="num hm">Corr.</th><th class="num hm">Bias</th></tr></thead><tbody>${posRows}</tbody></table></div>
+  <h2>Biggest misses</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">${mt("Rated too high (model over)",grp,1)}${mt("Rated too low (model under)",grp,-1)}</div>`;
+}
 function renderClasses(){
   if(S.dnd) return renderClassesD();
   const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.ovCls) S.ovCls=String(yrs[0]);
@@ -1427,22 +1458,24 @@ function renderClasses(){
     return {p,n:g.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75&&r.proj_y3<80).length,b70:g.filter(r=>r.proj_y3>=70&&r.proj_y3<75).length,t5:top5(g),vs:top5(g)!=null&&avgAll[p]!=null?top5(g)-avgAll[p]:null,best:sorted[0]}; }).filter(x=>x.n>0).sort((a,b)=>(b.t5??-1)-(a.t5??-1));
   const hi=Math.max(...st.map(x=>x.t5??0),1);
   const top=cls.slice().sort((a,b)=>b.prospect_grade-a.prospect_grade);
-  const CTABS=[["overview","Overview"],["pos","By position"],["lb","Leaderboards"]]; if(!CTABS.some(t=>t[0]===S.clsTab)) S.clsTab="overview"; const ctab=S.clsTab;
+  const CTABS=[["overview","Overview"],["pos","By position"],["lb","Leaderboards"],["bt","Back-test"]]; if(!CTABS.some(t=>t[0]===S.clsTab)) S.clsTab="overview"; const ctab=S.clsTab;
   const allCls=yrs.map(y=>{ const c=ROWS.filter(r=>r.draft_year===y&&r.proj_y3!=null); const g=c.map(r=>r.prospect_grade).filter(v=>v!=null).sort((a,b)=>b-a); return {y,n:c.length,b80:c.filter(r=>r.proj_y3>=80).length,b75:c.filter(r=>r.proj_y3>=75).length,t10:g.length>=3?mean(g.slice(0,10)):null}; });
   const ovTop=top.slice(0,10).map((r,i)=>`<tr class="clickrow" data-i="${r._i}"><td class="dim">${i+1}</td><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)}</small></td><td class="num hm"><span class="rk">${r.consensus_rank??"–"}</span></td><td class="num">${gradeChip(r.prospect_grade)}</td><td class="num">${S.dnd?dlv(r):pill(r.proj_y3)}</td></tr>`).join("");
   const ovCmp=allCls.map(c=>`<tr class="clickrow ${String(c.y)===S.ovCls?"picked":""}" data-cy="${c.y}"><td><b>${c.y}</b></td><td class="num">${c.n.toLocaleString()}</td><td class="num">${c.b80}</td><td class="num">${c.b75}</td><td class="num">${c.t10==null?"–":gradeChip(c.t10)}</td></tr>`).join("");
-  const body=ctab==="pos"?`<p class="note">Sorted by the average prospect grade of the five best players at each position. "vs avg class" compares that to the average class in your data. Click a row to open that position's leaderboards.</p>
+  const body=ctab==="bt"?btHtml():ctab==="pos"?`<p class="note">Sorted by the average prospect grade of the five best players at each position. "vs avg class" compares that to the average class in your data. Click a row to open that position's leaderboards.</p>
 <div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num">80+</th><th class="num hm">75-79</th><th class="num hm">70-74</th><th class="num">Top-5 avg</th><th class="num">vs avg class</th><th class="hm">Best player</th></tr></thead><tbody>
 ${st.map(x=>`<tr class="clickrow ${S.ovPos===x.p?"picked":""}" data-p="${x.p}"><td><b>${x.p}</b></td><td class="num">${x.n}</td><td class="num">${x.b80}</td><td class="num hm">${x.b75}</td><td class="num hm">${x.b70}</td><td class="num"><span class="mini" style="width:${Math.round(60*(x.t5??0)/hi)}px"></span>${nf(x.t5)}</td><td class="num">${x.vs==null?"–":`<span class="${x.vs>=0?"up":"down"}">${x.vs>=0?"+":""}${nf(x.vs)}</span>`}</td><td class="hm">${x.best?esc(x.best.name)+' <span class="dim">'+nf(x.best.prospect_grade)+"</span>":"–"}</td></tr>`).join("")}</tbody></table></div>`:ctab==="lb"?renderLeaderboard(cls):`<div><span class="stat"><b>${cls.length.toLocaleString()}</b><span>players with a projection</span></span><span class="stat"><b>${cls.filter(r=>r.proj_y3>=80).length}</b><span>project 80+ by year 3</span></span><span class="stat"><b>${cls.filter(r=>r.proj_y3>=75).length}</b><span>project 75+ by year 3</span></span>${top[0]?`<span class="stat"><b>${esc(top[0].name)}</b><span>top prospect grade, ${nf(top[0].prospect_grade)}</span></span>`:""}</div>
    <h2>Top 10 prospects</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th class="num hm">Cons.</th><th class="num">Prospect grade</th><th class="num">Year 3</th></tr></thead><tbody>${ovTop||'<tr><td colspan="5" class="note">No projections in this class.</td></tr>'}</tbody></table></div>
    <h2>Classes side by side</h2><p class="note">Players with a projection, how many project 80+ or 75+ by year 3, and the average prospect grade of each class's ten best. Click a row to switch to that class.</p>
    <div class="tablewrap"><table><thead><tr><th>Class</th><th class="num">Players</th><th class="num">80+</th><th class="num">75+</th><th class="num">Top-10 avg grade</th></tr></thead><tbody>${ovCmp}</tbody></table></div>`;
   let h=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Classes</h2>
-   <div class="ctl"><label for="ov-cls">Class</label><select id="ov-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.ovCls?"selected":""}>${y}</option>`).join("")}</select></div>
+   <div class="ctl" ${ctab==="bt"?'style="display:none"':""}><label for="ov-cls">Class</label><select id="ov-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.ovCls?"selected":""}>${y}</option>`).join("")}</select></div>
    <div class="group tmtabs" style="margin:6px 0 10px">${CTABS.map(([k,l])=>`<button class="chip" data-ctab="${k}" aria-pressed="${ctab===k}">${l}</button>`).join(" ")}</div>
    ${body}</div>`;
   $("#main").innerHTML=h;
   $("#ov-cls").onchange=e=>{S.ovCls=e.target.value;S.ovPos="";renderClasses();};
+  document.querySelectorAll("#main [data-bh]").forEach(b=>b.onclick=()=>{S.btH=+b.dataset.bh;renderClasses();});
+  if($("#bt-cls")) $("#bt-cls").onchange=e=>{S.btCls=e.target.value;renderClasses();};
   document.querySelectorAll("#main tr[data-p]").forEach(tr=>tr.onclick=()=>{S.ovPos=tr.dataset.p;S.lbLimit=15;S.clsTab="lb";try{localStorage.setItem("pissClassTab.v1","lb");}catch(e){} renderClasses(); window.scrollTo({top:0});});
   document.querySelectorAll("#main tr[data-cy]").forEach(tr=>tr.onclick=()=>{S.ovCls=tr.dataset.cy;S.ovPos="";renderClasses();});
   document.querySelectorAll("#main [data-ctab]").forEach(b=>b.onclick=()=>{S.clsTab=b.dataset.ctab;try{localStorage.setItem("pissClassTab.v1",S.clsTab);}catch(e){} renderClasses(); window.scrollTo({top:0});});
