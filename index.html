@@ -422,7 +422,7 @@ function prepare(rows){
   rows.forEach(r=>{r._ht=parseHt(r.height);});
   MADEDS=rows.length?Object.keys(rows[0]).filter(k=>/^mad_\d\d$/.test(k)&&rows.some(r=>r[k]!=null)).sort():[];
   COLS.madden=COLS.madden.filter(c=>!/^mad_\d\d$/.test(c.k)); { const ix=COLS.madden.findIndex(c=>c.k==="madden_ovr");
-    COLS.madden.splice(ix+1,0,...MADEDS.map((k,i)=>({k,l:"M"+k.slice(4),num:1,hm:i<MADEDS.length-2?1:0,f:r=>pillI(r[k])}))); }
+    COLS.madden.splice(ix+1,0,...MADEDS.map((k,i)=>({k,l:"M"+k.slice(4),num:1,ed:1,f:r=>pillI(r[k])}))); }
   MADEDS.forEach(k=>{ HELP[k]=["Madden "+k.slice(4)+" rating","His overall rating in Madden "+k.slice(4)+" (launch ratings for past editions; the newest column is the current file). Blank means he was not in that game."]; });
   const feats=["lr","pos_grade","ras","wt","f40","craps_score","ht","vert","broad","km","age","grade_slope","freshman_grade"];
   STATS={};
@@ -702,7 +702,7 @@ function dndEnsure(){ if(DNDN===ROWS.length) return; for(const r of ROWS){ const
 let DNDN=-1;
 function renderPlayers(){
   if(S.dnd&&S.preset!=="dnd"){ S.presetBefore=S.presetBefore||S.preset; S.preset="dnd"; } if(S.preset==="dnd"){ if(!S.dnd) S.preset="proj"; else dndEnsure(); }
-  const cols=COLS[S.preset]||COLS.proj; let rows=sortRows(filtered(),S.sortKey,S.sortDir);
+  const fr0=filtered(); const cols=(COLS[S.preset]||COLS.proj).filter(c=>!c.ed||fr0.some(r=>r[c.k]!=null)); let rows=sortRows(fr0,S.sortKey,S.sortDir);
   const total=rows.length; rows=rows.slice(0,S.limit);
   $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span></span>`;
   if(!total){$("#main").innerHTML='<div class="empty">No players match these filters.</div>';return;}
