@@ -112,6 +112,7 @@ input[type=search],select{border:1px solid var(--line);background:var(--surface)
 input[type=search]{width:230px;max-width:100%}
 .meta{color:var(--muted);font-size:12.5px;padding:8px 0}
 main{flex:1;min-width:0;padding-bottom:40px}
+.tsb{overflow-x:auto;overflow-y:hidden;height:15px;margin:0 0 3px;max-width:100%}.tsb>div{height:1px}@media(min-width:701px){.tsb{position:sticky;top:0;z-index:6;background:var(--bg,var(--surface))}}@media(max-width:700px){.tsb{display:none}}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-width:100%}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
@@ -1449,6 +1450,28 @@ function btHtml(){
   <div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num">Avg miss</th><th class="num">Within 3</th><th class="num hm">Corr.</th><th class="num hm">Bias</th></tr></thead><tbody>${posRows}</tbody></table></div>
   <h2>Biggest misses</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">${mt("Rated too high (model over)",grp,1)}${mt("Rated too low (model under)",grp,-1)}</div>`;
 }
+function dvHtml(){
+  const pos=S.dvPos||"all";
+  const rows=ROWS.filter(r=>r.madden_y1!=null||r.madden_y2!=null||r.madden_y3!=null);
+  if(!rows.length) return '<p class="note">No actual Madden ratings in this file yet.</p>';
+  const bucket=r=>r.draft_status==="undrafted"?"Undrafted":r.draft_round==null?null:r.draft_round===1?"Round 1":r.draft_round===2?"Round 2":r.draft_round===3?"Round 3":"Rounds 4-7";
+  const BK=["Round 1","Round 2","Round 3","Rounds 4-7","Undrafted"];
+  const f1=v=>v==null?"–":v.toFixed(1), g1=v=>v==null?"–":(v>0?"+":"")+v.toFixed(1);
+  const step=(g,a,b)=>{ const p=g.filter(r=>r[a]!=null&&r[b]!=null); return {n:p.length,d:p.length?mean(p.map(r=>r[b]-r[a])):null,up:p.length?p.filter(r=>r[b]>r[a]).length/p.length*100:null}; };
+  const line=(g)=>{ const s1=step(g,"madden_y1","madden_y2"), s2=step(g,"madden_y2","madden_y3"); const r1=g.filter(r=>r.madden_y1!=null);
+    return {n:g.length,r1:r1.length?mean(r1.map(r=>r.madden_y1)):null,s1,s2,tot:(s1.d!=null&&s2.d!=null)?s1.d+s2.d:null}; };
+  const tr=(lab,l,thinMin)=>`<tr><td><b>${esc(lab)}</b></td><td class="num">${f1(l.r1)}</td><td class="num">${g1(l.s1.d)}<small class="dim"> n=${l.s1.n}</small></td><td class="num">${g1(l.s2.d)}<small class="dim"> n=${l.s2.n}</small></td><td class="num"><b>${g1(l.tot)}</b></td><td class="num hm">${l.s1.up==null?"–":l.s1.up.toFixed(0)+"%"}</td></tr>`;
+  const head='<thead><tr><th>__</th><th class="num">Rookie avg</th><th class="num">Rookie → Y2</th><th class="num">Y2 → Y3</th><th class="num">Total</th><th class="num hm">Rose in Y2</th></tr></thead>';
+  const P=POS.filter(p=>!NOPROJ.has(p)).map(p=>({p,l:line(rows.filter(r=>r.position===p))})).filter(x=>x.l.s1.n>=10||x.l.s2.n>=10).sort((a,b)=>(b.l.tot??-99)-(a.l.tot??-99));
+  const sub=pos==="all"?rows:rows.filter(r=>r.position===pos);
+  const B=BK.map(k=>({k,l:line(sub.filter(r=>bucket(r)===k))})).filter(x=>x.l.s1.n>=5||x.l.s2.n>=5);
+  const posOpts=P.map(x=>x.p);
+  return `<p class="note">How real Madden ratings changed after the rookie season. Each step uses only players who have both ratings, so a number is a true change for the same players. Rookie → Y2 comes from the newest classes and Y2 → Y3 from slightly older ones, so the total adds the two steps rather than following one group. Treat rows with a small n as rough.</p>
+  <h2>By position</h2><div class="tablewrap"><table>${head.replace("__","Position")}<tbody>${P.map(x=>tr(x.p,x.l)).join("")}</tbody></table></div>
+  <h2>By draft slot</h2><div class="ctl"><label for="dv-pos">Position</label><select id="dv-pos"><option value="all" ${pos==="all"?"selected":""}>All positions</option>${posOpts.map(p=>`<option ${p===pos?"selected":""}>${p}</option>`).join("")}</select></div>
+  <div class="tablewrap"><table>${head.replace("__","Drafted")}<tbody>${B.length?B.map(x=>tr(x.k,x.l)).join(""):'<tr><td colspan="6" class="dim">Not enough players with these ratings.</td></tr>'}</tbody></table></div>
+  <p class="note">Across all positions, players climb roughly one point a year whatever their draft slot, so where a player was picked tells you where he starts more than how fast he improves. Use this to judge whether a projected jump is typical for his position.</p>`;
+}
 function renderClasses(){
   if(S.dnd) return renderClassesD();
   const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!S.ovCls) S.ovCls=String(yrs[0]);
@@ -1458,23 +1481,24 @@ function renderClasses(){
     return {p,n:g.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75&&r.proj_y3<80).length,b70:g.filter(r=>r.proj_y3>=70&&r.proj_y3<75).length,t5:top5(g),vs:top5(g)!=null&&avgAll[p]!=null?top5(g)-avgAll[p]:null,best:sorted[0]}; }).filter(x=>x.n>0).sort((a,b)=>(b.t5??-1)-(a.t5??-1));
   const hi=Math.max(...st.map(x=>x.t5??0),1);
   const top=cls.slice().sort((a,b)=>b.prospect_grade-a.prospect_grade);
-  const CTABS=[["overview","Overview"],["pos","By position"],["lb","Leaderboards"],["bt","Back-test"]]; if(!CTABS.some(t=>t[0]===S.clsTab)) S.clsTab="overview"; const ctab=S.clsTab;
+  const CTABS=[["overview","Overview"],["pos","By position"],["lb","Leaderboards"],["dv","Development"],["bt","Back-test"]]; if(!CTABS.some(t=>t[0]===S.clsTab)) S.clsTab="overview"; const ctab=S.clsTab;
   const allCls=yrs.map(y=>{ const c=ROWS.filter(r=>r.draft_year===y&&r.proj_y3!=null); const g=c.map(r=>r.prospect_grade).filter(v=>v!=null).sort((a,b)=>b-a); return {y,n:c.length,b80:c.filter(r=>r.proj_y3>=80).length,b75:c.filter(r=>r.proj_y3>=75).length,t10:g.length>=3?mean(g.slice(0,10)):null}; });
   const ovTop=top.slice(0,10).map((r,i)=>`<tr class="clickrow" data-i="${r._i}"><td class="dim">${i+1}</td><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)}</small></td><td class="num hm"><span class="rk">${r.consensus_rank??"–"}</span></td><td class="num">${gradeChip(r.prospect_grade)}</td><td class="num">${S.dnd?dlv(r):pill(r.proj_y3)}</td></tr>`).join("");
   const ovCmp=allCls.map(c=>`<tr class="clickrow ${String(c.y)===S.ovCls?"picked":""}" data-cy="${c.y}"><td><b>${c.y}</b></td><td class="num">${c.n.toLocaleString()}</td><td class="num">${c.b80}</td><td class="num">${c.b75}</td><td class="num">${c.t10==null?"–":gradeChip(c.t10)}</td></tr>`).join("");
-  const body=ctab==="bt"?btHtml():ctab==="pos"?`<p class="note">Sorted by the average prospect grade of the five best players at each position. "vs avg class" compares that to the average class in your data. Click a row to open that position's leaderboards.</p>
+  const body=ctab==="bt"?btHtml():ctab==="dv"?dvHtml():ctab==="pos"?`<p class="note">Sorted by the average prospect grade of the five best players at each position. "vs avg class" compares that to the average class in your data. Click a row to open that position's leaderboards.</p>
 <div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num">80+</th><th class="num hm">75-79</th><th class="num hm">70-74</th><th class="num">Top-5 avg</th><th class="num">vs avg class</th><th class="hm">Best player</th></tr></thead><tbody>
 ${st.map(x=>`<tr class="clickrow ${S.ovPos===x.p?"picked":""}" data-p="${x.p}"><td><b>${x.p}</b></td><td class="num">${x.n}</td><td class="num">${x.b80}</td><td class="num hm">${x.b75}</td><td class="num hm">${x.b70}</td><td class="num"><span class="mini" style="width:${Math.round(60*(x.t5??0)/hi)}px"></span>${nf(x.t5)}</td><td class="num">${x.vs==null?"–":`<span class="${x.vs>=0?"up":"down"}">${x.vs>=0?"+":""}${nf(x.vs)}</span>`}</td><td class="hm">${x.best?esc(x.best.name)+' <span class="dim">'+nf(x.best.prospect_grade)+"</span>":"–"}</td></tr>`).join("")}</tbody></table></div>`:ctab==="lb"?renderLeaderboard(cls):`<div><span class="stat"><b>${cls.length.toLocaleString()}</b><span>players with a projection</span></span><span class="stat"><b>${cls.filter(r=>r.proj_y3>=80).length}</b><span>project 80+ by year 3</span></span><span class="stat"><b>${cls.filter(r=>r.proj_y3>=75).length}</b><span>project 75+ by year 3</span></span>${top[0]?`<span class="stat"><b>${esc(top[0].name)}</b><span>top prospect grade, ${nf(top[0].prospect_grade)}</span></span>`:""}</div>
    <h2>Top 10 prospects</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th class="num hm">Cons.</th><th class="num">Prospect grade</th><th class="num">Year 3</th></tr></thead><tbody>${ovTop||'<tr><td colspan="5" class="note">No projections in this class.</td></tr>'}</tbody></table></div>
    <h2>Classes side by side</h2><p class="note">Players with a projection, how many project 80+ or 75+ by year 3, and the average prospect grade of each class's ten best. Click a row to switch to that class.</p>
    <div class="tablewrap"><table><thead><tr><th>Class</th><th class="num">Players</th><th class="num">80+</th><th class="num">75+</th><th class="num">Top-10 avg grade</th></tr></thead><tbody>${ovCmp}</tbody></table></div>`;
   let h=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Classes</h2>
-   <div class="ctl" ${ctab==="bt"?'style="display:none"':""}><label for="ov-cls">Class</label><select id="ov-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.ovCls?"selected":""}>${y}</option>`).join("")}</select></div>
+   <div class="ctl" ${ctab==="bt"||ctab==="dv"?'style="display:none"':""}><label for="ov-cls">Class</label><select id="ov-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.ovCls?"selected":""}>${y}</option>`).join("")}</select></div>
    <div class="group tmtabs" style="margin:6px 0 10px">${CTABS.map(([k,l])=>`<button class="chip" data-ctab="${k}" aria-pressed="${ctab===k}">${l}</button>`).join(" ")}</div>
    ${body}</div>`;
   $("#main").innerHTML=h;
   $("#ov-cls").onchange=e=>{S.ovCls=e.target.value;S.ovPos="";renderClasses();};
   document.querySelectorAll("#main [data-bh]").forEach(b=>b.onclick=()=>{S.btH=+b.dataset.bh;renderClasses();});
+  if($("#dv-pos")) $("#dv-pos").onchange=e=>{S.dvPos=e.target.value;renderClasses();};
   if($("#bt-cls")) $("#bt-cls").onchange=e=>{S.btCls=e.target.value;renderClasses();};
   document.querySelectorAll("#main tr[data-p]").forEach(tr=>tr.onclick=()=>{S.ovPos=tr.dataset.p;S.lbLimit=15;S.clsTab="lb";try{localStorage.setItem("pissClassTab.v1","lb");}catch(e){} renderClasses(); window.scrollTo({top:0});});
   document.querySelectorAll("#main tr[data-cy]").forEach(tr=>tr.onclick=()=>{S.ovCls=tr.dataset.cy;S.ovPos="";renderClasses();});
@@ -2308,6 +2332,25 @@ function renderLeague(){
   q("a[data-pi]",a=>a.onclick=e=>{ e.preventDefault(); openPlayer(+a.dataset.pi); });
 }
 
+
+/* top scrollbar mirrored above every wide table, so a long table can be scrolled sideways without reaching its bottom */
+function addTopScroll(){
+  const wraps=new Set(); document.querySelectorAll("#main table").forEach(t=>{ const e=t.parentElement; if(e&&e.id!=="main"&&/auto|scroll/.test(getComputedStyle(e).overflowX)) wraps.add(e); });
+  document.querySelectorAll("#main .tablewrap,#main .cmpwrap,#main .fieldwrap").forEach(e=>wraps.add(e));
+  wraps.forEach(w=>{
+    let bar=w.previousElementSibling&&w.previousElementSibling.classList.contains("tsb")?w.previousElementSibling:null;
+    const wide=w.scrollWidth>w.clientWidth+2;
+    if(!wide){ if(bar) bar.style.display="none"; return; }
+    if(!bar){ bar=document.createElement("div"); bar.className="tsb"; bar.setAttribute("aria-hidden","true"); bar.innerHTML="<div></div>"; w.parentNode.insertBefore(bar,w);
+      let lock=false; bar.onscroll=()=>{ if(lock){lock=false;return;} if(w.scrollLeft!==bar.scrollLeft){lock=true; w.scrollLeft=bar.scrollLeft;} };
+      w.addEventListener("scroll",()=>{ if(lock){lock=false;return;} if(bar.scrollLeft!==w.scrollLeft){lock=true; bar.scrollLeft=w.scrollLeft;} }); }
+    bar.style.display="";
+    const inner=bar.firstChild, wpx=w.scrollWidth+"px"; if(inner.style.width!==wpx) inner.style.width=wpx;
+  });
+}
+(function(){ let t=null; const go=()=>{ clearTimeout(t); t=setTimeout(addTopScroll,60); };
+  try{ new MutationObserver(go).observe(document.getElementById("main"),{childList:true,subtree:true}); }catch(e){}
+  window.addEventListener("resize",go); setTimeout(go,500); })();
 function render(){ if(S.dnd) dndEnsure(); sync(); ({players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); }
 $("#v-players").onclick=()=>{S.view="players";render();};
 $("#v-mine").onclick=()=>{S.view="mine";closeDrawer();render();};
