@@ -457,9 +457,10 @@ function buildFilters(yrs){
   const go=$("#g-opts");
   go.innerHTML=`<span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
    <span class="ofg"><label>Draft</label><select id="f-status" aria-label="Draft status"><option value="any">Any</option><option value="drafted">Drafted</option><option value="undrafted">Undrafted</option><option value="">Not yet drafted</option></select></span>
-   <span id="presetwrap" style="display:contents"><span class="ofg"><label>Columns</label><select id="f-preset" aria-label="Column set"><option value="proj">Projections</option><option value="score">Scores</option><option value="madden">Madden results</option></select></span></span>`;
+   <span id="presetwrap" style="display:contents"><span class="ofg"><label>View</label><span class="group" role="group" aria-label="Column set">${[["proj","Overview"],["score","Score breakdown"],["madden","Madden results"]].map(([k,l])=>`<button class="chip" data-ps="${k}" aria-pressed="${S.preset===k}">${l}</button>`).join(" ")}</span><select id="f-preset" hidden aria-hidden="true"><option value="proj">Overview</option><option value="score">Score breakdown</option><option value="madden">Madden results</option></select></span></span>`;
   $("#f-band").onchange=e=>{S.band=e.target.value;S.limit=250;render();};
   $("#f-status").onchange=e=>{S.status=e.target.value;S.limit=250;render();};
+  document.querySelectorAll("#presetwrap [data-ps]").forEach(b=>b.onclick=()=>{ const sel=$("#f-preset"); sel.value=b.dataset.ps; sel.onchange({target:sel}); });
   $("#f-preset").onchange=e=>{ S.preset=e.target.value; if(S.preset==="madden"&&S.sortKey==="consensus_rank"){ S.sortKey="madden_ovr"; S.sortDir=-1; } else if(S.preset!=="madden"&&S.sortKey==="madden_ovr"){ S.sortKey="consensus_rank"; S.sortDir=1; } render(); };
   sync();
 }
@@ -632,29 +633,28 @@ const COLS={
   {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
+  {k:"prospect_grade",l:"Prospect grade",num:1,f:r=>gradeChip(r.prospect_grade)},
+  {hm:1,k:"piss_tier",l:"Tier",f:r=>esc(r.piss_tier||"")},
   {k:"proj_y1",l:"Rookie",num:1,f:r=>pill(r.proj_y1)},
   {hm:1,k:"proj_y2",l:"Year 2",num:1,f:r=>pill(r.proj_y2)},
   {k:"proj_y3",l:"Year 3",num:1,pri:1,f:r=>bigPill(r.proj_y3)},
   {hm:1,k:"band_conf_y3",l:"Band conf",num:1,f:r=>pc(r.band_conf_y3)},
-  {hm:1,k:"p_stay_y3",l:"Stays in game",num:1,f:r=>pc(r.p_stay_y3)},
-  {hm:1,k:"exp_y3",l:"Exp. Y3",num:1,f:r=>hs(r.exp_y3,[65,68,72,78])},
-  {hm:1,k:"craps_score",l:"CRAPS",num:1,f:r=>hs(r.craps_score,T_CRAPS)},
   {hm:1,k:"trajectory",l:"Trajectory",f:r=>r.trajectory?`<span class="${r.trajectory==="rising"?"up":r.trajectory==="declining"?"down":"dim"}">${esc(r.trajectory)}</span>`:""},
+  {hm:1,k:"red_flags",l:"Flags",f:r=>esc(r.red_flags||"")},
  ],
  score:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
   {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
-  {k:"prospect_grade",l:"Prospect grade",num:1,pri:1,f:r=>gradeChip(r.prospect_grade)},
-  {k:"craps_score",l:"CRAPS",num:1,f:r=>hs(r.craps_score,T_CRAPS)},
+  {k:"craps_score",l:"CRAPS",num:1,pri:1,f:r=>hs(r.craps_score,T_CRAPS)},
   {k:"piss_score",l:"PISS",num:1,f:r=>hs(r.piss_score,T_PISS)},
-  {k:"piss_tier",l:"Tier",f:r=>esc(r.piss_tier||"")},
   {k:"pos_grade",l:"Pos grade",num:1,f:r=>hs(r.pos_grade,T_GRADE)},
   {k:"rank_score",l:"Rank score",num:1,f:r=>hs(r.rank_score,T_RANKS)},
   {k:"ras",l:"RAS",num:1,f:r=>hs(r.ras,T_RAS,2)},
   {k:"key_metric_adj",l:"Key metric",num:1,f:r=>r.key_metric_adj?`<span class="${r.key_metric_adj>0?"up":"down"}">${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)}</span>`:"–"},
-  {k:"red_flags",l:"Flags",f:r=>esc(r.red_flags||"")},
+  {hm:1,k:"p_stay_y3",l:"Stays in game",num:1,f:r=>pc(r.p_stay_y3)},
+  {hm:1,k:"exp_y3",l:"Exp. Y3",num:1,f:r=>hs(r.exp_y3,[65,68,72,78])},
  ],
  dnd:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
@@ -702,6 +702,7 @@ function dndEnsure(){ if(DNDN===ROWS.length) return; for(const r of ROWS){ const
 let DNDN=-1;
 function renderPlayers(){
   if(S.dnd&&S.preset!=="dnd"){ S.presetBefore=S.presetBefore||S.preset; S.preset="dnd"; } if(S.preset==="dnd"){ if(!S.dnd) S.preset="proj"; else dndEnsure(); }
+  document.querySelectorAll("#presetwrap [data-ps]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ps===S.preset)));
   const fr0=filtered(); const cols=(COLS[S.preset]||COLS.proj).filter(c=>!c.ed||fr0.some(r=>r[c.k]!=null)); let rows=sortRows(fr0,S.sortKey,S.sortDir);
   const total=rows.length; rows=rows.slice(0,S.limit);
   $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span></span>`;
