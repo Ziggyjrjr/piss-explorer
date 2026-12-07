@@ -61,6 +61,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
 button,input,select{font:inherit;color:inherit}
 .app{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;min-height:100%}
+.mhist{margin-top:10px}.mhl{font-size:12px;color:var(--muted);margin-bottom:4px}.mhr{display:flex;gap:10px;flex-wrap:wrap}.mhr span{display:flex;flex-direction:column;align-items:center;gap:2px}.mhr small{font-size:11px;color:var(--muted)}
 .dfg{margin:0}.champs .champ{cursor:pointer}.champs .champ small{display:block}
 .dch{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dch small{display:inline;color:var(--muted)}
 .lvlchip{white-space:nowrap;display:inline-block;min-width:44px;text-align:center;padding:1px 8px;border-radius:12px;border:1px solid var(--accent);font-weight:700;font-size:13px;background:var(--accent-soft)}
@@ -366,7 +367,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const POS=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S","K","P","LS"];
 const NOPROJ=new Set(["K","P","LS"]);
 const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
-let ROWS=[], STATS={}, loadedAt="";
+let ROWS=[], STATS={}, loadedAt="", MADEDS=[];
 const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
          boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",dRace:new Set(),dClass:new Set(),dclsTab:"overview",dlbMetric:"STR",radMetric:(()=>{try{return localStorage.getItem("pissRadMetric.v1")||"madden";}catch(e){return "madden";}})(),tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"overview";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
   mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:""}};
@@ -418,6 +419,10 @@ function prepare(rows){
   ROWS=rows; KEYIDX={}; rows.forEach(r=>{KEYIDX[r.name+"|"+r.draft_year]=r;
     if(r.prospect_grade==null) r.prospect_grade=r.proj_y3==null?null:Math.round(Math.max(0,Math.min(100,(r.proj_y3-50)/0.45))*10)/10;});
   rows.forEach(r=>{r._ht=parseHt(r.height);});
+  MADEDS=rows.length?Object.keys(rows[0]).filter(k=>/^mad_\d\d$/.test(k)&&rows.some(r=>r[k]!=null)).sort():[];
+  COLS.madden=COLS.madden.filter(c=>!/^mad_\d\d$/.test(c.k)); { const ix=COLS.madden.findIndex(c=>c.k==="madden_ovr");
+    COLS.madden.splice(ix+1,0,...MADEDS.map((k,i)=>({k,l:"M"+k.slice(4),num:1,hm:i<MADEDS.length-2?1:0,f:r=>pillI(r[k])}))); }
+  MADEDS.forEach(k=>{ HELP[k]=["Madden "+k.slice(4)+" rating","His overall rating in Madden "+k.slice(4)+" (launch ratings for past editions; the newest column is the current file). Blank means he was not in that game."]; });
   const feats=["lr","pos_grade","ras","wt","f40","craps_score","ht","vert","broad","km","age","grade_slope","freshman_grade"];
   STATS={};
   for(const p of POS){ const g=rows.filter(r=>r.position===p); const st={};
@@ -793,6 +798,8 @@ function outcome(o){
   if(!s) s=`<span class="dim">proj Y3 ${nf(o.proj_y3)}</span>`;
   return s;
 }
+function madHist(r){ if(!MADEDS.length||!MADEDS.some(k=>r[k]!=null)) return "";
+  return `<div class="mhist" title="Overall rating in each Madden edition. Past editions are launch ratings; the last one is the current file."><div class="mhl">By Madden edition</div><div class="mhr">${MADEDS.map(k=>`<span><small>M${k.slice(4)}</small>${pillI(r[k])}</span>`).join("")}</div></div>`; }
 function latest(o){return o.madden_y3??o.madden_y2??o.madden_y1;}
 
 /* ---------- strengths and weaknesses ---------- */
@@ -977,7 +984,7 @@ function openPlayer(i){
    ${flagSection(r)}
    ${swSection(r)}
    <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("Bench press",r.bench!=null?Math.round(r.bench)+" reps":"–")}${kv("Shuttle",r.shuttle!=null?nf(r.shuttle,2)+" s":"–")}${kv("3-cone",r.cone3!=null?nf(r.cone3,2)+" s":"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
-   <div class="sec"><h3 data-tip="${esc(SECHELP['Madden today'])}">Madden today</h3><div class="kv">${kv("Current rating",r.madden_ovr!=null?Math.round(r.madden_ovr):"–")}${kv("Status",esc(r.madden_status||"–"))}${kv("Actual Y1 / Y2 / Y3",[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / "))}${kv("Expected Y3 (incl. fall-out)",nf(r.exp_y3))}</div></div>
+   <div class="sec"><h3 data-tip="${esc(SECHELP['Madden today'])}">Madden today</h3><div class="kv">${kv("Current rating",r.madden_ovr!=null?Math.round(r.madden_ovr):"–")}${kv("Status",esc(r.madden_status||"–"))}${kv("Actual Y1 / Y2 / Y3",[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / "))}${kv("Expected Y3 (incl. fall-out)",nf(r.exp_y3))}</div>${madHist(r)}</div>
    <div class="sec"><h3>Comparable ${esc(r.position)}s</h3>
      <div class="addrow" style="margin-bottom:6px"><label for="comp-mode" class="note">Match on</label><select id="comp-mode"><option value="style" ${S.compMode==="style"?"selected":""}>Style and athleticism</option><option value="rank" ${S.compMode==="rank"?"selected":""}>Include draft rank</option></select></div>
      <label class="tg"><input type="checkbox" id="cmp-out" ${S.compOnlyOutcomes?"checked":""}> Only players with Madden results</label>
