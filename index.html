@@ -131,7 +131,7 @@ td.name{font-weight:600}
 a.tgt{color:var(--accent);font-weight:600;text-decoration:none}a.tgt:hover{text-decoration:underline}
 td.name.nw{white-space:normal!important;min-width:150px}
 .swg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.swg h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.swg ul{list-style:none;margin:0;padding:0}.swg li{padding:5px 8px;margin-bottom:4px;border-radius:7px;font-size:13px;line-height:1.25}.swg li small{display:block;color:inherit;opacity:.8;font-size:11.5px;margin-top:1px}.sws li{background:var(--b80-bg);color:var(--b80-fg)}.sww li{background:var(--h1-bg);color:var(--h1-fg)}.swg li.dim{background:none;color:var(--muted)}@media (max-width:520px){.swg{grid-template-columns:1fr}}
-.olc{font-weight:700}.who span.fsyw{display:inline!important;overflow:visible!important;font-size:inherit!important;color:inherit!important}.who span.olc{display:inline-block!important;font-size:10px!important;line-height:16px;overflow:visible!important;margin-left:6px}.who span.olc2{color:#2b1d00!important}.who span.olc1{color:var(--b70-fg)!important}.who span.olcm1{color:var(--h1-fg)!important}.who span.olcm2{color:#fff!important}.olc2{background:#d4a72c;color:#2b1d00}.olc1{background:var(--b70-bg);color:var(--b70-fg)}.olcm1{background:var(--h1-bg);color:var(--h1-fg)}.olcm2{background:#b3382a;color:#fff}.olm{display:none}@media (max-width:640px){.olm{display:inline}}.olt{margin-left:10px}.fsy.fa{color:var(--b80-fg)}.fsyw{white-space:nowrap;margin-left:5px}.fsy{font-style:normal;font-size:11px;font-weight:700;margin-left:2px;cursor:help}.fsy.fm{color:var(--b75-fg)}.fsy.fs2{color:var(--b70-fg)}.fsy.fb{color:var(--h1-fg)}.fsy.fl{color:var(--h1-fg)}.fsy.fr{color:var(--b70-fg)}.fsy.ff2{color:var(--muted)}.fsy.fwk{opacity:.45}.symleg{font-size:12px;color:var(--muted);white-space:normal}@media (max-width:640px){.symleg{display:block;margin:3px 0 0 0!important}.symleg span{display:inline-block;margin:0 10px 2px 0}}.symleg span{margin-right:10px;white-space:nowrap}
+.olnum{display:inline-block;min-width:22px;text-align:right;margin-right:6px;font-variant-numeric:tabular-nums}.olnum:not(.up):not(.down){color:var(--muted);font-weight:500}.olc{font-weight:700}.who span.fsyw{display:inline!important;overflow:visible!important;font-size:inherit!important;color:inherit!important}.who span.olc{display:inline-block!important;font-size:10px!important;line-height:16px;overflow:visible!important;margin-left:6px}.who span.olc2{color:#2b1d00!important}.who span.olc1{color:var(--b70-fg)!important}.who span.olcm1{color:var(--h1-fg)!important}.who span.olcm2{color:#fff!important}.olc2{background:#d4a72c;color:#2b1d00}.olc1{background:var(--b70-bg);color:var(--b70-fg)}.olcm1{background:var(--h1-bg);color:var(--h1-fg)}.olcm2{background:#b3382a;color:#fff}.olm{display:none}@media (max-width:640px){.olm{display:inline}}.olt{margin-left:10px}.fsy.fa{color:var(--b80-fg)}.fsyw{white-space:nowrap;margin-left:5px}.fsy{font-style:normal;font-size:11px;font-weight:700;margin-left:2px;cursor:help}.fsy.fm{color:var(--b75-fg)}.fsy.fs2{color:var(--b70-fg)}.fsy.fb{color:var(--h1-fg)}.fsy.fl{color:var(--h1-fg)}.fsy.fr{color:var(--b70-fg)}.fsy.ff2{color:var(--muted)}.fsy.fwk{opacity:.45}.symleg{font-size:12px;color:var(--muted);white-space:normal}@media (max-width:640px){.symleg{display:block;margin:3px 0 0 0!important}.symleg span{display:inline-block;margin:0 10px 2px 0}}.symleg span{margin-right:10px;white-space:nowrap}
 td.name small{display:block;font-weight:400;color:var(--muted);font-size:12px}
 .rk{font-family:var(--font-head);font-weight:600;font-size:17px;color:var(--muted)}
 .pill{display:inline-block;min-width:44px;text-align:center;padding:2px 8px;border-radius:6px;font-weight:600;font-size:12.5px}
@@ -234,7 +234,9 @@ label.tg{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mu
 .mrow .who{min-width:0;cursor:pointer}
 .mrow .who b{font-size:14.5px}
 .mrow .who span{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mrow .vals{display:flex;gap:6px}
+.mrow .vals{display:grid;grid-template-columns:50px 50px 84px 48px 48px 54px 46px 70px;gap:6px;align-items:center;justify-items:center}.mrow .vals.dv{display:flex}
+.mhead{display:grid;grid-template-columns:22px 40px minmax(0,1.3fr) auto minmax(120px,1fr) auto;gap:10px;padding:0 10px 4px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.mhead .vals{display:grid;grid-template-columns:50px 50px 84px 48px 48px 54px 46px 70px;gap:6px;justify-items:center;text-align:center}.mhead .ctl{visibility:hidden;height:0;overflow:hidden}.mrow .vals small{font-size:11px;color:var(--muted)}
+@media (max-width:1180px){.mrow .vals,.mhead .vals{grid-template-columns:50px 50px 48px 48px 54px 46px}.mrow .vals .vt,.mrow .vals .vj,.mhead .vals .vt,.mhead .vals .vj{display:none}}
 .grip{cursor:grab;color:var(--muted);user-select:none;text-align:center;font-size:15px;letter-spacing:-3px}
 .mtier{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;margin:12px 0 8px;border-top:2px solid var(--accent);background:var(--accent-soft);border-radius:0 0 8px 8px}
 .mtier input{background:transparent;border:0;font-family:var(--font-head);font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.04em;width:100%;color:var(--fg)}
@@ -282,6 +284,7 @@ th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
 .tip{position:fixed;z-index:60;max-width:280px;background:var(--fg);color:var(--bg);padding:9px 11px;border-radius:8px;font-size:12.5px;line-height:1.4;box-shadow:var(--shadow);pointer-events:none;font-weight:400;text-transform:none;letter-spacing:0}
 .tip b{display:block;margin-bottom:2px;font-size:12.5px}
 @media (max-width:640px){
+  .mhead{display:none} .mrow .vals{display:flex;flex-wrap:wrap;justify-items:start;gap:6px} .mrow .vals .vo{display:none}
   .mrow{grid-template-columns:18px 30px minmax(0,1fr) auto} .mrow .vals,.mrow .note-in{grid-column:3/-1} h1{font-size:26px} .kv{grid-template-columns:1fr} .brow{grid-template-columns:40px minmax(0,1fr)} .brow .vals{grid-column:1/-1;justify-content:flex-start}
   input[type=search]{width:100%}
 }
@@ -497,7 +500,7 @@ function filtered(base){
 
 /* ---------- column help ---------- */
 const HELP={
- outlook:["Outlook","One rating that adds up the flags: +1 for model sleeper, elite skill, reached and all-around; -1 for bust risk, low production and fell. +2 or more is Strong upside, +1 Upside, -1 Caution, -2 or less High risk. Hover the chip to see which flags it counts."],
+ outlook:["Outlook","One rating that adds up the flags (the number is the score you can sort by): +1 for model sleeper, elite skill, reached and all-around; -1 for bust risk, low production and fell. +2 or more is Strong upside, +1 Upside, -1 Caution, -2 or less High risk. Hover the chip to see which flags it counts."],
  consensus_rank:["Consensus rank","Where the player sits on the consensus big board for his class. 1 is the best prospect."],
  name:["Player","A PFF sleeper tag means strong PFF production but a consensus rank outside the top 200. Model and skill sleeper tags are explained in the player panel and the Guide."],
  position:["Position","Position listed on the consensus board."],
@@ -643,6 +646,7 @@ function olChip(r){ try{ const o=olFor(r); if(!o.lv) return ""; return `<span cl
 const aaTag=r=>{ try{ return flagsFor(r).all?'<span class="stag sg" title="Board top 64, with PFF position grade and RAS both in the top 30% of his position">◆ All-around</span>':""; }catch(e){ return ""; } };
 function tintBtn(){ return `<button class="chip" id="ol-t" aria-pressed="${tintOn()}" title="Tint rows gold (upside) or red (caution) by Outlook rating">Row tint</button>`; }
 function wireTint(){ const t=$("#ol-t"); if(t) t.onclick=()=>{ S.tint=!tintOn(); try{ localStorage.setItem("pissTint.v1",S.tint?"1":"0"); }catch(e){} render(); }; }
+function olCell(r){ try{ const o=olFor(r); const n=`<b class="olnum${o.s>0?" up":o.s<0?" down":""}">${o.s>0?"+":""}${o.s}</b>`; return n+olChip(r); }catch(e){ return ""; } }
 function olM(r){ const c=olChip(r); return c?`<span class="olm">${c}</span>`:""; }
 function tintOn(){ if(S.tint===undefined){ try{ S.tint=localStorage.getItem("pissTint.v1")!=="0"; }catch(e){ S.tint=true; } } return S.tint; }
 function olCls(r){ try{ if(!tintOn()) return ""; const o=olFor(r); return o.lv?OLT[o.lv]:""; }catch(e){ return ""; } }
@@ -660,7 +664,7 @@ const COLS={
  proj:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
   {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${olM(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
-  {hm:1,k:"outlook",l:"Outlook",f:r=>olChip(r)||'<span class="dim">–</span>'},
+  {hm:1,k:"outlook",l:"Outlook",f:r=>olCell(r)},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
   {k:"prospect_grade",l:"Prospect grade",num:1,f:r=>gradeChip(r.prospect_grade)},
@@ -679,7 +683,7 @@ const COLS={
  score:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
   {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${olM(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
-  {hm:1,k:"outlook",l:"Outlook",f:r=>olChip(r)||'<span class="dim">–</span>'},
+  {hm:1,k:"outlook",l:"Outlook",f:r=>olCell(r)},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
   {k:"craps_score",l:"CRAPS",num:1,pri:1,f:r=>hs(r.craps_score,T_CRAPS)},
@@ -699,7 +703,7 @@ const COLS={
  gb:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
   {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${olM(r)}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
-  {hm:1,k:"outlook",l:"Outlook",f:r=>olChip(r)||'<span class="dim">–</span>'},
+  {hm:1,k:"outlook",l:"Outlook",f:r=>olCell(r)},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Class",f:r=>r.draft_year},
   {k:"gb_score",l:"Goodberry",num:1,pri:1,f:r=>r.gb_score==null?'<span class="dim">–</span>':gbFmt(r.gb_score)},
@@ -714,7 +718,7 @@ const COLS={
  dnd:[
   {k:"consensus_rank",l:"Rank",num:1,f:r=>`<span class="rk">${r.consensus_rank??"–"}</span>`},
   {k:"name",l:"Player",f:r=>`${esc(r.name)}${flagSyms(r)}${olM(r)}<small>${esc(r.school||"")}<span class="mpos"> · ${esc(r.position||"")}</span></small>`,cls:"name"},
-  {hm:1,k:"outlook",l:"Outlook",f:r=>olChip(r)||'<span class="dim">–</span>'},
+  {hm:1,k:"outlook",l:"Outlook",f:r=>olCell(r)},
   {hm:1,k:"position",l:"Pos",f:r=>esc(r.position)},
   {hm:1,k:"draft_year",l:"Draft",f:r=>r.draft_year},
   {k:"dnd_race",l:"Race",f:r=>esc(r.dnd_race||"")},
@@ -1118,7 +1122,7 @@ function renderMine(){
     <button class="btn" id="m-tier">+ Tier break</button><span class="spacer"></span>
     <button class="btn primary" id="m-dl">Download CSV</button><button class="btn" id="m-copy">Copy CSV</button><button class="btn" id="m-show">${S.csvOpen?"Hide":"Show"} CSV text</button></div>
    <div class="note" id="m-msg" style="margin-bottom:8px">${n} player${n===1?"":"s"} on this board. Drag the dots to reorder, or use the arrows. Boards are saved in this browser${S.saveOk===false?" (saving is blocked here, so export before you leave)":""}. Download works in the standalone file; in the hosted page use Copy CSV.</div>
-   ${S.csvOpen?`<textarea id="m-csv" readonly aria-label="Board as CSV">${esc(boardCSV(b))}</textarea>`:""}<div id="m-list" style="margin-top:10px">`;
+   ${S.csvOpen?`<textarea id="m-csv" readonly aria-label="Board as CSV">${esc(boardCSV(b))}</textarea>`:""}${S.dnd?"":`<div class="mhead" style="margin-top:10px"><span></span><span></span><span>Player</span><div class="vals"><span class="vo">Outlook</span><span>Grade</span><span class="vt">Tier</span><span>Rookie</span><span>Year 2</span><span>Year 3</span><span>Band</span><span class="vj">Trend</span></div><span></span><div class="ctl"><button>&#9650;</button><button>&#9660;</button><button>&times;</button></div></div>`}<div id="m-list" style="margin-top:4px">`;
   let rank=0,tier=1;
   b.items.forEach((it,ix)=>{
     const ctl=`<div class="ctl"><button data-act="up" data-ix="${ix}" aria-label="Move up">&#9650;</button><button data-act="dn" data-ix="${ix}" aria-label="Move down">&#9660;</button><button data-act="rm" data-ix="${ix}" aria-label="Remove">&times;</button></div>`;
@@ -1126,7 +1130,7 @@ function renderMine(){
     rank++; const r=KEYIDX[it.k]; const nm=it.k.split("|")[0];
     h+=`<div class="mrow ${r?olCls(r):""}" draggable="true" data-ix="${ix}"><span class="grip" title="Drag to reorder">&#8942;&#8942;</span><div class="n">${rank}</div>
       <div class="who" ${r?`data-i="${r._i}"`:""}><b>${esc(nm)}</b>${r?flagSyms(r)+olChip(r):""}${r&&r.sleeper?'<span class="tag hot" style="display:inline-block">PFF sleeper</span>':""}<span>${r?`${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year} · consensus #${r.consensus_rank??"–"}`:"Not in the loaded results"}</span></div>
-      <div class="vals">${r?(S.dnd?dch(r):pill(r.proj_y1)+pill(r.proj_y3)):""}</div><input type="text" class="note-in" data-ix="${ix}" value="${esc(it.note||"")}" placeholder="Note" aria-label="Note">${ctl}</div>`; });
+      ${r?(S.dnd?`<div class="vals dv">${dch(r)}</div>`:`<div class="vals"><span class="vo vc">${(()=>{ const o=olFor(r); return `<b class="olnum${o.s>0?" up":o.s<0?" down":""}">${o.s>0?"+":""}${o.s}</b>`; })()}</span><span class="vc">${gradeChip(r.prospect_grade)}</span><span class="vt vc"><small>${esc(r.piss_tier||"")}</small></span><span class="vc" title="Rookie">${pill(r.proj_y1)}</span><span class="vc" title="Year 2">${pill(r.proj_y2)}</span><span class="vc" title="Year 3">${bigPill(r.proj_y3)}</span><span class="vc"><small>${pc(r.band_conf_y3)}</small></span><span class="vj vc"><small class="${r.trajectory==="rising"?"up":r.trajectory==="declining"?"down":""}">${esc(r.trajectory||"")}</small></span></div>`):`<div class="vals"></div>`}<input type="text" class="note-in" data-ix="${ix}" value="${esc(it.note||"")}" placeholder="Note" aria-label="Note">${ctl}</div>`; });
   h+="</div></div>"; $("#main").innerHTML=h; wireMineTop(); wireMineList(b);
 }
 function wireMineTop(){
