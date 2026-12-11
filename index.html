@@ -744,9 +744,7 @@ const COLS={
   {k:"madden_ovr",l:"Current",num:1,pri:1,f:r=>r.madden_ovr==null?'<span class="dim">–</span>':`<span class="pill big ${pband(r.madden_ovr)}">${Math.round(r.madden_ovr)}</span>`},
   {k:"madden_y1",l:"Actual Y1",num:1,f:r=>pillI(r.madden_y1)},
   {k:"proj_y1",l:"Proj Y1",num:1,f:r=>nf(r.proj_y1)},
-  {k:"madden_y2",l:"Actual Y2",num:1,f:r=>pillI(r.madden_y2)},
   {k:"proj_y2",l:"Proj Y2",num:1,f:r=>nf(r.proj_y2)},
-  {k:"madden_y3",l:"Actual Y3",num:1,f:r=>pillI(r.madden_y3)},
   {k:"proj_y3",l:"Proj Y3",num:1,f:r=>nf(r.proj_y3)},
   {k:"madden_status",l:"Status",f:r=>esc(r.madden_status||"")},
  ]};
