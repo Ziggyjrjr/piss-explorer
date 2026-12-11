@@ -269,6 +269,11 @@ textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height
 .panel{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
 .plog{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:4px 0;border-bottom:1px dotted var(--line);font-size:13px}
+.gr{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border-radius:8px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.gr.ga{background:#d7efd9;color:#14532d}.gr.gb{background:#e3f0d2;color:#3f5f12}.gr.gc{background:#fbf0c8;color:#7a5a00}.gr.gd{background:#fde0c4;color:#8a3d00}.gr.gf{background:#f8d2d2;color:#8f1d1d}
+:root[data-theme="dark"] .gr.ga{background:#1f4a2a;color:#bdf0c6}:root[data-theme="dark"] .gr.gb{background:#33481b;color:#d6efae}:root[data-theme="dark"] .gr.gc{background:#4d4113;color:#f6e3a0}:root[data-theme="dark"] .gr.gd{background:#573418;color:#fbd2a8}:root[data-theme="dark"] .gr.gf{background:#5a2222;color:#f9bcbc}
+.gcard{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.gcard .gr.big{font-size:30px;padding:6px 16px;border-radius:12px}
+.gtab td{vertical-align:top}.gtab small{display:block;color:var(--muted);white-space:normal}
 .plog.me{background:var(--accent-soft);margin:0 -8px;padding:4px 8px;border-radius:6px}
 .plog .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .plog span.sub2{display:block;color:var(--muted);font-size:12px}
@@ -375,7 +380,7 @@ const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_
 let ROWS=[], STATS={}, loadedAt="", MADEDS=[];
 const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
          boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",dRace:new Set(),dClass:new Set(),dclsTab:"overview",dlbMetric:"STR",radMetric:(()=>{try{return localStorage.getItem("pissRadMetric.v1")||"madden";}catch(e){return "madden";}})(),tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"overview";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
-  mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:""}};
+  mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:"",team:""}};
 let KEYIDX={};
 
 /* ---------- data ---------- */
@@ -1199,7 +1204,8 @@ function mockStart(){
   const P=pool.map(r=>({r,cr:r.consensus_rank??9999,mr:mr.get(r._i)??(r.consensus_rank??9999),lr:lmap?(lmap.get(nameKey(r.name))??(2000+(r.consensus_rank??9999))):null}));
   const seed=c.seed!==""?strSeed(c.seed):Math.floor(Math.random()*1e9);
   const need=[]; for(let t=1;t<=TEAMS;t++){ const pick=[]; let k=0; while(pick.length<3&&k<40){ const p=NEED_POS[Math.floor(h32(seed,t,100+k)*NEED_POS.length)]; if(!pick.includes(p)) pick.push(p); k++; } need[t]=pick; }
-  S.mock={cfg:c,P,seed,seedLabel:c.seed!==""?c.seed:String(seed),need,picks:[],taken:new Set(),teamPos:[],total:TEAMS*c.rounds};
+  let myNeeds=null; if(c.team&&S.rost){ try{ myNeeds={}; teamNeeds(S.rost,c.team).forEach(n=>{ myNeeds[n.g]=n; }); }catch(e){ myNeeds=null; } }
+  S.mock={myTeam:c.team||"",myNeeds,cfg:c,P,seed,seedLabel:c.seed!==""?c.seed:String(seed),need,picks:[],taken:new Set(),teamPos:[],total:TEAMS*c.rounds};
   for(let t=1;t<=TEAMS;t++) S.mock.teamPos[t]={};
   S.mockPos=new Set(); S.mockQ=""; S.mockLimit=100; S.mockFull=false; S.mockCsvOpen=false;
 }
@@ -1224,6 +1230,25 @@ function mockChoose(M,n,forUser){
     if(v<bv){ bv=v; best=p; } }
   return best;
 }
+const GRADES=[[97,"A+"],[92,"A"],[87,"A-"],[82,"B+"],[76,"B"],[70,"B-"],[64,"C+"],[58,"C"],[52,"C-"],[46,"D+"],[40,"D"],[34,"D-"],[26,"F+"],[18,"F"],[-1e9,"F-"]];
+const gradeLetter=v=>{ for(const [t,l] of GRADES) if(v>=t) return l; return "F-"; };
+const gradeCls=l=>"g"+l[0].toLowerCase();
+const letterChip=(l,big)=>`<span class="gr ${gradeCls(l)}${big?" big":""}">${l}</span>`;
+function mockGrade(M){
+  const mine=M.picks.filter(x=>mockIsMine(M,x.n)).sort((a,b)=>a.n-b.n); const hasN=!!M.myNeeds; const used={}; const out=[];
+  const RW=r=>r===1?3:r===2?2.2:r===3?1.6:r===4?1.25:1;
+  for(const x of mine){ const r=x.p.r, g=needPos(r.position), ref=0.7*x.p.mr+0.3*x.p.cr;
+    const d=Math.log(x.n)-Math.log(Math.max(1,ref)); const V=Math.max(0,Math.min(100,75+30*d));
+    let N=null, nTxt="", prior=used[g]||0;
+    if(hasN){ const nd=M.myNeeds[g]; const base=!nd?55:nd.level==="High"?100:nd.level==="Medium"?80:nd.level==="Solid"?55:65;
+      N=Math.max(30,base-25*prior);
+      nTxt=!nd?`${g}: not tracked on your depth chart`:nd.level==="No data"?`${g}: no data on your depth chart`:`${nd.level==="Solid"?"Solid":nd.level+" need"} at ${g}`+(prior?` (already took a ${g} earlier in this draft)`:""); }
+    used[g]=prior+1;
+    const P=N==null?V:0.6*V+0.4*N; const diffM=Math.round(x.n-x.p.mr), diffC=Math.round(x.n-x.p.cr);
+    out.push({x,V,N,P,g,nTxt,diffM,diffC,w:RW(mockRound(x.n))}); }
+  const tw=out.reduce((a,b)=>a+b.w,0); const overall=tw?out.reduce((a,b)=>a+b.P*b.w,0)/tw:null;
+  return {rows:out,overall};
+}
 const mockDone=M=>M.picks.length>=M.total, mockNext=M=>M.picks.length+1;
 const mockIsMine=(M,n)=>mockSlot(n)===M.cfg.slot;
 function mockStepCPU(M){ if(mockDone(M)) return false; const n=mockNext(M); if(mockIsMine(M,n)) return false; const p=mockChoose(M,n,false); if(!p) return false; mockPush(M,n,p); return true; }
@@ -1236,6 +1261,17 @@ function mockCSV(M,scope){
     L.push([x.n,mockRound(x.n),x.slot,teamName(M,x.slot),mockIsMine(M,x.n)?"yes":"",r.name,r.position,r.school,r.draft_year,r.consensus_rank,x.p.mr,r.proj_y1,r.proj_y2,r.proj_y3,r.band_y3].map(csvCell).join(",")); }
   return L.join("\n");
 }
+function mockGradePanel(M){
+  const G=mockGrade(M); if(!G.rows.length) return "";
+  const ol=gradeLetter(G.overall), best=G.rows.slice().sort((a,b)=>b.P-a.P)[0], worst=G.rows.slice().sort((a,b)=>a.P-b.P)[0];
+  const vtxt=r=>r.diffM===0?"Right at the model's rank":r.diffM>0?`Value: the model ranked him ${r.diffM} spot${r.diffM>1?"s":""} higher`:`Reach: the model ranked him ${-r.diffM} spot${r.diffM<-1?"s":""} lower`;
+  const rows=G.rows.map(r=>`<tr><td class="num">${r.x.n}<small>Rd ${mockRound(r.x.n)}</small></td><td><b>${esc(r.x.p.r.name)}</b><small>${esc(r.x.p.r.position)} · ${esc(r.x.p.r.school||"")}</small></td><td>Model #${r.x.p.mr} · Board #${r.x.p.cr}<small>${vtxt(r)}</small></td>${G.rows[0].N!=null?`<td>${esc(r.nTxt)}</td>`:""}<td class="num">${letterChip(gradeLetter(r.P))}</td></tr>`).join("");
+  return `<div class="panel"><h3>Draft grade${M.myTeam?" for "+esc(M.myTeam):""}</h3><div class="gcard">${letterChip(ol,1)}<div><div><b>${G.rows.length} pick${G.rows.length>1?"s":""}</b>${M.myTeam?"":' · team needs not counted (you drafted without choosing a team)'}</div>
+   <div class="note" style="margin:2px 0 0">Best pick: <b>${esc(best.x.p.r.name)}</b> (${gradeLetter(best.P)}) · Weakest: <b>${esc(worst.x.p.r.name)}</b> (${gradeLetter(worst.P)})</div></div></div>
+   <div class="tablewrap"><table class="gtab"><thead><tr><th class="num">Pick</th><th>Player</th><th>Value</th>${G.rows[0].N!=null?"<th>Team need</th>":""}<th class="num">Grade</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="note" style="margin-top:8px">How it is graded: <b>Value</b> compares where you took him with his rank (70% the model's rank, 30% the consensus board), judged by the ratio so early picks are held to a tighter standard. Taking a player right at his rank is a solid B; reaching drops the grade, getting a faller raises it.${M.myTeam?" <b>Team need</b> (40% of the grade) comes from your depth chart as it stood before the draft: High need counts most, a solid position least, and a second pick at the same position counts less. Early rounds count more in the overall grade.":""}</div></div>`;
+}
+const mockTeams=()=>S.rost?[...new Set(S.rost.map(r=>r.team))].filter(Boolean):[];
 function mockSetup(){
   const c=S.mockCfg; const yrs=[...new Set(ROWS.map(r=>r.draft_year))].sort((a,b)=>b-a); if(!c.cls) c.cls=String(yrs[0]);
   const slots=Array.from({length:TEAMS},(_,i)=>i+1);
@@ -1246,6 +1282,7 @@ function mockSetup(){
      <div><label for="mc-cls">Draft class</label><select id="mc-cls" style="width:100%">${yrs.map(y=>`<option value="${y}" ${String(y)===c.cls?"selected":""}>${y}</option>`).join("")}</select></div>
      <div><label for="mc-slot">Your pick (1-32)</label><select id="mc-slot" style="width:100%">${slots.map(n=>`<option value="${n}" ${n===c.slot?"selected":""}>Pick ${n}</option>`).join("")}</select></div>
      ${S.dnd?`<div class="dice-row"><span class="d32" id="d32">${c.slot}</span><button class="btn primary" id="d32-roll">Roll the d32</button><span class="hint" id="d32-msg">${c.rolled?`The dice gave you pick ${c.slot}.`:"Let the dice decide where you pick."}</span></div>`:""}
+     <div style="grid-column:1/-1"><label for="mc-team">Draft as</label><select id="mc-team" style="width:100%"><option value="">No team (grade on value only)</option>${mockTeams().map(t=>`<option value="${esc(t)}" ${t===c.team?"selected":""}>${esc(t)}</option>`).join("")}</select><div class="hint">${mockTeams().length?"Pick one of your teams and the draft is graded against that team's needs too.":"Load your rosters in the Teams tab to enable this."}</div></div>
      <div><label for="mc-rounds">Rounds</label><select id="mc-rounds" style="width:100%">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===c.rounds?"selected":""}>${n} round${n>1?"s":""}</option>`).join("")}</select></div>
    </div>
    <div class="form">
@@ -1267,7 +1304,7 @@ function mockSetup(){
    </div>
    <button class="btn primary" id="mc-go" ${c.source==="loaded"&&!c.loaded?"disabled":""}>Start the draft</button></div>`;
   const bind=(id,fn,ev="onchange")=>{ const el=$(id); if(el) el[ev]=fn; };
-  bind("#mc-cls",e=>{c.cls=e.target.value;}); bind("#mc-slot",e=>{c.slot=+e.target.value;c.rolled=false;}); bind("#mc-rounds",e=>{c.rounds=+e.target.value;});
+  bind("#mc-cls",e=>{c.cls=e.target.value;}); bind("#mc-slot",e=>{c.slot=+e.target.value;c.rolled=false;}); bind("#mc-rounds",e=>{c.rounds=+e.target.value;}); bind("#mc-team",e=>{c.team=e.target.value;});
   bind("#d32-roll",()=>{ const d=$("#d32"), b=$("#d32-roll"); if(!d||b.disabled) return; b.disabled=true; d.classList.add("roll"); let n=0; const fin=1+Math.floor(Math.random()*TEAMS);
     const tick=()=>{ d.textContent=1+Math.floor(Math.random()*TEAMS); if(++n<14) setTimeout(tick,60+n*14); else { d.classList.remove("roll"); c.slot=fin; c.rolled=true; mockSetup(); } }; tick(); },"onclick");
   bind("#mc-source",e=>{c.source=e.target.value;mockSetup();}); bind("#mc-metric",e=>{c.metric=e.target.value;});
@@ -1292,6 +1329,7 @@ function renderMock(){
   h+=`<div class="btnrow">${done?"":`<button class="btn primary" id="k-tomine" ${mine||!myNext?"disabled":""}>Sim to my pick</button><button class="btn" id="k-one" ${mine?"disabled":""}>Sim 1 pick</button><button class="btn" id="k-auto" ${mine?"":"disabled"}>Auto-pick for me</button><button class="btn" id="k-rest">Auto-draft the rest</button>`}
     <button class="btn" id="k-undo" ${M.picks.length?"":"disabled"}>Undo 1 pick</button><button class="btn" id="k-rew" ${myPicks.length?"":"disabled"}>Back to my last pick</button><button class="btn" id="k-new">New mock</button></div>`;
   if(done){
+    h+=mockGradePanel(M);
     h+=`<div class="panel"><h3>Your picks</h3>${myPicks.map(x=>`<div class="plog me"><span class="n">${x.n}</span><span><b>${esc(x.p.r.name)}</b>${flagSyms(x.p.r)}<span class="sub2">${esc(x.p.r.position)} · ${esc(x.p.r.school||"")} · consensus #${x.p.cr}</span></span><span>${S.dnd?dch(x.p.r):pill(x.p.r.proj_y1)+" "+pill(x.p.r.proj_y3)}</span></div>`).join("")||'<div class="note">You made no picks.</div>'}</div>
       <div class="panel"><h3>Export</h3><div class="btnrow" style="margin-bottom:6px"><select id="x-scope" aria-label="Export scope"><option value="all" ${S.mockScope==="all"?"selected":""}>All picks</option><option value="mine" ${S.mockScope==="mine"?"selected":""}>My picks only</option></select><button class="btn primary" id="x-dl">Download CSV</button><button class="btn" id="x-copy">Copy CSV</button><button class="btn" id="x-show">${S.mockCsvOpen?"Hide":"Show"} CSV text</button><button class="btn" id="x-board">Save my picks as a board</button></div><div class="note" id="x-msg">Download works in the standalone file; in the hosted page use Copy CSV.</div>${S.mockCsvOpen?`<textarea readonly aria-label="Mock draft CSV">${esc(mockCSV(M,S.mockScope))}</textarea>`:""}</div>`;
   } else {
