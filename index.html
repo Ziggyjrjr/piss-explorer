@@ -269,6 +269,7 @@ textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height
 .panel{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
 .plog{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:4px 0;border-bottom:1px dotted var(--line);font-size:13px}
+.nflr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dotted var(--line);font-size:13px}.nflh small{color:var(--muted)}.nfll{color:var(--fg)}
 .gr{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border-radius:8px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .gr.ga{background:#d7efd9;color:#14532d}.gr.gb{background:#e3f0d2;color:#3f5f12}.gr.gc{background:#fbf0c8;color:#7a5a00}.gr.gd{background:#fde0c4;color:#8a3d00}.gr.gf{background:#f8d2d2;color:#8f1d1d}
 :root[data-theme="dark"] .gr.ga{background:#1f4a2a;color:#bdf0c6}:root[data-theme="dark"] .gr.gb{background:#33481b;color:#d6efae}:root[data-theme="dark"] .gr.gc{background:#4d4113;color:#f6e3a0}:root[data-theme="dark"] .gr.gd{background:#573418;color:#fbd2a8}:root[data-theme="dark"] .gr.gf{background:#5a2222;color:#f9bcbc}
@@ -536,6 +537,7 @@ const HELP={
  red_flags:["Flags","Data caveats, for example no_testing (no athletic testing yet) or ras_pending."],
  draft_pick:["Pick","Overall pick in the real draft. UDFA means undrafted. A dash means the draft has not happened yet."],
  upd_y3:["Updated Y3","Year-3 estimate that starts from his actual Madden rating (year 2 if he has one, else year 1) instead of draft-day inputs. Back-tested: typical miss 2–2.5 points vs 4–5 for the draft-day projection. Blank once Y3 is actual."],
+ nfl_pct_best:["NFL production","His best season in his first three NFL years: where his per-game production ranks among all NFL players at his position that season (6+ games). Box-score based; no offensive linemen, kickers or punters; blank if he has not played enough."],
  madden_y1:["Actual Y1","Actual end-of-rookie-season Madden overall, when it exists in your files."],
  madden_y2:["Actual Y2","Actual end-of-year-2 Madden overall, when available."],
  madden_y3:["Actual Y3","Actual end-of-year-3 Madden overall, when available."],
@@ -754,6 +756,7 @@ const COLS={
   {k:"proj_y1",l:"Proj Y1",num:1,f:r=>nf(r.proj_y1)},
   {k:"proj_y2",l:"Proj Y2",num:1,f:r=>nf(r.proj_y2)},
   {k:"proj_y3",l:"Proj Y3",num:1,f:r=>nf(r.proj_y3)},
+  {k:"nfl_pct_best",l:"NFL production",num:1,f:r=>nflPctChip(r.nfl_pct_best)},
   {k:"upd_y3",l:"Updated Y3",num:1,f:r=>{const u=updY3(r);return u==null?'<span class="dim">–</span>':nf(u);}},
   {k:"madden_status",l:"Status",f:r=>esc(r.madden_status||"")},
  ]};
@@ -878,6 +881,12 @@ function outcome(o){
   if(!s) s=`<span class="dim">proj Y3 ${nf(o.proj_y3)}</span>`;
   return s;
 }
+const ordn=v=>{ v=Math.round(v); const t=v%100; return v+((t>=11&&t<=13)?"th":({1:"st",2:"nd",3:"rd"})[v%10]||"th"); };
+const nflPctChip=v=>v==null?'<span class="dim">–</span>':`<span class="craps ${heat(v,[40,60,80,90])}">${ordn(v)}</span>`;
+function nflSec(r){ if(r.nfl_seasons==null) return "";
+  const rows=[1,2,3].map(h=>{ const g=r["nfl_games_y"+h]; if(g==null) return ""; const yr=(+r.draft_year)+h-1;
+    return `<div class="nflr"><span class="nflh">Year ${h} <small>${yr}</small></span><span class="nfll">${esc(r["nfl_line_y"+h]||"")}</span><span class="nflp">${nflPctChip(r["nfl_pct_y"+h])}</span></div>`; }).join("");
+  return `<div class="sec"><h3 data-tip="Real NFL box-score production in his first three seasons (nflverse). The badge is where his per-game production ranks among all NFL players at his position that season (6+ games). It is a rough, offense-and-defense-box-score measure: offensive linemen, kickers and punters have none, and the current season is still in progress.">Real NFL production</h3>${rows}<p class="dim" style="font-size:12px;margin:6px 0 0">Badge = percentile among NFL players at his position that season (higher is better).</p></div>`; }
 function madHist(r){ if(!MADEDS.length||!MADEDS.some(k=>r[k]!=null)) return "";
   return `<div class="mhist" title="Overall rating in each Madden edition. Past editions are launch ratings; the last one is the current file."><div class="mhl">By Madden edition</div><div class="mhr">${MADEDS.map(k=>`<span><small>M${k.slice(4)}</small>${pillI(r[k])}</span>`).join("")}</div></div>`; }
 function latest(o){return o.madden_y3??o.madden_y2??o.madden_y1;}
@@ -1045,7 +1054,7 @@ function dndSheet(r){
    <div><h4>Skills</h4>${SK.map(s=>`<div class="dsk"><span>${dots(s.lvl)}</span><b>${dsgn(s.b)}</b><i>${s.n} <small>(${s.d})</small></i></div>`).join("")}</div></div>
    <div class="dsh-tr"><p><b>${R}.</b> ${DRACE[R]}</p><p><b>${C.c}.</b> ${D.t}${C.alt?` <span class="dim">Could also pass for a ${C.alt}.</span>`:""}</p></div>
    <div class="note" style="margin-top:6px">Scores compare him with other ${PLUR[r.position]||esc(r.position)+"s"} in your data (6 to 20). Level comes from his ${esc(L.src.split(" ")[0]==="current"?"current Madden rating":"prospect grade")}. Class and race are a best guess from his style and body. ◆ means proficient, ◆◆ expertise.</div></div>`; }
-window.PISSDBG={ol:olFor,fl:flagsFor,rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel};
+window.PISSDBG={ol:olFor,fl:flagsFor,rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel,open:i=>openPlayer(i)};
 
 function openPlayer(i){
   S.sel=i; const r=ROWS[i]; const cp=comps(r);
@@ -1066,6 +1075,7 @@ function openPlayer(i){
    ${swSection(r)}
    <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("Bench press",r.bench!=null?Math.round(r.bench)+" reps":"–")}${kv("Shuttle",r.shuttle!=null?nf(r.shuttle,2)+" s":"–")}${kv("3-cone",r.cone3!=null?nf(r.cone3,2)+" s":"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
    <div class="sec"><h3 data-tip="${esc(SECHELP['Madden today'])}">Madden today</h3><div class="kv">${kv("Current rating",r.madden_ovr!=null?Math.round(r.madden_ovr):"–")}${kv("Status",esc(r.madden_status||"–"))}${kv("Actual Y1 / Y2 / Y3",[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / "))}${kv("Expected Y3 (incl. fall-out)",nf(r.exp_y3))}${updY3(r)!=null?kv("Updated Y3 (from his actual rating)",nf(updY3(r))):""}</div>${updY3(r)!=null?`<p class="dim" style="font-size:12px;margin:6px 0 0">Once a player has a real ${r.madden_y2!=null?"year-2":"rookie-year"} rating, that rating predicts his year 3 far better than the draft-day projection (typical miss about 2–2.5 points vs 4–5).</p>`:""}${madHist(r)}</div>
+   ${nflSec(r)}
    <div class="sec"><h3>Comparable ${esc(r.position)}s</h3>
      <div class="addrow" style="margin-bottom:6px"><label for="comp-mode" class="note">Match on</label><select id="comp-mode"><option value="style" ${S.compMode==="style"?"selected":""}>Style and athleticism</option><option value="rank" ${S.compMode==="rank"?"selected":""}>Include draft rank</option></select></div>
      <label class="tg"><input type="checkbox" id="cmp-out" ${S.compOnlyOutcomes?"checked":""}> Only players with Madden results</label>
@@ -1629,6 +1639,15 @@ function btHtml(){
   const gcell=(g)=>{ if(g.length<4) return '<td class="num dim">·</td>'; const m=mean(g.map(r=>Math.abs(err(r)))); const a=Math.min(.55,Math.max(0,(m-2)/8)); return `<td class="num" style="background:rgba(214,77,77,${a.toFixed(2)})"><b>${m.toFixed(1)}</b><small class="dim"> ${g.length}</small></td>`; };
   const gridPos=posList.filter(p=>rows.filter(r=>r.position===p).length>=8).sort((a,b)=>rows.filter(r=>r.position===b).length-rows.filter(r=>r.position===a).length);
   const gridTbl='<div class="tablewrap"><table><thead><tr><th>Position</th>'+yrs.map(y=>`<th class="num">${y}</th>`).join("")+'<th class="num">All</th></tr></thead><tbody>'+gridPos.map(p=>`<tr><td><b>${p}</b></td>${yrs.map(y=>gcell(rows.filter(r=>r.position===p&&r.draft_year===y))).join("")}${gcell(rows.filter(r=>r.position===p))}</tr>`).join("")+'</tbody></table></div>';
+  const nflTbl=(()=>{ const all=ROWS.filter(r=>r.nfl_pct_best!=null&&r.prospect_grade!=null&&r.consensus_rank!=null&&String(r.draft_year)<=String(Math.max(...ROWS.map(x=>+x.draft_year).filter(y=>y<2027))));
+    if(all.length<60) return '<p class="note">Real NFL stats are not in your results file yet. Re-run the pipeline (it downloads them) and upload the new piss_results.csv.</p>';
+    const cor=(a,b)=>{ const n=a.length,ma=mean(a),mb=mean(b); let sab=0,saa=0,sbb=0; for(let i=0;i<n;i++){ sab+=(a[i]-ma)*(b[i]-mb); saa+=(a[i]-ma)**2; sbb+=(b[i]-mb)**2; } return sab/Math.sqrt(saa*sbb||1); };
+    const resid=(y,x)=>{ const mx=mean(x),my=mean(y); let sxy=0,sxx=0; for(let i=0;i<x.length;i++){ sxy+=(x[i]-mx)*(y[i]-my); sxx+=(x[i]-mx)**2; } const b=sxy/(sxx||1); return y.map((v,i)=>v-my-b*(x[i]-mx)); };
+    const rowsT=[...new Set(all.map(r=>r.position))].sort().map(p=>{ const t=all.filter(r=>r.position===p); if(t.length<25) return null;
+      const lk=t.map(r=>Math.log(Math.min(300,r.consensus_rank))), pr=t.map(r=>r.nfl_pct_best), gr=t.map(r=>r.prospect_grade);
+      return {p,n:t.length,slot:-cor(lk,pr),grade:cor(gr,pr),part:cor(resid(pr,lk),resid(gr,lk))}; }).filter(Boolean);
+    const col=v=>`<td class="num"><b>${v>=0?"+":"−"}${Math.abs(v).toFixed(2)}</b></td>`;
+    return '<div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num" title="How well the draft slot (consensus rank) predicts real production">Draft slot</th><th class="num" title="How well the prospect grade predicts real production">Prospect grade</th><th class="num" title="What the grade adds after removing what the draft slot already tells you">Grade adds</th></tr></thead><tbody>'+rowsT.map(r=>`<tr><td><b>${r.p}</b></td><td class="num">${r.n}</td>${col(r.slot)}${col(r.grade)}${col(r.part)}</tr>`).join("")+'</tbody></table></div>'; })();
   const miss=(g,dir)=>g.slice().sort((a,b)=>dir*(err(b)-err(a))).slice(0,10).map(r=>`<tr class="clickrow" data-i="${r._i}"><td class="name">${esc(r.name)}<small>${esc(r.school||"")} · ${esc(r.position)} · ${r.draft_year}</small></td><td class="num">${r[B].toFixed(0)}</td><td class="num">${r[A]}</td><td class="num"><b>${f2(err(r))}</b></td></tr>`).join("");
   const mt=(t,g,dir)=>`<div><h3 style="margin:8px 0 4px">${t}</h3><div class="tablewrap"><table><thead><tr><th>Player</th><th class="num">Predicted</th><th class="num">Actual</th><th class="num">Miss</th></tr></thead><tbody>${miss(g,dir)}</tbody></table></div></div>`;
   return `${tabIntro("What this tab shows","This checks whether the model's Madden projections can be trusted. For every past draft class that now has real Madden ratings, the model is rebuilt <i>without</i> that class and asked to predict it blind. Each prediction is then compared with the player's real rating at the end of his "+hl+". Use the Rookie / Year 2 / Year 3 buttons to switch how far out the prediction looks.",[["Avg miss","The typical gap between the prediction and the real Madden overall, in rating points, ignoring direction. 2.0 means the prediction is usually about two points off. Lower is better."],["Position avg","What the avg miss would be if you ignored the player and simply guessed the average rating for his position. The model should beat this, and the difference is how much it adds."],["Published","The avg miss of the projections shown elsewhere in the Explorer. Those were fitted on these same classes, so they look a little better than they really are. Treat Avg miss as the honest number."],["Within 3 / 5","The share of players whose prediction landed within 3 (or 5) rating points of the real rating."],["Corr.","How well the predictions rank players against their real ratings. 1.00 is a perfect ordering, 0 is no relationship, and about 0.7 or higher is strong."],["Bias","The average of prediction minus real rating. Above zero means the model runs too high, below zero too low, and near zero is what you want."],["Miss","For a single player, prediction minus real rating. +8 means the model was 8 points too high on him."]],"Only players who have a Madden rating at that point are counted, so players who never reached the game are left out. New classes and later years appear as more ratings come in.")}
@@ -1639,6 +1658,7 @@ function btHtml(){
   <div class="tablewrap"><table><thead><tr><th>Position</th><th class="num">Players</th><th class="num">Avg miss</th><th class="num">Within 3</th><th class="num hm">Corr.</th><th class="num hm">Bias</th></tr></thead><tbody>${posRows}</tbody></table></div>
   <h2>By draft round</h2><p class="note">Same blind projections, grouped by where the player was drafted.${H===3?' "Inside range" = actual rating fell inside the likely range shown on the player card (±6.5, or ±8 for 1–2 college seasons).':''}</p>${roundTbl}
   <h2>Position by class</h2><p class="note">Average miss (Madden points) for each position in each class; the small number is how many players. Darker = bigger miss. Cells with fewer than 4 players are left blank.</p>${gridTbl}
+  <h2>Grades vs real NFL production</h2><p class="note">Does the prospect grade predict how players actually produced in the NFL (first three seasons, best season, ranked among NFL players at his position)? Numbers are correlations: higher is better. "Grade adds" is the grade's extra signal after removing what the draft slot already tells you. Only players who played 6+ games in a season are counted, so players who never got on the field are missing. Offensive linemen, kickers and punters have no box-score stats.</p>${nflTbl}
   <h2>Biggest misses</h2><div class="ctl"><label for="bt-pos">Position</label><select id="bt-pos"><option value="all">All positions</option>${posList.map(p=>`<option value="${p}" ${p===selPos?"selected":""}>${p}</option>`).join("")}</select></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">${mt("Rated too high (model over)",grpP,1)}${mt("Rated too low (model under)",grpP,-1)}</div>`;
 }
 function dvHtml(){
