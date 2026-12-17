@@ -269,7 +269,7 @@ textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;height
 .panel{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px;font-weight:600}
 .plog{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:4px 0;border-bottom:1px dotted var(--line);font-size:13px}
-.nflr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dotted var(--line);font-size:13px}.nflh small{color:var(--muted)}.nfll{color:var(--fg)}
+.nflr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dotted var(--line);font-size:13px}.nflh small{color:var(--muted)}.nfll{color:var(--fg)}.nflc{border-bottom:0;border-top:1px solid var(--line);margin-top:2px}
 .gr{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border-radius:8px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
 .gr.ga{background:#d7efd9;color:#14532d}.gr.gb{background:#e3f0d2;color:#3f5f12}.gr.gc{background:#fbf0c8;color:#7a5a00}.gr.gd{background:#fde0c4;color:#8a3d00}.gr.gf{background:#f8d2d2;color:#8f1d1d}
 :root[data-theme="dark"] .gr.ga{background:#1f4a2a;color:#bdf0c6}:root[data-theme="dark"] .gr.gb{background:#33481b;color:#d6efae}:root[data-theme="dark"] .gr.gc{background:#4d4113;color:#f6e3a0}:root[data-theme="dark"] .gr.gd{background:#573418;color:#fbd2a8}:root[data-theme="dark"] .gr.gf{background:#5a2222;color:#f9bcbc}
@@ -884,9 +884,10 @@ function outcome(o){
 const ordn=v=>{ v=Math.round(v); const t=v%100; return v+((t>=11&&t<=13)?"th":({1:"st",2:"nd",3:"rd"})[v%10]||"th"); };
 const nflPctChip=v=>v==null?'<span class="dim">–</span>':`<span class="craps ${heat(v,[40,60,80,90])}">${ordn(v)}</span>`;
 function nflSec(r){ if(r.nfl_seasons==null) return "";
-  const rows=[1,2,3].map(h=>{ const g=r["nfl_games_y"+h]; if(g==null) return ""; const yr=(+r.draft_year)+h-1;
+  const rows=[1,2,3,4,5,6,7].map(h=>{ const g=r["nfl_games_y"+h]; if(g==null) return ""; const yr=(+r.draft_year)+h-1;
     return `<div class="nflr"><span class="nflh">Year ${h} <small>${yr}</small></span><span class="nfll">${esc(r["nfl_line_y"+h]||"")}</span><span class="nflp">${nflPctChip(r["nfl_pct_y"+h])}</span></div>`; }).join("");
-  return `<div class="sec"><h3 data-tip="Real NFL box-score production in his first three seasons (nflverse). The badge is where his per-game production ranks among all NFL players at his position that season (6+ games). It is a rough, offense-and-defense-box-score measure: offensive linemen, kickers and punters have none, and the current season is still in progress.">Real NFL production</h3>${rows}<p class="dim" style="font-size:12px;margin:6px 0 0">Badge = percentile among NFL players at his position that season (higher is better).</p></div>`; }
+  const car=r.nfl_line_career&&r.nfl_seasons>1?`<div class="nflr nflc"><span class="nflh"><b>Career</b></span><span class="nfll"><b>${esc(r.nfl_line_career)}</b></span><span class="nflp"></span></div>`:"";
+  return `<div class="sec"><h3 data-tip="Real NFL box-score production for every season he has played (nflverse). The badge is where his per-game production ranks among all NFL players at his position that season (6+ games; no badge for a short season). It is a rough box-score measure: offensive linemen, kickers and punters have none, and the current season is still in progress.">Real NFL production</h3>${rows}${car}<p class="dim" style="font-size:12px;margin:6px 0 0">Badge = percentile among NFL players at his position that season (higher is better). The Players column and Back-test use his best of the first three seasons.</p></div>`; }
 function madHist(r){ if(!MADEDS.length||!MADEDS.some(k=>r[k]!=null)) return "";
   return `<div class="mhist" title="Overall rating in each Madden edition. Past editions are launch ratings; the last one is the current file."><div class="mhl">By Madden edition</div><div class="mhr">${MADEDS.map(k=>`<span><small>M${k.slice(4)}</small>${pillI(r[k])}</span>`).join("")}</div></div>`; }
 function latest(o){return o.madden_y3??o.madden_y2??o.madden_y1;}
