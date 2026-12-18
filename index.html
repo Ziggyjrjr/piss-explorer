@@ -1078,20 +1078,20 @@ function dndActual(r){ const rules=ACT_RULES[r.position];
   if(!sc.length) return {none:"Not enough attempts or catches yet to place him."};
   const top=sc[0], alt=sc[1]&&sc[1].c!==top.c?sc[1].c:(sc[2]?sc[2].c:null);
   return {c:top.c,ep:top.ep,alt,parts:top.parts.sort((x,y)=>y.w*y.p-x.w*x.p),games:a.games}; }
-function dndPanel(r){ const A=dndActual(r), tab=S.dtab==="act"?"act":"proj", P=dndClass(r), L=dndLevel(r), R=dndRace(r);
+function dndPanel(r){ const A=dndActual(r), P=dndClass(r), L=dndLevel(r), R=dndRace(r); if(S.dtabFor!==r._i){ S.dtab=null; S.dtabFor=r._i; }
+  const tab=(S.dtab==="act"||S.dtab==="proj")?S.dtab:(A.c?"act":"proj");
   const btn=(k,l)=>`<button class="chip" data-dpt="${k}" aria-pressed="${tab===k}">${l}</button>`;
   let body;
-  if(tab==="proj") body=dndSheet(r)+`<div class="note" style="margin-top:6px">This is his <b>projected</b> class: a guess from his college profile and combine numbers.${A&&A.c?` Check the <b>Actual class</b> tab to see what his NFL numbers say.`:""}</div>`;
+  if(tab==="proj") body=dndSheet(r)+`<div class="note" style="margin-top:6px">This is his <b>projected</b> class: a guess from his college profile and combine numbers.${A&&A.c?` His NFL numbers are on the <b>Actual class</b> tab.`:" He has not played enough NFL games to have an actual class yet."}</div>`;
   else if(!A.c) body=`<div class="note" style="padding:10px 0">${esc(A.none)}</div>`;
-  else { const same=A.c===P.c, D=DCLASS[A.c];
+  else { const same=A.c===P.c;
     const ev=A.parts.map(p=>{ const raw=p.raw==null?"":(ACT_FMT[p.k]?ACT_FMT[p.k](p.raw):(+p.raw).toFixed(2)); return `<div class="dsk"><span>${p.inv?"▼":"▲"}</span><b>${raw}</b><i>${ACT_FEAT[p.k]}${p.inv?" (low suits his style)":""} <small>(${ordn(p.p*100)} percentile among ${PLUR[r.position]||r.position+"s"})</small></i></div>`; }).join("");
-    body=`<div class="dsh-name">${esc(r.name)}</div><div class="dsh-line">${L.lv==null?"Unrated":"Level "+L.lv} ${R} ${A.c}</div><div class="dsh-sub">&ldquo;${esc(A.ep)}&rdquo; · actual class from ${Math.round(A.games)} NFL games</div>
-     <div class="note" style="margin:8px 0"><b>${same?"Matches his projection.":"Different from his projection."}</b> Projected: ${esc(P.c)} (&ldquo;${esc(P.ep)}&rdquo;). Actual: ${esc(A.c)}.${same?"":" His NFL play turned out to be a different style than his college profile suggested."}</div>
-     <h4>What his real numbers say</h4>${ev}<div class="dsh-tr"><p><b>${A.c}.</b> ${D.t}${A.alt?` <span class="dim">Next closest: ${A.alt}.</span>`:""}</p></div>
-     <div class="note" style="margin-top:6px">Class is worked out from his career NFL box-score numbers, ranked against other ${PLUR[r.position]||esc(r.position)+"s"} with ${ACT_MIN}+ games in your data. Race and ability scores still come from his body and testing.</div>`; }
-  return `<div class="sec dnd-sheet"><div class="group" style="margin:0 0 8px">${btn("proj","Projected class")}${btn("act","Actual class (NFL)")}</div>${body}</div>`; }
-function dndSheet(r){
-  const F=dndFeat(r), L=dndLevel(r), C=dndClass(r), R=dndRace(r), D=DCLASS[C.c], lv=L.lv, pb=lv==null?2:Math.ceil(lv/4)+1;
+    body=dndSheet(r,{c:A.c,ep:A.ep,alt:A.alt})+`<div class="note" style="margin:8px 0"><b>${same?"Matches his projection.":"Different from his projection."}</b> Projected: ${esc(P.c)} (&ldquo;${esc(P.ep)}&rdquo;). Actual: ${esc(A.c)} from ${Math.round(A.games)} NFL games.${same?"":" His NFL play turned out to be a different style than his college profile suggested."}</div>
+     <h4>What his real numbers say</h4>${ev}
+     <div class="note" style="margin-top:6px">His actual class comes from his career NFL box-score numbers, ranked against other ${PLUR[r.position]||esc(r.position)+"s"} with ${ACT_MIN}+ games in your data. Hit die and saving throws follow the class. Race, ability scores and skills still come from his body and testing.</div>`; }
+  return `<div class="sec dnd-sheet"><div class="group" style="margin:0 0 8px">${btn("proj","Projected class")}${btn("act",A.c?"Actual class (NFL)":"Actual class (not yet)")}</div>${body}</div>`; }
+function dndSheet(r,CO){
+  const F=dndFeat(r), L=dndLevel(r), C=CO||dndClass(r), R=dndRace(r), D=DCLASS[C.c], lv=L.lv, pb=lv==null?2:Math.ceil(lv/4)+1;
   const A=[["STR","Strength",F.pow,"Bench press, strength, weight and run skill"],["DEX","Dexterity",F.agi,"Speed, agility, 3-cone and shuttle"],["CON","Constitution",F.dur,"Durability and snap volume"],["INT","Intelligence",F.iq,"Awareness and position grade"],["WIS","Wisdom",F.tec,"Technique in his main skills"],["CHA","Charisma",F.hype,"Draft capital and hype"]]
     .map(([k,n,p,d])=>{ const s=dscore(p); return {k,n,s,m:dmod(s),d,est:F.est.includes(k)}; });
   const mod=k=>A.find(a=>a.k===k).m, P=(c,l)=>dpct(r,c,l);
