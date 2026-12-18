@@ -777,7 +777,7 @@ function dndStats(r){ const F=dndFeat(r), L=dndLevel(r), lv=L.lv, pb=lv==null?2:
   const P=(c,l)=>dpct(r,c,l);
   const SKL=[["Athletics","STR",F.pow],["Acrobatics","DEX",F.agi],["Perception","INT",davg([P("awareness"),P("pos_grade")])],["Insight","WIS",P("g_coverage")??F.tec],["Survival","CON",F.dur],["Intimidation","STR",davg([P("g_pass_rush"),P("g_run_defense")])??F.pow],["Sleight of Hand","DEX",F.hands],["Investigation","INT",F.tec],["Persuasion","CHA",F.hype],["Performance","CHA",F.prod]], sk={};
   for(const [n,k,q] of SKL){ const ex=q>=.9, pr=q>=.72; sk[n]={b:ab[k].m+(pr?pb:0)+(ex?pb:0),p:q==null?0:q}; } return {ab,sk}; }
-function dndEnsure(){ if(DNDN===ROWS.length) return; for(const r of ROWS){ const L=dndLevel(r); r.dnd_level=L.lv; r.dnd_src=L.src; r.dnd_class=dndClass(r).c; r.dnd_race=dndRace(r); const t=dndStats(r); r.dnd_ab=t.ab; r.dnd_sk=t.sk; } DNDN=ROWS.length; }
+function dndEnsure(){ if(DNDN===ROWS.length) return; LVC=null; RCS=null; ACP=null; for(const r of ROWS){ const L=dndLevel(r); r.dnd_level=L.lv; r.dnd_src=L.src; r.dnd_class=dndClass(r).c; r.dnd_race=dndRace(r); const t=dndStats(r); r.dnd_ab=t.ab; r.dnd_sk=t.sk; } DNDN=ROWS.length; }
 let DNDN=-1;
 function renderPlayers(){
   if(S.dnd&&S.preset!=="dnd"){ S.presetBefore=S.presetBefore||S.preset; S.preset="dnd"; } if(S.preset==="dnd"){ if(!S.dnd) S.preset="proj"; else dndEnsure(); }
@@ -1003,10 +1003,13 @@ function dndFeat(r){ if(r._dF) return r._dF; const p=r.position, P=(c,l,all)=>dp
   F.est=est; return r._dF=F; }
 const dstretch=p=>Math.max(0,Math.min(1,(p-.5)*1.3+.5));
 const dscore=p=>Math.round(6+14*dstretch(p)), dmod=s=>Math.floor((s-10)/2), dsgn=n=>(n>=0?"+":"")+n;
-function dndLevel(r){ const m=r.madden_last_ovr??r.madden_ovr, mv=m==null||m===""||isNaN(+m)||+m<=0?null:+m;
-  if(mv!=null) return {lv:Math.max(1,Math.min(20,Math.round(1+19*(mv-50)/49))),src:"current Madden rating "+Math.round(mv)};
+let LVC=null;
+function lvCache(){ if(LVC) return LVC; const m=[],g=[]; for(const r of ROWS){ const a=r.madden_last_ovr??r.madden_ovr; if(a!=null&&a!==""&&!isNaN(+a)&&+a>0) m.push(+a); const q=+r.prospect_grade; if(r.prospect_grade!=null&&r.prospect_grade!==""&&!isNaN(q)) g.push(q); } m.sort((x,y)=>x-y); g.sort((x,y)=>x-y); return LVC={m,g}; }
+const midRank=(arr,v)=>{ let lo=0,hi=arr.length; while(lo<hi){ const k=(lo+hi)>>1; if(arr[k]<v) lo=k+1; else hi=k; } const a=lo; hi=arr.length; let l2=lo; while(l2<hi){ const k=(l2+hi)>>1; if(arr[k]<=v) l2=k+1; else hi=k; } return arr.length?(a+l2)/2/arr.length:.5; };
+function dndLevel(r){ const m=r.madden_last_ovr??r.madden_ovr, mv=m==null||m===""||isNaN(+m)||+m<=0?null:+m, C=lvCache();
+  if(mv!=null&&C.m.length>50) return {lv:Math.max(1,Math.min(20,Math.round(1+19*midRank(C.m,mv)))),src:"current Madden rating "+Math.round(mv)};
   const g=+r.prospect_grade; if(r.prospect_grade==null||r.prospect_grade===""||isNaN(g)) return {lv:null,src:"no rating"};
-  return {lv:Math.max(1,Math.min(20,Math.round(1+19*(g-10)/90))),src:"prospect grade "+g.toFixed(0)}; }
+  return {lv:Math.max(1,Math.min(20,Math.round(1+19*midRank(C.g,g)))),src:"prospect grade "+g.toFixed(0)}; }
 const DCLASS={Barbarian:{hd:12,sv:["STR","CON"],t:"Rage: plays angry and wins with power."},Bard:{hd:8,sv:["DEX","CHA"],t:"Bardic Inspiration: the star who lifts the whole offense."},Cleric:{hd:8,sv:["WIS","CHA"],t:"Divine Guidance: reads the field and protects the flock."},
  Druid:{hd:8,sv:["INT","WIS"],t:"Wild Shape: an athlete who does not fit one mold."},Fighter:{hd:10,sv:["STR","CON"],t:"Second Wind: reliable, durable and well trained."},Monk:{hd:8,sv:["STR","DEX"],t:"Flurry of Blows: quick feet, quick hands, perfect balance."},
  Paladin:{hd:10,sv:["WIS","CHA"],t:"Lay on Hands: a leader who holds the line."},Ranger:{hd:10,sv:["STR","DEX"],t:"Hunter's Mark: locks onto a target and runs it down."},Rogue:{hd:8,sv:["DEX","INT"],t:"Sneak Attack: wins with timing and angles."},
@@ -1029,12 +1032,64 @@ function dndClass(r){ const F=dndFeat(r), p=r.position;
   sc.sort((a,b)=>b.v-a.v); return {c:sc[0].c,ep:sc[0].ep,alt:sc[1]&&sc[1].c!==sc[0].c?sc[1].c:(sc[2]?sc[2].c:null)}; }
 const DRACE={Human:"Versatile: no extreme build, adapts to any role.",Elf:"Graceful: tall, lean and light on his feet.",Dwarf:"Stout: short, thick and tough to move.",Halfling:"Lucky: small, slippery and hard to pin down.",Gnome:"Cunning: undersized, but plays smarter than the rest.",
  Dragonborn:"Draconic Heritage: elite pedigree and a powerful frame.",Orc:"Relentless Endurance: huge, strong and tough to keep down.",Goliath:"Powerful Build: tall, strong and built to dominate.",Tiefling:"Infernal Legacy: flashy tools with a wild ceiling."};
-function dndRace(r){ const F=dndFeat(r), p=r.position, flag=r.red_flags?1:0;
-  const s={Human:.56,Elf:.03+F.hA*.3+(1-F.wA)*.3+F.agi*.3+F.spd*.1,Dwarf:.03+((1-F.hA)*.35+F.wA*.35+F.pow*.3)*(F.haAbs<.5?1:.7),Halfling:((1-F.hA)*.5+F.agi*.3+(1-F.wA)*.2)*(F.haAbs<.45?1:.7)-.03,Gnome:((1-F.hA)*.4+F.iq*.4+F.tec*.2)*(F.haAbs<.45?1:.72)-.03,
-   Dragonborn:(F.hype*.25+F.ras*.3+F.pow*.2+F.spd*.25)*(F.hype>.8&&F.ras>.7?1.04:.94),Orc:F.wA*.4+F.pow*.4+F.dur*.2,Goliath:(F.hA*.4+F.pow*.4+F.wA*.2)*(F.haAbs>.55?1:.8)-.03,Tiefling:(F.ras*.35+(1-F.prod)*.3+flag*.2+F.hype*.15)*.9};
-  const k=Object.keys(s).sort((a,b)=>s[b]-s[a]); return k[0]; }
+let RCS=null;
+function raceRaw(r){ const F=dndFeat(r), flag=r.red_flags?1:0;
+  return {Elf:.03+F.hA*.3+(1-F.wA)*.3+F.agi*.3+F.spd*.1,Dwarf:.03+((1-F.hA)*.35+F.wA*.35+F.pow*.3)*(F.haAbs<.5?1:.7),Halfling:((1-F.hA)*.5+F.agi*.3+(1-F.wA)*.2)*(F.haAbs<.45?1:.7)-.03,Gnome:((1-F.hA)*.4+F.iq*.4+F.tec*.2)*(F.haAbs<.45?1:.72)-.03,
+   Dragonborn:(F.hype*.1+F.ras*.35+F.pow*.25+F.spd*.3)*(F.hype>.8&&F.ras>.7?1.04:.94),Human:1-(Math.abs(F.hA-.5)+Math.abs(F.wA-.5)+Math.abs(F.agi-.5)*.5+Math.abs(F.pow-.5)*.5),Orc:F.wA*.5+F.pow*.5,Goliath:(F.hA*.4+F.pow*.4+F.wA*.2)*(F.haAbs>.55?1:.8)-.03,Tiefling:(F.ras*.35+(1-F.prod)*.3+flag*.2+F.hype*.15)*.9}; }
+const RACE_OFF={"Elf": 0.14, "Dwarf": 0.19, "Halfling": 0.15, "Gnome": 0.23, "Dragonborn": 0.26, "Human": -0.59, "Orc": 0.09, "Goliath": -0.13, "Tiefling": -0.34};
+function raceZ(r){ const st=raceStats(), s=raceRaw(r), z={}; for(const k in s) z[k]=(s[k]-st[k].mu)/st[k].sd+(RACE_OFF[k]||0); return z; }
+function raceStats(){ if(RCS) return RCS; const acc={}; for(const r of ROWS){ if(["K","P","LS"].includes(r.position)) continue; const s=raceRaw(r); for(const k in s){ (acc[k]=acc[k]||[]).push(s[k]); } }
+  RCS={}; for(const k in acc){ const a=acc[k], mu=a.reduce((x,y)=>x+y,0)/a.length, sd=Math.sqrt(a.reduce((x,y)=>x+(y-mu)*(y-mu),0)/a.length)||1; RCS[k]={mu,sd}; } return RCS; }
+// each race is scored against its own typical range (z-score), so no one race swallows the top of the board
+function dndRace(r){ const z=raceZ(r);
+  const k=Object.keys(z).sort((a,b)=>z[b]-z[a]); return k[0]; }
 function dndAlign(r){ const F=dndFeat(r), law=F.dur>=.62?"Lawful":F.dur<=.38?"Chaotic":"Neutral", mor=r.red_flags?(F.prod>=.6?"Neutral":"Evil"):(F.hype>=.5?"Good":"Neutral");
   return law==="Neutral"&&mor==="Neutral"?"True Neutral":law+" "+mor; }
+
+// ---- ACTUAL class: worked out from his real NFL career numbers (nflverse), not his college profile ----
+const ACT_MIN=8, ACT_FEAT={ypa:"Yards per attempt",epa:"EPA per attempt",intr:"Interceptions per attempt",tdr:"TD passes per attempt",att:"Pass attempts per game",rush:"Rush yards per game",ypc:"Yards per carry",car:"Carries per game",rec:"Catches per game",tch:"Touches per game",ypt:"Yards per touch",rtd:"Touchdowns per game",ypr:"Yards per catch",catch:"Catch rate",tgt:"Targets per game",ypg:"Receiving yards per game",tdg:"Receiving TDs per game",sack:"Sacks per game",tfl:"Tackles for loss per game",hit:"QB hits per game",tkl:"Tackles per game",pd:"Passes defended per game",int:"Interceptions per game"};
+const ACT_FMT={ypa:v=>v.toFixed(1),epa:v=>(v>=0?"+":"")+v.toFixed(2),intr:v=>(v*100).toFixed(1)+"%",tdr:v=>(v*100).toFixed(1)+"%",catch:v=>Math.round(v*100)+"%",ypc:v=>v.toFixed(1),ypr:v=>v.toFixed(1),ypt:v=>v.toFixed(1)};
+const ACT_RULES={
+ QB:[["Wizard","Pocket Mage",{epa:.5,"-intr":.5}],["Ranger","Deep-ball Marksman",{ypa:.7,tdr:.3}],["Rogue","Scrambling Assassin",{rush:.8,epa:.2}],["Sorcerer","Gunslinging Natural",{tdr:.4,att:.3,intr:.3}],["Bard","Field General Showman",{att:.5,tdr:.3,epa:.2}]],
+ RB:[["Monk","Cutback Monk",{ypc:.6,ypt:.4}],["Barbarian","Between-the-tackles Bruiser",{car:.5,rtd:.5}],["Rogue","Shifty Rogue",{ypt:.4,rec:.3,ypc:.3}],["Bard","Pass-catching Bard",{rec:.7,ypt:.3}],["Fighter","Workhorse Fighter",{tch:.6,rtd:.4}]],
+ WR:[["Rogue","Route-running Assassin",{catch:.5,rec:.5}],["Ranger","Deep-threat Hunter",{ypr:.7,ypg:.3}],["Bard","Star Performer",{ypg:.5,tdg:.5}],["Paladin","Contested-catch Knight",{tdg:.5,tgt:.5}],["Monk","Slot Monk",{catch:.6,tgt:.2,"-ypr":.2}]],
+ TE:[["Fighter","Inline Fighter",{"-tgt":.4,catch:.6}],["Ranger","Seam-stretching Hunter",{ypr:.7,ypg:.3}],["Paladin","Mismatch Knight",{tdg:.5,tgt:.5}],["Barbarian","Blocking Berserker",{"-tgt":1}],["Rogue","Flex Rogue",{catch:.5,rec:.5}]],
+ EDGE:[["Rogue","Bendy Assassin",{sack:.7,hit:.3}],["Ranger","Pass-rush Hunter",{sack:.5,tfl:.5}],["Barbarian","Berserker",{tkl:.5,tfl:.5}],["Fighter","Edge-setting Fighter",{tkl:.7,tfl:.3}]],
+ DL:[["Fighter","Gap Fighter",{tkl:.7,tfl:.3}],["Barbarian","Pocket-crushing Berserker",{sack:.5,hit:.5}],["Monk","Quick-twitch Monk",{tfl:.6,sack:.4}],["Paladin","Immovable Anchor",{tkl:.5,hit:.2,tfl:.3}],["Druid","Shapeshifter",{sack:.3,tfl:.3,tkl:.4}]],
+ LB:[["Fighter","Run-stopping Fighter",{tkl:.6,tfl:.4}],["Cleric","Zone Cleric",{pd:.6,tkl:.4}],["Paladin","Defensive Captain",{tkl:.5,sack:.2,tfl:.3}],["Ranger","Coverage Tracker",{pd:.5,tfl:.2,tkl:.3}],["Barbarian","Blitzing Berserker",{sack:.6,tfl:.4}]],
+ CB:[["Rogue","Ballhawk Rogue",{int:.7,pd:.3}],["Ranger","Lockdown Tracker",{pd:.7,"-tkl":.3}],["Monk","Shutdown Monk",{pd:.4,"-tkl":.6}],["Fighter","Press Brawler",{tkl:.6,tfl:.4}],["Wizard","Zone Reader",{int:.4,pd:.4,tkl:.2}]],
+ S:[["Cleric","Deep Guardian",{int:.5,pd:.5}],["Paladin","Box Knight",{tkl:.6,tfl:.4}],["Ranger","Center-field Hunter",{int:.4,pd:.6}],["Wizard","Quarterback of the Secondary",{int:.6,tkl:.4}],["Druid","Hybrid Shapeshifter",{tkl:.3,int:.3,pd:.2,tfl:.2}]]};
+function actStats(r){ const G=+r.nfl_c_games; if(!(G>=ACT_MIN)) return null; const n=k=>+r["nfl_c_"+k]||0, att=n("attempts"), rec=n("receptions"), tg=n("targets"), car=n("carries"), tch=car+rec;
+  return {games:G, ypa:att>=100?n("passing_yards")/att:null, epa:att>=100?n("passing_epa")/att:null, intr:att>=100?n("passing_interceptions")/att:null, tdr:att>=100?n("passing_tds")/att:null, att:att/G, rush:n("rushing_yards")/G,
+   ypc:car>=30?n("rushing_yards")/car:null, car:car/G, rec:rec/G, tch:tch/G, ypt:tch>=30?(n("rushing_yards")+n("receiving_yards"))/tch:null, rtd:(n("rushing_tds")+n("receiving_tds"))/G,
+   ypr:rec>=15?n("receiving_yards")/rec:null, catch:tg>=20?rec/tg:null, tgt:tg/G, ypg:n("receiving_yards")/G, tdg:n("receiving_tds")/G,
+   sack:n("def_sacks")/G, tfl:n("def_tackles_for_loss")/G, hit:n("def_qb_hits")/G, tkl:n("tackles")/G, pd:n("def_pass_defended")/G, int:n("def_interceptions")/G}; }
+let ACP=null;
+function actPools(){ if(ACP) return ACP; ACP={}; for(const r of ROWS){ if(!ACT_RULES[r.position]) continue; const a=actStats(r); if(!a) continue; const P=ACP[r.position]=ACP[r.position]||{};
+    for(const k in ACT_FEAT){ if(a[k]!=null) (P[k]=P[k]||[]).push(a[k]); } }
+  for(const p in ACP) for(const k in ACP[p]) ACP[p][k].sort((x,y)=>x-y); return ACP; }
+function dndActual(r){ const rules=ACT_RULES[r.position];
+  if(!rules) return {none:["OT","IOL"].includes(r.position)?"Offensive linemen have no box-score stats, so his class can't be checked against real numbers.":"Kickers, punters and long snappers have no stats in this data."};
+  if(r.nfl_c_games==null||r.nfl_c_games==="") return {none:"No NFL games on record yet."};
+  const a=actStats(r); if(!a) return {none:"Only "+Math.round(+r.nfl_c_games)+" NFL game"+(+r.nfl_c_games===1?"":"s")+" so far. His actual class shows up after "+ACT_MIN+" games."};
+  const pool=actPools()[r.position]||{};
+  const pct=k=>{ const inv=k[0]==="-", kk=inv?k.slice(1):k, v=a[kk], arr=pool[kk]; if(v==null||!arr||arr.length<15) return null; const p=midRank(arr,v); return inv?1-p:p; };
+  const sc=rules.map(([c,ep,w])=>{ let v=0,wt=0; const parts=[]; for(const k in w){ const p=pct(k); if(p==null) continue; v+=w[k]*p; wt+=w[k]; const kk=k[0]==="-"?k.slice(1):k; parts.push({k:kk,inv:k[0]==="-",p:p,w:w[k],raw:a[kk]}); } return {c,ep,v:wt>=.5?v/wt:-1,parts}; }).filter(x=>x.v>=0).sort((x,y)=>y.v-x.v);
+  if(!sc.length) return {none:"Not enough attempts or catches yet to place him."};
+  const top=sc[0], alt=sc[1]&&sc[1].c!==top.c?sc[1].c:(sc[2]?sc[2].c:null);
+  return {c:top.c,ep:top.ep,alt,parts:top.parts.sort((x,y)=>y.w*y.p-x.w*x.p),games:a.games}; }
+function dndPanel(r){ const A=dndActual(r), tab=S.dtab==="act"?"act":"proj", P=dndClass(r), L=dndLevel(r), R=dndRace(r);
+  const btn=(k,l)=>`<button class="chip" data-dpt="${k}" aria-pressed="${tab===k}">${l}</button>`;
+  let body;
+  if(tab==="proj") body=dndSheet(r)+`<div class="note" style="margin-top:6px">This is his <b>projected</b> class: a guess from his college profile and combine numbers.${A&&A.c?` Check the <b>Actual class</b> tab to see what his NFL numbers say.`:""}</div>`;
+  else if(!A.c) body=`<div class="note" style="padding:10px 0">${esc(A.none)}</div>`;
+  else { const same=A.c===P.c, D=DCLASS[A.c];
+    const ev=A.parts.map(p=>{ const raw=p.raw==null?"":(ACT_FMT[p.k]?ACT_FMT[p.k](p.raw):(+p.raw).toFixed(2)); return `<div class="dsk"><span>${p.inv?"▼":"▲"}</span><b>${raw}</b><i>${ACT_FEAT[p.k]}${p.inv?" (low suits his style)":""} <small>(${ordn(p.p*100)} percentile among ${PLUR[r.position]||r.position+"s"})</small></i></div>`; }).join("");
+    body=`<div class="dsh-name">${esc(r.name)}</div><div class="dsh-line">${L.lv==null?"Unrated":"Level "+L.lv} ${R} ${A.c}</div><div class="dsh-sub">&ldquo;${esc(A.ep)}&rdquo; · actual class from ${Math.round(A.games)} NFL games</div>
+     <div class="note" style="margin:8px 0"><b>${same?"Matches his projection.":"Different from his projection."}</b> Projected: ${esc(P.c)} (&ldquo;${esc(P.ep)}&rdquo;). Actual: ${esc(A.c)}.${same?"":" His NFL play turned out to be a different style than his college profile suggested."}</div>
+     <h4>What his real numbers say</h4>${ev}<div class="dsh-tr"><p><b>${A.c}.</b> ${D.t}${A.alt?` <span class="dim">Next closest: ${A.alt}.</span>`:""}</p></div>
+     <div class="note" style="margin-top:6px">Class is worked out from his career NFL box-score numbers, ranked against other ${PLUR[r.position]||esc(r.position)+"s"} with ${ACT_MIN}+ games in your data. Race and ability scores still come from his body and testing.</div>`; }
+  return `<div class="sec dnd-sheet"><div class="group" style="margin:0 0 8px">${btn("proj","Projected class")}${btn("act","Actual class (NFL)")}</div>${body}</div>`; }
 function dndSheet(r){
   const F=dndFeat(r), L=dndLevel(r), C=dndClass(r), R=dndRace(r), D=DCLASS[C.c], lv=L.lv, pb=lv==null?2:Math.ceil(lv/4)+1;
   const A=[["STR","Strength",F.pow,"Bench press, strength, weight and run skill"],["DEX","Dexterity",F.agi,"Speed, agility, 3-cone and shuttle"],["CON","Constitution",F.dur,"Durability and snap volume"],["INT","Intelligence",F.iq,"Awareness and position grade"],["WIS","Wisdom",F.tec,"Technique in his main skills"],["CHA","Charisma",F.hype,"Draft capital and hype"]]
@@ -1047,7 +1102,7 @@ function dndSheet(r){
   const s40=dnum(r,"40yd"), spd=s40!=null?Math.max(20,Math.min(60,30+Math.round((4.65-s40)*40/5)*5)):30;
   const box=(l,v,s)=>`<div class="dbox"><b>${v}</b><span>${l}</span>${s?`<small>${s}</small>`:""}</div>`;
   const dots=n=>n===2?"◆◆":n===1?"◆":"◇";
-  return `<div class="sec dnd-sheet"><div class="dsh-name">${esc(r.name)}</div>
+  return `<div class="dnd-in"><div class="dsh-name">${esc(r.name)}</div>
    <div class="dsh-line">${lv==null?"Unrated":"Level "+lv} ${R} ${C.c}</div><div class="dsh-sub">&ldquo;${esc(C.ep)}&rdquo; · ${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · ${dndAlign(r)}</div>
    <div class="dsh-top">${box("Level",lv==null?"–":lv,"from "+esc(L.src))}${box("Proficiency",dsgn(pb))}${box("Armor Class",ac)}${box("Hit Points",hp==null?"–":hp,"d"+D.hd+" hit die")}${box("Speed",spd+" ft",s40!=null?"40-yard "+s40.toFixed(2):"")}${box("Initiative",dsgn(mod("DEX")))}</div>
    <div class="dsh-abil">${A.map(a=>`<div class="dab" data-tip="${esc(a.n+"||"+a.d+(a.est?". Not enough data, so this one is estimated at average.":"")+" Compared with other "+(PLUR[r.position]||r.position+"s")+" in your data.")}"><span>${a.k}</span><b>${a.s}</b><em>${dsgn(a.m)}</em>${a.est?"<i>est.</i>":""}</div>`).join("")}</div>
@@ -1055,7 +1110,7 @@ function dndSheet(r){
    <div><h4>Skills</h4>${SK.map(s=>`<div class="dsk"><span>${dots(s.lvl)}</span><b>${dsgn(s.b)}</b><i>${s.n} <small>(${s.d})</small></i></div>`).join("")}</div></div>
    <div class="dsh-tr"><p><b>${R}.</b> ${DRACE[R]}</p><p><b>${C.c}.</b> ${D.t}${C.alt?` <span class="dim">Could also pass for a ${C.alt}.</span>`:""}</p></div>
    <div class="note" style="margin-top:6px">Scores compare him with other ${PLUR[r.position]||esc(r.position)+"s"} in your data (6 to 20). Level comes from his ${esc(L.src.split(" ")[0]==="current"?"current Madden rating":"prospect grade")}. Class and race are a best guess from his style and body. ◆ means proficient, ◆◆ expertise.</div></div>`; }
-window.PISSDBG={ol:olFor,fl:flagsFor,rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel,open:i=>openPlayer(i)};
+window.PISSDBG={raceZ:raceZ,act:r=>dndActual(r),ol:olFor,fl:flagsFor,rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel,open:i=>openPlayer(i)};
 
 function openPlayer(i){
   S.sel=i; const r=ROWS[i]; const cp=comps(r);
@@ -1067,7 +1122,7 @@ function openPlayer(i){
      ${headline(r)}<div style="margin-top:8px">${flagChips(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}${r.position_switched?'<span class="tag">position switcher</span>':""}${r.provisional?'<span class="tag">provisional data</span>':""}${r.red_flags?`<span class="tag">${esc(r.red_flags)}</span>`:""}</div></div>
      <button class="x" id="close" aria-label="Close">×</button></div>
    <div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
-   ${S.dnd?dndSheet(r):""}
+   ${S.dnd?dndPanel(r):""}
    <div class="sec"><h3 data-tip="${esc(SECHELP['Projected Madden rating'])}">Projected Madden rating</h3>${r.proj_y1==null?'<div class="note">No projection for kickers, punters and long snappers.</div>':chart(r)+`<div class="note">Dots are projections; diamonds are actual end-of-year ratings where they exist. Trajectory: ${esc(r.trajectory||"–")}${r.traj_change!=null?` (${r.traj_change>0?"+":""}${r.traj_change} pts over three years)`:""}.</div>`}</div>
    ${r.proj_y1==null?"":`<div class="sec"><h3 data-tip="${esc(SECHELP['Chance of each band'])}">Chance of each band</h3>${bars(r)}</div>`}
    <div class="sec"><h3 data-tip="${esc(SECHELP['Scores'])}">Scores</h3><div class="hero">${bigPill(r.proj_y3)}<div><b>Projected year-3 Madden rating</b><small>The main grade. It is on the Madden scale, so it compares across positions.</small></div></div><div class="kv">${kv("Prospect grade",hs(r.prospect_grade,T_GRADEP))}${kv("CRAPS score",hs(r.craps_score,T_CRAPS))}${kv("PISS score",hs(r.piss_score,T_PISS)+(r.piss_tier?" · "+esc(r.piss_tier):""))}${kv("PFF position grade",hs(r.pos_grade,T_GRADE))}${kv("Rank score",hs(r.rank_score,T_RANKS))}${kv("RAS",hs(r.ras,T_RAS,2))}${kv("Key metric adj.",r.km_group?`${r.key_metric_adj>0?"+":""}${nf(r.key_metric_adj)} (${r.km_group})`:"–")}${kv("Post-draft adj.",nf(r.post_draft_adj))}${kv("Data quality",esc(r.data_quality||"–"))}</div></div>
@@ -1084,6 +1139,7 @@ function openPlayer(i){
      <div style="margin-top:8px">${cp.length?cp.map(c=>`<div class="comp" data-i="${c.o._i}"><div><b>${esc(c.o.name)}</b> <span class="dim">${c.o.draft_year} · #${c.o.consensus_rank??"–"} · ${esc(c.o.school||"")}</span></div><div class="sim" title="Similarity">${c.sim}%</div><div class="o">${outcome(c.o)}</div></div>`).join(""):'<div class="note">Not enough data to find comps.</div>'}</div>
      <div class="note" style="margin-top:6px">${S.compMode==="rank"?"Similarity uses draft rank, PFF grade, CRAPS score, RAS, weight and 40 time, compared within the same position.":"Similarity uses PFF position grade, weight, 40 time, height, RAS, vertical, broad jump, key metric, age, and grade trend, compared within the same position. Draft rank is not used, so comps can come from very different draft spots, and the average result is a weaker forecast than the projection."}</div></div>`;
   $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail">${h}</aside>`;
+  document.querySelectorAll("[data-dpt]").forEach(b=>b.onclick=()=>{ S.dtab=b.dataset.dpt; openPlayer(i); });
   $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer;
   $("#ab-add").onclick=()=>{ let id=$("#ab-sel").value, b;
     if(id==="__new"||!S.boards.length) b=newBoard(`My ${r.draft_year} board`,String(r.draft_year),[]); else b=S.boards.find(x=>x.id===id);
