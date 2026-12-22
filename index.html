@@ -2650,7 +2650,7 @@ const sdPickLab=x=>{ const p=x.p, r=x.r; if(r==="UDFA") return "UDFA #"+p; const
 function lgDrafts(){
   if(!S.sdata) return '<div class="empty">The draft history has not loaded. This view reads <b>shadow_drafts.json</b>, which sits next to the page.</div>';
   const all=sdBuild(), yrs=Object.keys(S.sdata).sort(), cur=S.sdYear==="all"||yrs.includes(S.sdYear)?S.sdYear:yrs[yrs.length-1]; S.sdYear=cur;
-  const tm=S.sdTeam||"any", view=cur==="all"?"ours":(S.sdView||"full");
+  const sel=(S.sdTeam&&S.sdTeam!=="any"?String(S.sdTeam).split(",").filter(Boolean):[]);
   const pool=all.filter(o=>(cur==="all"||o.y===cur));
   const ours=pool.filter(o=>o.x.s);
   const TEAMS=[["vipers","Da Vindow Vipers","Vipers"],["bengals","Bengalorians","Bengos"],["lions","20th Maine Lions","Lions"]];
@@ -2660,11 +2660,11 @@ function lgDrafts(){
     return `<tr><td class="name"><span class="sdsw" style="background:${RADC[k]}"></span><b>${sh}</b></td><td class="num">${m.length}</td><td class="num hm">${first}</td><td class="num">${(()=>{ const g=sdAvg(lr.map(o=>o.r.prospect_grade)); return g==null?"–":gradeChip(g); })()}</td><td class="num">${(()=>{ const g=sdAvg(mad); return g==null?"–":bigPill(g); })()}</td><td class="num">${mad.length?mad.filter(v=>+v>=75).length+' <span class="dim">of '+mad.length+'</span>':'–'}</td></tr>`; }).join("");
   const sumTbl=`<div class="tablewrap" style="max-width:640px"><table><thead><tr><th>Team</th><th class="num" data-tip="Picks||How many players the team took in the shadow draft, in the years shown.">Picks</th><th class="num hm" data-tip="First-rounders||Picks made in round 1.">Round 1</th><th class="num" data-tip="Average prospect grade||The model's average prospect grade for the players picked, at the time of the draft.">Avg grade</th><th class="num" data-tip="Average rating now||Average latest Madden overall for picked players who have a Madden rating.">Avg rating now</th><th class="num" data-tip="Starter-level players||Picked players whose latest Madden overall is 75 or higher.">75+ now</th></tr></thead><tbody>${sum}</tbody></table></div>`;
   const ychips=yrs.slice().reverse().map(v=>`<button class="chip" data-sdy="${v}" aria-pressed="${v===cur}">${v}</button>`).join(" ")+` <button class="chip" data-sdy="all" aria-pressed="${cur==="all"}">All years</button>`;
-  const tchips=`<button class="chip" data-sdt="any" aria-pressed="${tm==="any"}">All teams</button> `+TEAMS.map(([k,f,sh])=>`<button class="chip" data-sdt="${k}" aria-pressed="${tm===k}"><span class="rsw" style="background:${RADC[k]}"></span>${sh}</button>`).join(" ");
-  const vchips=cur==="all"?"":`<button class="chip" data-sdv="full" aria-pressed="${view==="full"}">Full draft</button> <button class="chip" data-sdv="ours" aria-pressed="${view==="ours"}">Our picks only</button>`;
+  const tchips=`<button class="chip" data-sdt="any" aria-pressed="${sel.length===0}">All teams</button> `+TEAMS.map(([k,f,sh])=>`<button class="chip" data-sdt="${k}" aria-pressed="${sel.includes(k)}"><span class="rsw" style="background:${RADC[k]}"></span>${sh}</button>`).join(" ");
+  const vchips="";
   let rows;
-  if(view==="ours") rows=pool.filter(o=>o.x.s&&(tm==="any"||o.k===tm));
-  else rows=tm==="any"?pool:pool.filter(o=>!o.x.s||o.k===tm); // full draft: with a team chosen, only that team's picks stay among the real ones
+  if(sel.length) rows=pool.filter(o=>o.x.s&&sel.includes(o.k)); // team chips: only those teams' picks
+  else rows=cur==="all"?pool.filter(o=>o.x.s):pool; // no team chosen: the whole draft with our picks colored in
   const lim=S.sdLimit||400, shown=rows.slice(0,lim);
   let lastR=null, h="";
   for(const o of shown){ const x=o.x, r=o.r, sh=!!x.s, rd=String(x.r);
@@ -2679,7 +2679,7 @@ function lgDrafts(){
   const more=rows.length>lim?`<button class="btn more" id="sd-more">Show ${Math.min(400,rows.length-lim)} more</button>`:"";
   return `<h2>How each team's drafts have gone</h2><p class="note">${cur==="all"?"All shadow drafts, 2020 to "+yrs[yrs.length-1]+".":"The "+cur+" shadow draft."} Click a player for his card.</p>${sumTbl}
    <h2>${cur==="all"?"Every shadow pick":cur+" draft"}</h2><div class="group" style="margin-bottom:6px">${ychips}</div><div class="group" style="margin-bottom:6px">${tchips}</div>${vchips?`<div class="group" style="margin-bottom:8px">${vchips}</div>`:""}
-   <p class="note" style="margin:0 0 6px">Our picks are colored by team and sit between the real picks (a pick marked 13.5 was made between real picks 13 and 14). “Real draft” shows where that player actually went.</p>${tbl}${more}`;
+   <p class="note" style="margin:0 0 6px">${sel.length?"Showing only the picks of the teams selected.":"Showing every pick, with our teams’ picks colored in."} Our picks sit between the real picks (a pick marked 13.5 was made between real picks 13 and 14). “Real draft” shows where that player actually went. Select one or more teams to see only their picks.</p>${tbl}${more}`;
 }
 /* ---------- Deep dive: filter, sort and search every stat ---------- */
 const DDSTATS=[
@@ -2843,7 +2843,7 @@ function renderLeague(){
   q("#lg-more",b=>b.onclick=()=>{ S.lgAll=b.dataset.k; keep(); });
   q("a[data-pi]",a=>a.onclick=e=>{ e.preventDefault(); openPlayer(+a.dataset.pi); });
   q("[data-sdy]",b=>b.onclick=()=>{ S.sdYear=b.dataset.sdy; S.sdLimit=0; keep(); });
-  q("[data-sdt]",b=>b.onclick=()=>{ S.sdTeam=b.dataset.sdt; S.sdLimit=0; keep(); });
+  q("[data-sdt]",b=>b.onclick=()=>{ const k=b.dataset.sdt; let a=(S.sdTeam&&S.sdTeam!=="any"?String(S.sdTeam).split(",").filter(Boolean):[]); if(k==="any") a=[]; else if(a.includes(k)) a=a.filter(x=>x!==k); else a.push(k); S.sdTeam=a.length?a.join(","):"any"; S.sdLimit=0; keep(); });
   q("[data-sdv]",b=>b.onclick=()=>{ S.sdView=b.dataset.sdv; S.sdLimit=0; keep(); });
   q("#sd-more",b=>b.onclick=()=>{ S.sdLimit=(S.sdLimit||400)+400; keep(); });
   q("tr.sdrow[data-i]",tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
