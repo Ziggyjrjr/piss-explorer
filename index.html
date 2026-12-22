@@ -342,6 +342,36 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 
 #main .ddf{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:6px}#main .ddf select{max-width:260px}
 #main .ddtbl td.num .ddp{display:block;font-size:10.5px;color:var(--muted);line-height:1.1}#main .ddtbl td.name{max-width:none;overflow:visible}#main .ddtbl td small{display:block}#main .ddtbl th{cursor:pointer}
+/* extra themes */
+:root[data-team="usa"]{--bg:#f4f6fb;--surface:#ffffff;--surface2:#e4eaf5;--fg:#0f1b3d;--muted:#55607e;--line:#d1d9ea;--accent:#b22234;--accent-fg:#ffffff;--accent-soft:#f8dce0;}
+@media (prefers-color-scheme:dark){:root[data-team="usa"]:not([data-theme="light"]){--bg:#0a1230;--surface:#111d48;--surface2:#182861;--fg:#eef1fa;--muted:#9aa6cc;--line:#27397a;--accent:#d63a49;--accent-fg:#ffffff;--accent-soft:#4a1f33;color-scheme:dark}}
+:root[data-team="usa"][data-theme="dark"]{--bg:#0a1230;--surface:#111d48;--surface2:#182861;--fg:#eef1fa;--muted:#9aa6cc;--line:#27397a;--accent:#d63a49;--accent-fg:#ffffff;--accent-soft:#4a1f33;color-scheme:dark}
+:root[data-team="goldsilver"]{--bg:#f1f1ee;--surface:#fdfdfb;--surface2:#e2e2dc;--fg:#25241f;--muted:#67655c;--line:#d3d2c8;--accent:#876c0f;--accent-fg:#ffffff;--accent-soft:#efe5b9;}
+@media (prefers-color-scheme:dark){:root[data-team="goldsilver"]:not([data-theme="light"]){--bg:#111214;--surface:#1a1b1e;--surface2:#25262a;--fg:#ececE6;--muted:#a3a39b;--line:#34353a;--accent:#d6b13a;--accent-fg:#17130a;--accent-soft:#3b3417;color-scheme:dark}}
+:root[data-team="goldsilver"][data-theme="dark"]{--bg:#111214;--surface:#1a1b1e;--surface2:#25262a;--fg:#ececE6;--muted:#a3a39b;--line:#34353a;--accent:#d6b13a;--accent-fg:#17130a;--accent-soft:#3b3417;color-scheme:dark}
+:root[data-team="royal"]{--bg:#f6f1fb;--surface:#ffffff;--surface2:#eadff4;--fg:#26133e;--muted:#66587f;--line:#dccfec;--accent:#5b2a99;--accent-fg:#ffffff;--accent-soft:#e6d9f6;}
+@media (prefers-color-scheme:dark){:root[data-team="royal"]:not([data-theme="light"]){--bg:#150b24;--surface:#20123a;--surface2:#2c1a4a;--fg:#f1eafb;--muted:#ab9dc8;--line:#3d2b60;--accent:#dcb64e;--accent-fg:#1a1005;--accent-soft:#3b2c55;color-scheme:dark}}
+:root[data-team="royal"][data-theme="dark"]{--bg:#150b24;--surface:#20123a;--surface2:#2c1a4a;--fg:#f1eafb;--muted:#ab9dc8;--line:#3d2b60;--accent:#dcb64e;--accent-fg:#1a1005;--accent-soft:#3b2c55;color-scheme:dark}
+:root[data-team="royal"] h1,:root[data-team="royal"] h2,:root[data-team="royal"] h3{font-family:Georgia,"Times New Roman",serif}
+:root[data-team="roman"]{--bg:#f2ece0;--surface:#fcf9f2;--surface2:#e5dcc9;--fg:#2b1e17;--muted:#706353;--line:#d8cbb2;--accent:#8f1d1d;--accent-fg:#ffffff;--accent-soft:#f1dad3;}
+@media (prefers-color-scheme:dark){:root[data-team="roman"]:not([data-theme="light"]){--bg:#1a1210;--surface:#251b18;--surface2:#31241f;--fg:#f2e9d9;--muted:#b4a38c;--line:#47362e;--accent:#d7aa3d;--accent-fg:#1c1208;--accent-soft:#3e2e1b;color-scheme:dark}}
+:root[data-team="roman"][data-theme="dark"]{--bg:#1a1210;--surface:#251b18;--surface2:#31241f;--fg:#f2e9d9;--muted:#b4a38c;--line:#47362e;--accent:#d7aa3d;--accent-fg:#1c1208;--accent-soft:#3e2e1b;color-scheme:dark}
+:root[data-team="roman"] h1,:root[data-team="roman"] h2,:root[data-team="roman"] h3{font-family:Georgia,"Times New Roman",serif}
+:root[data-team="future"]{--bg:#edf3f8;--surface:#ffffff;--surface2:#dce7f0;--fg:#0b1722;--muted:#4b6477;--line:#c4d4e2;--accent:#087e9a;--accent-fg:#ffffff;--accent-soft:#cdeef6;}
+@media (prefers-color-scheme:dark){:root[data-team="future"]:not([data-theme="light"]){--bg:#060b14;--surface:#0c1424;--surface2:#121e35;--fg:#dff6ff;--muted:#80a4b9;--line:#1c3050;--accent:#22e3ff;--accent-fg:#021016;--accent-soft:#0d3342;color-scheme:dark}}
+:root[data-team="future"][data-theme="dark"]{--bg:#060b14;--surface:#0c1424;--surface2:#121e35;--fg:#dff6ff;--muted:#80a4b9;--line:#1c3050;--accent:#22e3ff;--accent-fg:#021016;--accent-soft:#0d3342;color-scheme:dark}
+:root[data-team="future"] h1,:root[data-team="future"] h2,:root[data-team="future"] h3{font-family:"Eurostile","Bank Gothic","Segoe UI",system-ui,sans-serif}
+:root[data-team="office"]{--bg:#f3f2f1;--surface:#ffffff;--surface2:#ebe9e7;--fg:#201f1e;--muted:#605e5c;--line:#d2d0ce;--accent:#0f6cbd;--accent-fg:#ffffff;--accent-soft:#deecf9;}
+@media (prefers-color-scheme:dark){:root[data-team="office"]:not([data-theme="light"]){--bg:#1b1a19;--surface:#252423;--surface2:#323130;--fg:#f3f2f1;--muted:#a19f9d;--line:#3b3a39;--accent:#4aa0f0;--accent-fg:#04121f;--accent-soft:#10293f;color-scheme:dark}}
+:root[data-team="office"][data-theme="dark"]{--bg:#1b1a19;--surface:#252423;--surface2:#323130;--fg:#f3f2f1;--muted:#a19f9d;--line:#3b3a39;--accent:#4aa0f0;--accent-fg:#04121f;--accent-soft:#10293f;color-scheme:dark}
+:root[data-team="office"] h1,:root[data-team="office"] h2,:root[data-team="office"] h3{font-family:"Segoe UI",Calibri,system-ui,sans-serif}
+:root[data-team="sunset"]{--bg:#fbf1ee;--surface:#ffffff;--surface2:#f3e2dd;--fg:#2b1420;--muted:#7a5566;--line:#ead2cc;--accent:#be185d;--accent-fg:#ffffff;--accent-soft:#fadce8;}
+@media (prefers-color-scheme:dark){:root[data-team="sunset"]:not([data-theme="light"]){--bg:#1b0b16;--surface:#26121f;--surface2:#321a2b;--fg:#f7e8ee;--muted:#bf9aac;--line:#4a2740;--accent:#ff6f8f;--accent-fg:#1d060e;--accent-soft:#4a1c33;color-scheme:dark}}
+:root[data-team="sunset"][data-theme="dark"]{--bg:#1b0b16;--surface:#26121f;--surface2:#321a2b;--fg:#f7e8ee;--muted:#bf9aac;--line:#4a2740;--accent:#ff6f8f;--accent-fg:#1d060e;--accent-soft:#4a1c33;color-scheme:dark}
+:root[data-team="mono"]{--bg:#f4f4f2;--surface:#ffffff;--surface2:#e6e6e3;--fg:#111111;--muted:#5f5f5f;--line:#d2d2ce;--accent:#111111;--accent-fg:#ffffff;--accent-soft:#e2e2de;}
+@media (prefers-color-scheme:dark){:root[data-team="mono"]:not([data-theme="light"]){--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}}
+:root[data-team="mono"][data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}
+:root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
 </style>
 
 <div class="app">
@@ -2503,7 +2533,15 @@ const SETK="pissSettings.v1";
 const THEMES=[
  {id:"vipers",name:"Da Vindow Vipers",d:"Turf green on chalk, the original look.",sw:["#1d6b45","#62d391","#dcebe1","#18211b"]},
  {id:"bengals",name:"The Bengalorians",d:"Orange and black.",sw:["#fb5a1a","#c2410c","#0a0a0a","#f6f1ea"]},
- {id:"lions",name:"20th Maine Lions",d:"Union blue and brass on parchment, a Civil War look.",sw:["#1f3b63","#d9b25a","#0c1420","#f1eee4"]}];
+ {id:"lions",name:"20th Maine Lions",d:"Union blue and brass on parchment, a Civil War look.",sw:["#1f3b63","#d9b25a","#0c1420","#f1eee4"]},
+ {id:"usa",name:"Stars and Stripes",d:"Navy, red and white.",sw:["#b22234", "#d63a49", "#0a1230", "#f4f6fb"]},
+ {id:"goldsilver",name:"Gold and Silver",d:"Warm gold on silver gray, charcoal at night.",sw:["#876c0f", "#d6b13a", "#111214", "#f1f1ee"]},
+ {id:"royal",name:"Royalty",d:"Deep purple with gold.",sw:["#5b2a99", "#dcb64e", "#150b24", "#f6f1fb"]},
+ {id:"roman",name:"Roman",d:"Marble and imperial red, laurel gold after dark.",sw:["#8f1d1d", "#d7aa3d", "#1a1210", "#f2ece0"]},
+ {id:"future",name:"Futuristic",d:"Cool steel and neon cyan.",sw:["#087e9a", "#22e3ff", "#060b14", "#edf3f8"]},
+ {id:"office",name:"Office",d:"Clean gray and blue, like a spreadsheet.",sw:["#0f6cbd", "#4aa0f0", "#1b1a19", "#f3f2f1"]},
+ {id:"sunset",name:"Sunset",d:"Magenta and coral over warm cream.",sw:["#be185d", "#ff6f8f", "#1b0b16", "#fbf1ee"]},
+ {id:"mono",name:"Newsprint",d:"Black, white and gray.",sw:["#111111", "#f2f2f2", "#0d0d0d", "#f4f4f2"]}];
 function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false}; }catch(e){ return {team:"lions",mode:"auto",hl:true}; } }
 function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); }
 function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
@@ -2516,7 +2554,7 @@ dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){
 $("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
 function renderSettings(){ const c=getSet();
   $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Settings</h2>
-   <h3>Team theme</h3><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
+   <h3>Color theme</h3><p class="note" style="margin:0 0 8px">The first three are your teams. The rest are just for looks. Every theme has a light and a dark version (see below).</p><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
    <h3>Light or dark</h3><div class="group" style="margin-bottom:10px">${[["auto","Match my device"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="chip" data-md="${k}" aria-pressed="${k===c.mode}">${l}</button>`).join("")}</div>
    <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the Teams tab.</div>
