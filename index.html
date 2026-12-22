@@ -2530,7 +2530,7 @@ function renderGuide(){
 /* ---------- wiring ---------- */
 /* ---------- Online saving (Supabase). Everything still works from browser storage; signing in adds a copy online. ---------- */
 const SB_URL="https://zxnqzpsakerpsfwihsxb.supabase.co", SB_KEY="sb_publishable_Q1n-ty1s-kcVO0N7Eixl-Q_h-5rXYh8";
-const SB_KEYS=["pissBoards.v1","pissRosters.v1","pissDepth.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
+const SB_KEYS=["pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
 const SB_SESS="pissSbSession.v1", SB_META="pissSbMeta.v1";
 const _lsSet=Storage.prototype.setItem, _lsRem=Storage.prototype.removeItem;
 const sbLS={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ _lsSet.call(localStorage,k,v); }catch(e){} }, rem:k=>{ try{ _lsRem.call(localStorage,k); }catch(e){} } };
@@ -2538,7 +2538,7 @@ const sbMeta=()=>{ try{ return JSON.parse(sbLS.get(SB_META)||"{}"); }catch(e){ r
 const sbSaveMeta=m=>sbLS.set(SB_META,JSON.stringify(m));
 const sbSess=()=>{ try{ return JSON.parse(sbLS.get(SB_SESS)||"null"); }catch(e){ return null; } };
 const SBST={state:sbSess()?"idle":"out",msg:"",last:null,timer:null,dirty:new Set()};
-function sbTouch(k,removed){ if(!SB_KEYS.includes(k)) return; const m=sbMeta(); m[k]=Date.now(); sbSaveMeta(m); SBST.dirty.add(k); if(sbSess()){ clearTimeout(SBST.timer); SBST.timer=setTimeout(()=>sbPush().catch(()=>{}),1500); } }
+function sbTouch(k,removed){ if(k===SB_DEPTH){ sbDepthScan(false); if(sbSess()){ clearTimeout(SBST.timer); SBST.timer=setTimeout(()=>sbPushAll().catch(()=>{}),1500); } return; } if(!SB_KEYS.includes(k)) return; const m=sbMeta(); m[k]=Date.now(); sbSaveMeta(m); SBST.dirty.add(k); if(sbSess()){ clearTimeout(SBST.timer); SBST.timer=setTimeout(()=>sbPushAll().catch(()=>{}),1500); } }
 Storage.prototype.setItem=function(k,v){ _lsSet.call(this,k,v); if(this===window.localStorage) sbTouch(k); };
 Storage.prototype.removeItem=function(k){ _lsRem.call(this,k); if(this===window.localStorage) sbTouch(k,true); };
 async function sbRaw(path,opt,tok){ opt=opt||{}; const h=Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},opt.headers||{}); if(tok) h.Authorization="Bearer "+tok; return fetch(SB_URL+path,Object.assign({},opt,{headers:h})); }
@@ -2548,6 +2548,32 @@ async function sbSign(mode,email,pw){ const path=mode==="up"?"/auth/v1/signup":"
   if(!r.ok){ throw new Error(j.msg||j.error_description||j.message||"That did not work ("+r.status+")."); }
   if(!j.access_token){ throw new Error("Account created. Check your email to confirm it, then sign in."); }
   sbLS.set(SB_SESS,JSON.stringify({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000-60000,email:(j.user&&j.user.email)||email,uid:j.user&&j.user.id})); SBST.state="idle"; }
+async function sbPushAll(){ await sbPush(); await sbPushDepth(); }
+
+/* Depth charts are shared by the three team managers: everyone signed in can read them, only managers can change them. */
+const SB_DEPTH="pissDepth.v1";
+const sbHash=t=>{ let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return String(h); };
+const sbShadow=t=>/vindow|viper|bengal|maine|lion/i.test(String(t));
+function sbDepthRead(){ try{ const o=JSON.parse(sbLS.get(SB_DEPTH)||"null"); return o&&o.teams?o:{teams:{}}; }catch(e){ return {teams:{}}; } }
+function sbDepthScan(baseline){ const o=sbDepthRead(), m=sbMeta(); m.depth=m.depth||{};
+  for(const t of Object.keys(o.teams)){ if(!sbShadow(t)) continue; const h=sbHash(JSON.stringify(o.teams[t])), d=m.depth[t];
+    if(!d){ m.depth[t]={h,ts:baseline?0:Date.now(),dirty:baseline?0:1}; } else if(d.h!==h){ d.h=h; d.ts=Date.now(); d.dirty=1; } }
+  sbSaveMeta(m); }
+sbDepthScan(true);
+async function sbPushDepth(){ const s=sbSess(); if(!s||!SBST.mgr) return; const o=sbDepthRead(), m=sbMeta(); m.depth=m.depth||{};
+  const teams=Object.keys(m.depth).filter(t=>m.depth[t].dirty&&o.teams[t]); if(!teams.length) return;
+  const rows=teams.map(t=>({team:t,value:JSON.stringify(o.teams[t]),client_ts:m.depth[t].ts||Date.now(),updated_by:s.email||""}));
+  const r=await sbAuthed("/rest/v1/shared_depth?on_conflict=team",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
+  if(!r.ok){ SBST.msg="Could not share depth charts ("+r.status+")."+(r.status===404?" Run the second setup SQL.":""); throw new Error(await r.text()); }
+  teams.forEach(t=>{ m.depth[t].dirty=0; }); sbSaveMeta(m); SBST.last=Date.now(); sbStatusPaint(); }
+async function sbSyncDepth(){ const s=sbSess(); if(!s) return false; sbDepthScan(false);
+  if(SBST.mgr==null){ const r=await sbAuthed("/rest/v1/managers?select=user_id"); if(r.ok){ SBST.mgr=(await r.json()).length>0; SBST.depthOk=true; } else { SBST.mgr=false; SBST.depthOk=false; return false; } }
+  const r=await sbAuthed("/rest/v1/shared_depth?select=team,value,client_ts"); if(!r.ok){ SBST.depthOk=false; return false; } SBST.depthOk=true;
+  const remote=await r.json(), o=sbDepthRead(), m=sbMeta(); m.depth=m.depth||{}; let changed=false; const have=new Set();
+  for(const x of remote){ if(!sbShadow(x.team)) continue; have.add(x.team); const d=m.depth[x.team]||(m.depth[x.team]={h:"",ts:0,dirty:0});
+    if(+x.client_ts>(d.ts||0)){ try{ const v=JSON.parse(x.value); const h=sbHash(JSON.stringify(v)); if(h!==d.h){ o.teams[x.team]=v; changed=true; } d.h=h; d.ts=+x.client_ts; d.dirty=0; }catch(e){} } }
+  for(const t of Object.keys(o.teams)){ if(!sbShadow(t)||have.has(t)) continue; const d=m.depth[t]||(m.depth[t]={h:sbHash(JSON.stringify(o.teams[t])),ts:Date.now(),dirty:1}); if(!have.has(t)&&SBST.mgr){ d.dirty=1; if(!d.ts) d.ts=Date.now(); } }
+  if(changed) sbLS.set(SB_DEPTH,JSON.stringify(o)); sbSaveMeta(m); try{ await sbPushDepth(); }catch(e){} return changed; }
 async function sbPush(keys){ const s=sbSess(); if(!s) return; keys=keys||[...SBST.dirty]; if(!keys.length) return; const m=sbMeta();
   const rows=keys.map(k=>({user_id:s.uid,key:k,value:sbLS.get(k)??"",client_ts:m[k]||Date.now()}));
   const r=await sbAuthed("/rest/v1/user_data?on_conflict=user_id,key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
@@ -2558,13 +2584,14 @@ async function sbSync(){ const s=sbSess(); if(!s) return {changed:false}; SBST.s
     for(const k of SB_KEYS){ const x=rm.get(k), lt=m[k]||0, lv=sbLS.get(k);
       if(x&&+x.client_ts>lt){ if((x.value||"")!==(lv||"")){ if(x.value==="") sbLS.rem(k); else sbLS.set(k,x.value); changed=true; } m[k]=+x.client_ts; }
       else if(lv!=null&&(!x||lt>+x.client_ts)){ if(!lt) m[k]=Date.now(); push.push(k); } }
-    sbSaveMeta(m); if(push.length) await sbPush(push); SBST.state="idle"; SBST.last=Date.now(); SBST.msg=""; return {changed}; }
+    sbSaveMeta(m); if(push.length) await sbPush(push); try{ if(await sbSyncDepth()) changed=true; }catch(e){} SBST.state="idle"; SBST.last=Date.now(); SBST.msg=""; return {changed}; }
   catch(e){ SBST.state=sbSess()?"idle":"out"; SBST.msg=String(e.message||e); throw e; } finally{ sbStatusPaint(); } }
 function sbReloadOnce(){ let t=0; try{ t=+sessionStorage.getItem("pissSbReload")||0; }catch(e){} if(Date.now()-t<15000) return; try{ sessionStorage.setItem("pissSbReload",String(Date.now())); }catch(e){} location.reload(); }
 function sbInit(){ if(!sbSess()) return; sbSync().then(r=>{ if(r.changed) sbReloadOnce(); }).catch(()=>{}); }
 function sbStatusPaint(){ const el=document.getElementById("sb-status"); if(el) el.innerHTML=sbStatusHtml(); }
 function sbStatusHtml(){ const s=sbSess(); if(!s) return ""; const t=SBST.last?new Date(SBST.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):null;
-  return SBST.state==="busy"?"Syncing…":(SBST.msg?`<span class="down">${esc(SBST.msg)}</span>`:(t?`Saved online at ${t}.`:"Signed in."))+(SBST.dirty.size?" Changes waiting to save.":""); }
+  const role=SBST.depthOk===false?" Depth charts: not set up yet (run the second setup SQL).":SBST.mgr?" Depth charts: you are a manager and can edit the shared charts.":SBST.mgr===false?" Depth charts: view only. Ask the league owner to make you a manager.":"";
+  return SBST.state==="busy"?"Syncing…":(SBST.msg?`<span class="down">${esc(SBST.msg)}</span>`:(t?`Saved online at ${t}.`:"Signed in."))+(SBST.dirty.size?" Changes waiting to save.":"")+role; }
 function sbSettingsHtml(){ const s=sbSess();
   const intro='<p class="note" style="margin:0 0 8px">Sign in to keep your boards, rosters, depth charts and settings online. They then follow you to any phone or computer. Without signing in, everything still works and is saved in this browser only.</p>';
   if(s) return `<h3>Save online</h3>${intro}<div class="panel" style="padding:10px 12px;max-width:520px"><div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note" id="sb-status" style="margin:6px 0">${sbStatusHtml()}</div><div class="group"><button class="btn" id="sb-sync">Sync now</button><button class="btn" id="sb-out">Sign out</button></div></div>`;
