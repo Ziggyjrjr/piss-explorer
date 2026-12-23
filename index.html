@@ -372,6 +372,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 @media (prefers-color-scheme:dark){:root[data-team="mono"]:not([data-theme="light"]){--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}}
 :root[data-team="mono"][data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
+.sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
 </style>
 
 <div class="app">
@@ -392,6 +393,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
       <button id="v-settings" aria-pressed="false">Settings</button>
     </div>
     <span class="spacer"></span>
+    <button class="btn" id="sb-btn" aria-haspopup="dialog" aria-expanded="false" title="Sign in to save your boards and depth charts online">Sign in</button>
     <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D mode</button>
     <button class="btn" id="load">Load newer results…</button>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
@@ -2587,22 +2589,37 @@ async function sbSync(){ const s=sbSess(); if(!s) return {changed:false}; SBST.s
     sbSaveMeta(m); if(push.length) await sbPush(push); try{ if(await sbSyncDepth()) changed=true; }catch(e){} SBST.state="idle"; SBST.last=Date.now(); SBST.msg=""; return {changed}; }
   catch(e){ SBST.state=sbSess()?"idle":"out"; SBST.msg=String(e.message||e); throw e; } finally{ sbStatusPaint(); } }
 function sbReloadOnce(){ let t=0; try{ t=+sessionStorage.getItem("pissSbReload")||0; }catch(e){} if(Date.now()-t<15000) return; try{ sessionStorage.setItem("pissSbReload",String(Date.now())); }catch(e){} location.reload(); }
-function sbInit(){ if(!sbSess()) return; sbSync().then(r=>{ if(r.changed) sbReloadOnce(); }).catch(()=>{}); }
-function sbStatusPaint(){ const el=document.getElementById("sb-status"); if(el) el.innerHTML=sbStatusHtml(); }
+function sbInit(){ sbBtnPaint(); if(!sbSess()) return; sbSync().then(r=>{ if(r.changed) sbReloadOnce(); sbBtnPaint(); }).catch(()=>{}); }
+function sbStatusPaint(){ document.querySelectorAll(".sbst").forEach(el=>{ el.innerHTML=sbStatusHtml(); }); sbBtnPaint(); }
 function sbStatusHtml(){ const s=sbSess(); if(!s) return ""; const t=SBST.last?new Date(SBST.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):null;
   const role=SBST.depthOk===false?" Depth charts: not set up yet (run the second setup SQL).":SBST.mgr?" Depth charts: you are a manager and can edit the shared charts.":SBST.mgr===false?" Depth charts: view only. Ask the league owner to make you a manager.":"";
   return SBST.state==="busy"?"Syncing…":(SBST.msg?`<span class="down">${esc(SBST.msg)}</span>`:(t?`Saved online at ${t}.`:"Signed in."))+(SBST.dirty.size?" Changes waiting to save.":"")+role; }
+function sbBtnPaint(){ const b=document.getElementById("sb-btn"); if(!b) return; const s=sbSess(); if(!s){ b.textContent="Sign in"; b.classList.remove("on"); return; }
+  const n=String(s.email||"").split("@")[0]; b.textContent="● "+(n.length>14?n.slice(0,13)+"…":n)+(SBST.mgr?" · Manager":""); b.classList.add("on"); }
+const SB_INTRO='<p class="note" style="margin:0 0 8px">Sign in to keep your boards, rosters, depth charts and settings online, so they follow you to any phone or computer. Without signing in, everything still works and is saved in this browser only.</p>';
+function sbPanelHtml(){ const s=sbSess();
+  if(s) return `<div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note sbst" style="margin:6px 0">${sbStatusHtml()}</div><div class="group"><button class="btn" id="sb-sync">Sync now</button><button class="btn" id="sb-out">Sign out</button></div>`;
+  return `<div style="display:grid;gap:8px"><input id="sb-email" type="email" placeholder="Email" autocomplete="username" aria-label="Email"><input id="sb-pw" type="password" placeholder="Password (6 or more characters)" autocomplete="current-password" aria-label="Password"></div><div class="group" style="margin-top:8px"><button class="btn" id="sb-in">Sign in</button><button class="btn" id="sb-up">Create account</button></div><div class="note" id="sb-msg" style="margin-top:6px">New here? Pick an email and a password and click Create account.</div>`; }
 function sbSettingsHtml(){ const s=sbSess();
-  const intro='<p class="note" style="margin:0 0 8px">Sign in to keep your boards, rosters, depth charts and settings online. They then follow you to any phone or computer. Without signing in, everything still works and is saved in this browser only.</p>';
-  if(s) return `<h3>Save online</h3>${intro}<div class="panel" style="padding:10px 12px;max-width:520px"><div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note" id="sb-status" style="margin:6px 0">${sbStatusHtml()}</div><div class="group"><button class="btn" id="sb-sync">Sync now</button><button class="btn" id="sb-out">Sign out</button></div></div>`;
-  return `<h3>Save online</h3>${intro}<div class="panel" style="padding:10px 12px;max-width:520px"><div style="display:grid;gap:8px"><input id="sb-email" type="email" placeholder="Email" autocomplete="username" aria-label="Email"><input id="sb-pw" type="password" placeholder="Password (6 or more characters)" autocomplete="current-password" aria-label="Password"></div><div class="group" style="margin-top:8px"><button class="btn" id="sb-in">Sign in</button><button class="btn" id="sb-up">Create account</button></div><div class="note" id="sb-msg" style="margin-top:6px"></div></div>`; }
-function sbSettingsWire(){
-  const msg=t=>{ const e=$("#sb-msg"); if(e) e.textContent=t; };
+  return `<h3>Save online</h3>${SB_INTRO}<div class="panel" style="padding:10px 12px;max-width:520px">${s?`<div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note sbst" style="margin:6px 0">${sbStatusHtml()}</div>`:'<div class="note" style="margin:0 0 6px">You are not signed in.</div>'}<button class="btn" id="sb-open">${s?"Account and sync":"Sign in or create an account"}</button></div>`; }
+function sbPop(open){ let el=document.getElementById("sb-pop"); const b=document.getElementById("sb-btn");
+  if(open===false){ if(el) el.remove(); if(b) b.setAttribute("aria-expanded","false"); return; }
+  if(el) el.remove(); el=document.createElement("div"); el.id="sb-pop"; el.className="sbpop panel"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Account");
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Account</b><button class="btn" id="sb-x" aria-label="Close">✕</button></div>${sbPanelHtml()}`; document.body.appendChild(el); if(b) b.setAttribute("aria-expanded","true"); sbPopWire(); const f=$("#sb-email"); if(f) f.focus(); }
+function sbPopWire(){
+  const msg=t=>{ const e=$("#sb-msg"); if(e) e.textContent=t; }; const done=r=>{ sbPop(false); sbBtnPaint(); if(r&&r.changed) sbReloadOnce(); else render(); };
   const go=async mode=>{ const em=($("#sb-email").value||"").trim(), pw=$("#sb-pw").value||""; if(!em||pw.length<6){ msg("Enter your email and a password of at least 6 characters."); return; } msg("Working…");
-    try{ await sbSign(mode,em,pw); const r=await sbSync(); if(r.changed) sbReloadOnce(); else renderSettings(); }catch(e){ msg(String(e.message||e)); } };
+    try{ await sbSign(mode,em,pw); const r=await sbSync(); done(r); }catch(e){ msg(String(e.message||e)); } };
   const bi=$("#sb-in"); if(bi) bi.onclick=()=>go("in"); const bu=$("#sb-up"); if(bu) bu.onclick=()=>go("up");
+  ["sb-email","sb-pw"].forEach(id=>{ const e=document.getElementById(id); if(e) e.onkeydown=ev=>{ if(ev.key==="Enter") go("in"); }; });
   const bs=$("#sb-sync"); if(bs) bs.onclick=async()=>{ try{ const r=await sbSync(); if(r.changed) sbReloadOnce(); }catch(e){} };
-  const bo=$("#sb-out"); if(bo) bo.onclick=()=>{ sbLS.rem(SB_SESS); SBST.state="out"; renderSettings(); }; }
+  const bo=$("#sb-out"); if(bo) bo.onclick=()=>{ sbLS.rem(SB_SESS); SBST.state="out"; SBST.mgr=null; SBST.depthOk=undefined; sbPop(false); sbBtnPaint(); render(); };
+  const bx=$("#sb-x"); if(bx) bx.onclick=()=>sbPop(false); }
+function sbSettingsWire(){ const o=$("#sb-open"); if(o) o.onclick=()=>sbPop(true); }
+document.getElementById("sb-btn").onclick=()=>{ if(document.getElementById("sb-pop")) sbPop(false); else sbPop(true); };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") sbPop(false); });
+document.addEventListener("mousedown",e=>{ const p=document.getElementById("sb-pop"); if(p&&!p.contains(e.target)&&e.target.id!=="sb-btn"&&e.target.id!=="sb-open") sbPop(false); });
+sbBtnPaint();
 
 loadBoards();
 const SETK="pissSettings.v1";
