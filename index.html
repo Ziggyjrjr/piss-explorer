@@ -95,6 +95,11 @@ html[data-dnd="on"] #dnd-toggle{background:var(--accent);color:var(--accent-fg);
 header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 0 10px}
 h1{font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
 h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-transform:none;margin-left:10px}
+#oldtabs{display:none!important}
+.cmpb{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;width:20px;height:20px;line-height:16px;padding:0;margin:0 6px 0 0;cursor:pointer;font-size:13px;font-weight:700;vertical-align:middle}.cmpb:hover{border-color:var(--accent);color:var(--accent)}.cmpb.on{background:var(--accent);border-color:var(--accent);color:#fff}.cmpb.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#cmp-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:70;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);padding:8px 12px;max-width:min(94vw,760px)}#cmp-tray[hidden]{display:none}.cmpn{display:inline-block;background:var(--surface2);border-radius:6px;padding:2px 6px;margin:0 2px}.cmpn a{color:var(--muted);text-decoration:none;margin-left:2px}
+.subnav{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:2px 0 10px;margin:0 0 2px;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch}.subnav[hidden]{display:none}.subnav .chip{flex:0 0 auto}
+#s-guide,#s-settings{min-width:34px;padding:6px 8px}#s-guide[aria-pressed="true"],#s-settings[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:8px}
 .tabs button{border:0;background:transparent;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--muted)}
 .tabs button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -397,7 +402,13 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 <div class="app">
   <header class="top">
     <h1>PISS Explorer <small id="stamp"></small></h1>
-    <div class="tabs" role="group" aria-label="View">
+    <div class="tabs" id="secnav" role="group" aria-label="Sections">
+      <button id="s-home" aria-pressed="false">Home</button>
+      <button id="s-players" aria-pressed="false">Players</button>
+      <button id="s-draft" aria-pressed="false">Draft</button>
+      <button id="s-psl" aria-pressed="false">PSL</button>
+    </div>
+    <div class="tabs" id="oldtabs" aria-hidden="true">
       <button id="v-home" aria-pressed="false">Home</button>
       <button id="v-players" aria-pressed="false">Players</button>
       <button id="v-deep" aria-pressed="false">Deep dive</button>
@@ -418,11 +429,15 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
     </div>
     <span class="spacer"></span>
     <div id="hs-wrap"><input type="search" id="hs-q" placeholder="Find a player…  ( / )" aria-label="Find a player" autocomplete="off"><div id="hs-res" hidden></div></div>
+    <button class="btn" id="s-guide" title="Guide: what everything means" aria-label="Guide" aria-pressed="false">?</button>
+    <button class="btn" id="s-settings" title="Settings" aria-label="Settings" aria-pressed="false">&#9881;</button>
     <button class="btn" id="sb-btn" aria-haspopup="dialog" aria-expanded="false" title="Sign in to save your boards and depth charts online">Sign in</button>
     <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D mode</button>
     <button class="btn" id="load">Load newer results…</button>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
   </header>
+
+  <nav class="subnav" id="subnav" aria-label="Pages in this section" hidden></nav>
 
   <div class="bar" id="bar2">
     <input type="search" id="q" placeholder="Search player or school" aria-label="Search player or school">
@@ -555,6 +570,7 @@ function sync(){
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
   for(const v of ["home","notes","players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
   { const mv=["compare","notes","classes","value","guide","settings"], nm=$("#nav-more"); if(nm){ const on=mv.includes(S.view); nm.setAttribute("aria-pressed",String(on)); nm.innerHTML=(on?$("#v-"+S.view).textContent:"More")+" &#9662;"; } }
+  try{ navPaint(); }catch(e){}
   const filt=S.view==="players"||S.view==="board";
   $("#bar1").style.display=filt&&S.fOpen?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
   try{ const tg=filterTags(), ft=$("#f-tags"), tb=$("#f-toggle");
@@ -1563,6 +1579,30 @@ let npBusy=false; setInterval(()=>{ if(sbSess()&&!NPLOADED&&!npBusy){ npBusy=tru
     else if(e.key==="Escape"){ done(); } };
   document.addEventListener("keydown",e=>{ if(e.key==="/"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")&&!(document.activeElement||{}).isContentEditable){ e.preventDefault(); q.focus(); q.select(); } });
 })();
+/* ---------- compare tray ---------- */
+const CMPVIEWS=["players","board","deep","value","classes"];
+function cmpMark(){ try{ if(CMPVIEWS.includes(S.view)) document.querySelectorAll("#main tr[data-i] td.name").forEach(td=>{ const tr=td.closest("tr"), i=+tr.dataset.i; let b=td.querySelector(".cmpb"); if(!b){ b=document.createElement("button"); b.type="button"; b.className="cmpb"; b.dataset.cmp=i; b.title="Add to Compare (up to 3)"; b.setAttribute("aria-label","Add to Compare"); td.insertBefore(b,td.firstChild); } const on=S.cmp.includes(i); b.classList.toggle("on",on); b.textContent=on?"\u2713":"+"; }); cmpTrayPaint(); }catch(e){} }
+function cmpTrayPaint(){ let t=document.getElementById("cmp-tray"); if(!t){ t=document.createElement("div"); t.id="cmp-tray"; document.body.appendChild(t); }
+  S.cmp=S.cmp.filter(i=>ROWS[i]); const show=S.cmp.length>0&&CMPVIEWS.includes(S.view); t.hidden=!show; if(!show) return;
+  t.innerHTML=`<span><b>Compare</b> ${S.cmp.map(i=>`<span class="cmpn">${esc(ROWS[i].name)} <a href="#" data-cx="${i}" title="Remove" aria-label="Remove">&times;</a></span>`).join(" ")} <span class="dim">${S.cmp.length}/${CMP_MAX}</span></span><span><button class="btn primary" id="cmp-open"${S.cmp.length<2?" disabled title=\"Pick at least two\"":""}>Open compare</button> <button class="btn" id="cmp-clr2">Clear</button></span>`;
+  t.querySelectorAll("[data-cx]").forEach(a=>a.onclick=e=>{ e.preventDefault(); cmpToggle(+a.dataset.cx); cmpMark(); });
+  $("#cmp-open").onclick=()=>{ closeDrawer(); navGo("compare"); }; $("#cmp-clr2").onclick=()=>{ S.cmp=[]; cmpMark(); }; }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".cmpb"); if(!b) return; e.stopPropagation(); e.preventDefault(); const i=+b.dataset.cmp; if(!cmpToggle(i)){ b.title="You can compare up to 3 at a time. Remove one first."; b.classList.add("shake"); setTimeout(()=>b.classList.remove("shake"),400); } cmpMark(); },true);
+/* ---------- sections and sub-pages ---------- */
+const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"]]]];
+const SUBK="pissSub.v1";
+function secOf(v){ for(const [k,,L] of SECS){ if(k===v||L.some(x=>x[0]===v)) return k; } return ""; }
+function subLast(){ try{ return JSON.parse(localStorage.getItem(SUBK)||"{}")||{}; }catch(e){ return {}; } }
+function navGo(view){ const b=document.getElementById("v-"+view); if(b) b.click(); }
+function navPaint(){ const cur=secOf(S.view);
+  for(const [k] of SECS){ const b=document.getElementById("s-"+k); if(b) b.setAttribute("aria-pressed",String(cur===k)); }
+  for(const v of ["guide","settings"]){ const b=document.getElementById("s-"+v); if(b) b.setAttribute("aria-pressed",String(S.view===v)); }
+  const sec=SECS.find(x=>x[0]===cur), sn=document.getElementById("subnav"); if(!sn) return;
+  if(cur&&sec[2].length){ try{ const L=subLast(); L[cur]=S.view; localStorage.setItem(SUBK,JSON.stringify(L)); }catch(e){}
+    sn.hidden=false; sn.innerHTML=sec[2].map(([v,l])=>`<button class="chip" data-sv="${v}" aria-pressed="${S.view===v}">${l}</button>`).join("");
+    sn.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>navGo(b.dataset.sv)); } else { sn.hidden=true; sn.innerHTML=""; } }
+(function(){ for(const [k,,L] of SECS){ const b=document.getElementById("s-"+k); if(!b) continue; b.onclick=()=>{ if(k==="home") return navGo("home"); const last=subLast()[k]; navGo(L.some(x=>x[0]===last)?last:L[0][0]); }; }
+  const g=document.getElementById("s-guide"), st=document.getElementById("s-settings"); if(g) g.onclick=()=>navGo("guide"); if(st) st.onclick=()=>navGo("settings"); })();
 /* ---------- Home ---------- */
 const HOMEK="pissMyTeam.v1", LASTK="pissLast.v1";
 const VIEWNAME={notes:"Notes",players:"Players",board:"Big board",mine:"My boards",mock:"Mock draft",compare:"Compare",classes:"Classes",value:"Sleepers/busts",teams:"PSL",league:"League",deep:"Deep dive",guide:"Guide",settings:"Settings"};
@@ -1597,7 +1637,7 @@ function renderHome(){
     <div style="display:grid;gap:10px">${homeTeamCard()}${last?`<div class="panel"><h3 style="margin-top:0">Pick up where you left off</h3><button class="btn primary" id="h-last">${esc(VIEWNAME[last.view])}${tabL?" · "+esc(tabL):""}</button></div>`:""}</div>
     <div style="display:grid;gap:10px">${homeRoomsCard()}<div class="panel"><h3 style="margin-top:0">Your boards</h3>${b?`<div><b>${esc(b.name)}</b> <small class="dim">${b.items.length} player${b.items.length===1?"":"s"}</small></div><div class="btnrow" style="margin-top:6px"><button class="btn" data-hg="mine">Open my boards</button></div>`:'<p class="note">You have no boards yet. Add players to a board from any player\'s detail panel.</p><button class="btn" data-hg="mine">Make a board</button>'}</div></div></div>
    <h3 style="margin:16px 0 6px">Jump to</h3><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${tiles.map(([k,l,d])=>`<button class="hometile" data-hg="${k}"><b>${l}</b><span class="dim">${d}</span></button>`).join("")}</div>
-   <p class="note" style="margin-top:14px">${esc($("#stamp").textContent||"")}. The Guide and Settings are under <b>More</b> at the top.</p></div>`;
+   <p class="note" style="margin-top:14px">${esc($("#stamp").textContent||"")}. The Guide (<b>?</b>) and Settings (<b>&#9881;</b>) are at the top right.</p></div>`;
   const q=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn);
   q("[data-hg]",x=>x.onclick=()=>homeGo(x.dataset.hg));
   q("[data-hgt]",x=>x.onclick=()=>{ S.tmTeam=homeMyTeam(); S.tmPick=""; try{ localStorage.setItem("pissTeamTab.v1",x.dataset.hgt); }catch(e){} homeGo("teams",x.dataset.hgt); });
@@ -3228,7 +3268,7 @@ function teamNote(){ try{
   d.innerHTML='The team filter needs your rosters, and none are loaded in this browser yet. Rosters are saved per browser, so a new device, a different link or a different copy of the file starts empty. <button class="btn" id="nr-go">Import on the PSL tab</button>';
   mn.insertBefore(d,mn.firstChild); document.getElementById("nr-go").onclick=()=>{S.view="teams";render();};
 }catch(e){} }
-function markRostered(){ try{ decorateHeaders(); teamNote(); shMark(); mockBarEnsure();
+function markRostered(){ cmpMark(); try{ decorateHeaders(); teamNote(); shMark(); mockBarEnsure();
   if(!getSet().hl) return; const m=rosterOwners(); if(!m||!m.size) return;
   document.querySelectorAll("#main [data-i]").forEach(el=>{ const o=m.get(+el.dataset.i); if(!o||el.classList.contains("fn")||el.classList.contains("tm")) return;
     el.classList.add("tm","tm-"+o.key); el.title=(el.title?el.title+" · ":"")+o.team;
