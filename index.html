@@ -96,6 +96,11 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:
 h1{font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
 h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-transform:none;margin-left:10px}
 #oldtabs{display:none!important}
+.banrow{display:flex;flex-wrap:wrap;gap:16px}
+.ban{--bc:#555;width:158px;padding:12px 10px 38px;text-align:center;color:#fff;background:linear-gradient(180deg,var(--bc),color-mix(in srgb,var(--bc) 70%,#000));clip-path:polygon(0 0,100% 0,100% 100%,50% 90%,0 100%);position:relative}
+.ban .bantop{font-size:10px;letter-spacing:.14em;font-weight:700;opacity:.9}.ban .banlogo{height:64px;display:flex;align-items:center;justify-content:center;margin:8px 0 4px}.ban .banlogo img{max-width:64px;max-height:64px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.ban .banlogo span{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.ban .banyr{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:.02em}.ban .bannm{font-size:12px;font-weight:600;margin-top:2px;line-height:1.2}.ban .banrec{font-size:12px;opacity:.9;margin-top:2px}
 .cmpb{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;width:20px;height:20px;line-height:16px;padding:0;margin:0 6px 0 0;cursor:pointer;font-size:13px;font-weight:700;vertical-align:middle}.cmpb:hover{border-color:var(--accent);color:var(--accent)}.cmpb.on{background:var(--accent);border-color:var(--accent);color:#fff}.cmpb.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 #cmp-tray{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:70;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -10px rgba(0,0,0,.45);padding:8px 12px;max-width:min(94vw,760px)}#cmp-tray[hidden]{display:none}@media(max-width:640px){#cmp-tray{left:8px;right:8px;transform:none;max-width:none;bottom:8px;padding:8px 10px;gap:8px}#cmp-tray>span:first-child{flex:1 1 100%}#cmp-tray>span:last-child{display:flex;gap:8px;width:100%}#cmp-tray>span:last-child .btn{flex:1}}
 .cmpn{display:inline-block;background:var(--surface2);border-radius:6px;padding:2px 6px;margin:0 2px}.cmpn a{color:var(--muted);text-decoration:none;margin-left:2px}
@@ -418,6 +423,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
       <button id="v-mock" aria-pressed="false">Mock draft</button>
       <button id="v-teams" aria-pressed="false">PSL</button>
       <button id="v-league" aria-pressed="false">League</button>
+      <button id="v-banners" aria-pressed="false">Banners</button>
       <span class="morewrap"><button id="nav-more" aria-haspopup="true" aria-expanded="false" aria-pressed="false">More &#9662;</button>
       <div class="navmenu" id="nav-menu" role="menu" hidden>
       <button id="v-compare" aria-pressed="false">Compare</button>
@@ -569,7 +575,7 @@ function sync(){
   document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
   document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(teamHas(S.team,b.dataset.v))));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
-  for(const v of ["home","notes","players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
+  for(const v of ["home","banners","notes","players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
   { const mv=["compare","notes","classes","value","guide","settings"], nm=$("#nav-more"); if(nm){ const on=mv.includes(S.view); nm.setAttribute("aria-pressed",String(on)); nm.innerHTML=(on?$("#v-"+S.view).textContent:"More")+" &#9662;"; } }
   try{ navPaint(); }catch(e){}
   const filt=S.view==="players"||S.view==="board";
@@ -1589,8 +1595,25 @@ function cmpTrayPaint(){ let t=document.getElementById("cmp-tray"); if(!t){ t=do
   t.querySelectorAll("[data-cx]").forEach(a=>a.onclick=e=>{ e.preventDefault(); cmpToggle(+a.dataset.cx); cmpMark(); });
   $("#cmp-open").onclick=()=>{ closeDrawer(); navGo("compare"); }; $("#cmp-clr2").onclick=()=>{ S.cmp=[]; cmpMark(); }; }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".cmpb"); if(!b) return; e.stopPropagation(); e.preventDefault(); const i=+b.dataset.cmp; if(!cmpToggle(i)){ b.title="You can compare up to 3 at a time. Remove one first."; b.classList.add("shake"); setTimeout(()=>b.classList.remove("shake"),400); } cmpMark(); },true);
+/* ---------- championship banners ---------- */
+function bannerData(){ const L=S.league; if(!L||!L.seasons) return []; const out=[];
+  for(const y of Object.keys(L.seasons).sort()){ const R=L.seasons[y].results; if(!R||!R.rows) continue; const c=R.cols, ti=c.indexOf("TEAM"), ri=c.indexOf("RECORD"), si=c.indexOf("LEAGUE STANDING"), pi=c.findIndex(x=>/^PF/.test(x)); if(ti<0||ri<0) continue;
+    const rows=R.rows.map(r=>{ const m=String(r[ri]).match(/^(\d+)-(\d+)(?:-(\d+))?/); const w=m?+m[1]:0,l=m?+m[2]:0,t=m&&m[3]?+m[3]:0; const pf=String(r[pi]||"").split("/").map(x=>parseFloat(x)); return {team:r[ti],rec:String(r[ri]).replace(/\s*\(.*\)/,""),pct:(w+t/2)/Math.max(1,w+l+t),diff:(pf[0]||0)-(pf[1]||0),stand:+r[si]||99}; });
+    rows.sort((a,b)=>b.pct-a.pct||b.diff-a.diff||a.stand-b.stand); if(rows.length) out.push({year:y,team:rows[0].team,rec:rows[0].rec,runner:rows[1]&&rows[1].team}); }
+  return out; }
+function bannerHtml(b,small){ const k=TMK(b.team), col=RADC[k]||"#555", lg=imgGet(imgKeyLogo(b.team)); const ini=b.team.replace(/^\d+\w*\s+/,"").split(/\s+/).map(w=>w[0]).join("").slice(0,3).toUpperCase();
+  return `<div class="ban${small?" sm":""}" style="--bc:${col}"><div class="bantop">PSL CHAMPIONS</div><div class="banlogo">${lg?`<img src="${lg}" alt="">`:`<span>${esc(ini)}</span>`}</div><div class="banyr">${esc(b.year)}</div><div class="bannm">${esc(b.team)}</div><div class="banrec">${esc(b.rec)}</div></div>`; }
+function renderBanners(){ const B=bannerData();
+  if(!B.length){ $("#main").innerHTML=`<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">Championship banners</h2>${emp("No seasons loaded yet","Banners are built from league_data.json. They appear once it loads.","")}</div>`; return; }
+  const cnt=new Map(); B.forEach(b=>cnt.set(b.team,(cnt.get(b.team)||0)+1)); const tot=[...cnt.entries()].sort((a,b)=>b[1]-a[1]);
+  const mgr=SBST.mgr;
+  $("#main").innerHTML=`<div class="guide" style="max-width:1100px"><h2 style="margin-top:6px">Championship banners</h2>
+   <p class="note" style="margin:0 0 10px">The PSL champion each season is the team with the best record of the three. Ties go to point differential.${mgr?" Managers can add a team logo on the Teams page and it shows on the banner.":""}</p>
+   <div class="group" style="margin-bottom:12px">${tot.map(([t,n])=>`<span class="stag sm" style="margin:0 6px 4px 0;font-size:13px;padding:3px 8px">${esc(t)}: ${n} title${n===1?"":"s"}</span>`).join("")}</div>
+   <div class="banrow">${B.slice().reverse().map(b=>bannerHtml(b)).join("")}</div></div>`; }
+function bannerTitles(team){ return bannerData().filter(b=>b.team===team).length; }
 /* ---------- sections and sub-pages ---------- */
-const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"]]]];
+const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"],["banners","Banners"]]]];
 const SUBK="pissSub.v1";
 function secOf(v){ for(const [k,,L] of SECS){ if(k===v||L.some(x=>x[0]===v)) return k; } return ""; }
 function subLast(){ try{ return JSON.parse(localStorage.getItem(SUBK)||"{}")||{}; }catch(e){ return {}; } }
@@ -1606,7 +1629,7 @@ function navPaint(){ const cur=secOf(S.view);
   const g=document.getElementById("s-guide"), st=document.getElementById("s-settings"); if(g) g.onclick=()=>navGo("guide"); if(st) st.onclick=()=>navGo("settings"); })();
 /* ---------- Home ---------- */
 const HOMEK="pissMyTeam.v1", LASTK="pissLast.v1";
-const VIEWNAME={notes:"Notes",players:"Players",board:"Big board",mine:"My boards",mock:"Mock draft",compare:"Compare",classes:"Classes",value:"Sleepers/busts",teams:"PSL",league:"League",deep:"Deep dive",guide:"Guide",settings:"Settings"};
+const VIEWNAME={banners:"Banners",notes:"Notes",players:"Players",board:"Big board",mine:"My boards",mock:"Mock draft",compare:"Compare",classes:"Classes",value:"Sleepers/busts",teams:"PSL",league:"League",deep:"Deep dive",guide:"Guide",settings:"Settings"};
 function homeMyTeam(){ try{ return localStorage.getItem(HOMEK)||""; }catch(e){ return ""; } }
 function homeLast(){ try{ const o=JSON.parse(localStorage.getItem(LASTK)||"null"); return o&&VIEWNAME[o.view]?o:null; }catch(e){ return null; } }
 function homeRemember(){ if(!S.view||S.view==="home") return; try{ localStorage.setItem(LASTK,JSON.stringify({view:S.view,tab:S.view==="teams"?S.tmTab:S.view==="league"?S.lgTab:S.view==="classes"?S.clsTab:""})); }catch(e){} }
@@ -1622,7 +1645,7 @@ function homeTeamCard(){ const R=S.rost, teams=R?[...new Set(R.map(x=>x.team))]:
    <div style="display:flex;flex-wrap:wrap;gap:18px;margin:8px 0"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:26px;line-height:1.2">${pg==null?"–":gradeChip(pg)}</div></div>
     <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:26px;line-height:1.2">${S.dnd?(lv==null?"–":"Lv "+Math.round(lv)):(md==null?"–":bigPill(md))}</div></div>
     <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:26px;line-height:1.2">${y3==null?"–":pv(y3)}</div></div>
-    ${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.4"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}</div>
+    ${bannerTitles(my)?`<div><div class="dim" style="font-size:12px">Titles</div><div style="font-size:22px;line-height:1.4">&#127942; <b>${bannerTitles(my)}</b></div></div>`:""}${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.4"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}</div>
    <div style="margin-bottom:8px">${nd.map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin:0 6px 4px 0;display:inline-block">${esc(n.g)} · ${n.level}</span>`).join("")||'<span class="dim">No high or medium needs.</span>'}</div>
    <div class="btnrow"><button class="btn primary" data-hgt="snapshot">Team snapshot</button><button class="btn" data-hgt="depth">Depth chart</button><button class="btn" data-hgt="needs">Needs</button></div></div>`; }
 function homeRoomsCard(){ if(!sbSess()) return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3><p class="note">Sign in to draft live with the other managers, and to keep your boards and depth charts on every device.</p><button class="btn primary" id="h-signin">Sign in</button></div>`;
@@ -2744,7 +2767,7 @@ function snapshotHtml(R){
   const head=`<div class="panel" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:30px;line-height:1.1">${all.pg==null?"–":gradeChip(all.pg)}</div></div>
     <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:30px;line-height:1.1">${S.dnd?(all.lv==null?"–":"Lv "+Math.round(all.lv)):(all.md==null?"–":bigPill(all.md))}</div></div>
     <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:30px;line-height:1.1">${all.y3==null?"–":pv(all.y3)}</div></div>
-    ${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.3"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}
+    ${bannerTitles(team)?`<div><div class="dim" style="font-size:12px">Titles</div><div style="font-size:22px;line-height:1.4">&#127942; <b>${bannerTitles(team)}</b></div></div>`:""}${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.3"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}
     <div style="margin-left:auto" class="btnrow"><button class="btn" data-tab="depth">Open depth chart</button><button class="btn" data-tab="needs">All needs</button></div></div>
     <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Lineup</th><th class="num">Grade</th>${S.dnd?'<th class="num">Level</th>':'<th class="num">Madden</th><th class="num">Year 3</th>'}</tr></thead><tbody>${units.map(([l,u])=>{ const a=sumOf(u?eff.filter(x=>x.unit===u):eff); return `<tr class="${u?"":"total"}"><td><b>${l}</b></td><td class="num">${a.pg==null?"–":gradeChip(a.pg)}</td>${S.dnd?`<td class="num">${a.lv==null?"–":`<span class="lvlchip">Lv ${Math.round(a.lv)}</span>`}</td>`:`<td class="num">${a.md==null?"–":bigPill(a.md)}</td><td class="num">${pv(a.y3)}</td>`}</tr>`; }).join("")}</tbody></table></div></div>`;
   const nd=teamNeeds(R,team), rated=nd.filter(n=>n.avg!=null&&n.level!=="No data"), best=rated.slice().sort((a,b)=>a.score-b.score).slice(0,3), worst=rated.slice(0,3);
@@ -3631,7 +3654,7 @@ function addTopScroll(){
 (function(){ let t=null; const go=()=>{ clearTimeout(t); t=setTimeout(addTopScroll,60); };
   try{ new MutationObserver(go).observe(document.getElementById("main"),{childList:true,subtree:true}); }catch(e){}
   window.addEventListener("resize",go); setTimeout(go,500); })();
-function render(){ if(S.dnd) dndEnsure(); sync(); ({home:renderHome,notes:renderNotes,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} }
+function render(){ if(S.dnd) dndEnsure(); sync(); ({home:renderHome,banners:renderBanners,notes:renderNotes,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} }
 (function(){ const nm=$("#nav-more"), mn=$("#nav-menu"); const close=()=>{ mn.hidden=true; nm.setAttribute("aria-expanded","false"); };
   nm.onclick=e=>{ e.stopPropagation(); if(!mn.hidden) return close(); const r=nm.getBoundingClientRect(); mn.hidden=false; mn.style.top=(r.bottom+4)+"px"; const w=mn.offsetWidth; mn.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; nm.setAttribute("aria-expanded","true"); };
   mn.addEventListener("click",close); document.addEventListener("click",e=>{ if(!mn.hidden&&!mn.contains(e.target)) close(); }); document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); }); window.addEventListener("resize",close); })();
@@ -3645,6 +3668,7 @@ $("#v-compare").onclick=()=>{S.view="compare";render();};
 $("#v-classes").onclick=()=>{S.view="classes";closeDrawer();render();};
 $("#v-value").onclick=()=>{S.view="value";closeDrawer();render();};
 $("#v-teams").onclick=()=>{S.view="teams";closeDrawer();render();};
+$("#v-banners").onclick=()=>{S.view="banners";closeDrawer();render();};
 $("#v-league").onclick=()=>{S.view="league";closeDrawer();render();};
 $("#v-deep").onclick=()=>{S.view="deep";closeDrawer();render();};
 $("#v-guide").onclick=()=>{S.view="guide";closeDrawer();render();};
