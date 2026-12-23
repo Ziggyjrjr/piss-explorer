@@ -1438,7 +1438,7 @@ const imgGet=k=>IMGS.get(k)||"";
 function teamLogo(team,px){ const d=imgGet(imgKeyLogo(team)); px=px||20; return d?`<img class="tlogo" src="${d}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px">`:""; }
 async function imgPull(){ if(!sbSess()) return; try{ const r=await sbAuthed("/rest/v1/team_images?select=key,data"); if(!r.ok){ IMGMSG=r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":"Could not load pictures ("+r.status+")."; return; }
     const rows=await r.json(), nm=new Map(rows.map(x=>[x.key,x.data])); let ch=nm.size!==IMGS.size; if(!ch) for(const [k,v] of nm) if(IMGS.get(k)!==v){ ch=true; break; }
-    IMGS.clear(); nm.forEach((v,k)=>IMGS.set(k,v)); IMGLOADED=true; IMGMSG=""; if(ch) imgRefresh(); }catch(e){} }
+    IMGS.clear(); nm.forEach((v,k)=>IMGS.set(k,v)); IMGLOADED=true; IMGMSG=""; if(ch){ imgRefresh(); tnApplyAll(); } }catch(e){} }
 function imgRefresh(){ try{ if(S.sel!=null&&document.querySelector(".pph")){ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(ROWS[S.sel]); wirePhoto(ROWS[S.sel]); } if(["home","teams"].includes(S.view)&&!document.querySelector("#main input:focus,#main textarea:focus")) render(); }catch(e){} }
 function imgShrink(file,maxSide,wantAlpha){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); let w=im.naturalWidth,h=im.naturalHeight; const sc=Math.min(1,maxSide/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
     const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const c=cv.getContext("2d"); if(!wantAlpha){ c.fillStyle="#fff"; c.fillRect(0,0,w,h); } c.drawImage(im,0,0,w,h);
@@ -1447,8 +1447,9 @@ function imgShrink(file,maxSide,wantAlpha){ return new Promise((res,rej)=>{ cons
 async function imgSave(key,data){ const s=sbSess(); if(!s) throw new Error("Sign in first."); if(data){ const r=await sbAuthed("/rest/v1/team_images?on_conflict=key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{key,data,updated_by:s.email||"",updated_at:new Date().toISOString()}])}); if(!r.ok) throw new Error(r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":(r.status===401||r.status===403)?"Only the managers can change pictures.":"Could not save the picture ("+r.status+")."); IMGS.set(key,data); }
   else { const r=await sbAuthed("/rest/v1/team_images?key=eq."+encodeURIComponent(key),{method:"DELETE"}); if(!r.ok) throw new Error("Could not remove the picture ("+r.status+")."); IMGS.delete(key); } }
 function imgPick(onFile){ const f=document.createElement("input"); f.type="file"; f.accept="image/*"; f.onchange=()=>{ if(f.files[0]) onFile(f.files[0]); }; f.click(); }
-function logoControls(team){ if(!SBST.mgr) return ""; const has=!!imgGet(imgKeyLogo(team)); return `<span class="dim" style="font-size:12px"><a href="#" data-lg="set">${has?"Change logo":"Add logo"}</a>${has?` · <a href="#" data-lg="del">Remove</a>`:""}</span>`; }
+function logoControls(team){ if(!SBST.mgr) return ""; const has=!!imgGet(imgKeyLogo(team)); return `<span class="dim" style="font-size:12px"><a href="#" data-lg="set">${has?"Change logo":"Add logo"}</a>${has?` · <a href="#" data-lg="del">Remove</a>`:""} · <a href="#" data-lg="name">Rename team</a></span>`; }
 function wireLogo(team,after){ document.querySelectorAll("#main [data-lg]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); const k=imgKeyLogo(team);
+  if(a.dataset.lg==="name"){ tnRename(team,after); return; }
   if(a.dataset.lg==="del"){ try{ await imgSave(k,null); }catch(er){ alert(er.message); } after(); return; }
   imgPick(async f=>{ try{ await imgSave(k,await imgShrink(f,200,true)); }catch(er){ alert(er.message); } after(); }); }); }
 function playerPhotoHtml(r){ const d=imgGet(imgKeyPlayer(r.name)), mg=SBST.mgr; if(!d&&!mg) return '<span class="pph" hidden></span>';
@@ -1458,6 +1459,26 @@ function wirePhoto(r){ document.querySelectorAll(".pph [data-pp]").forEach(a=>a.
   imgPick(async f=>{ try{ await imgSave(k,await imgShrink(f,360,false)); }catch(er){ alert(er.message); } redo(); }); }); }
 setInterval(()=>{ if(sbSess()&&!IMGLOADED) imgPull(); else if(!sbSess()&&IMGLOADED){ IMGLOADED=false; IMGS.clear(); } },2500);
 setInterval(()=>{ if(document.visibilityState==="visible"&&sbSess()) imgPull(); },180000);
+/* ---------- team display names ---------- */
+const imgKeyName=t=>"name|"+String(t||"").trim();
+function tnMap(){ const m=[]; IMGS.forEach((v,k)=>{ if(k.startsWith("name|")&&v&&v.trim()) m.push([k.slice(5),v.trim()]); }); return m.sort((a,b)=>b[0].length-a[0].length); }
+function tn(t){ const v=IMGS.get(imgKeyName(t)); return v&&v.trim()?v.trim():t; }
+const TNDONE=new WeakMap();
+function tnApplyNode(root,map){ if(!root||!map.length) return;
+  const sw=(str)=>{ let o=str; for(const [a,b] of map){ if(o.includes(a)) o=o.split(a).join(b); } return o; };
+  const doText=n=>{ const d=n.data; if(TNDONE.get(n)===d) return; const o=sw(d); if(o!==d){ n.data=o; } TNDONE.set(n,n.data); };
+  if(root.nodeType===3){ doText(root); return; } if(root.nodeType!==1) return;
+  const tag=root.tagName; if(tag==="SCRIPT"||tag==="STYLE"||tag==="TEXTAREA") return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const p=n.parentNode&&n.parentNode.tagName; return p==="SCRIPT"||p==="STYLE"||p==="TEXTAREA"?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT; }}); let n; while((n=w.nextNode())) doText(n);
+  const at=el=>{ for(const k of ["title","aria-label","placeholder"]){ const v=el.getAttribute&&el.getAttribute(k); if(v){ const o=sw(v); if(o!==v) el.setAttribute(k,o); } } };
+  at(root); root.querySelectorAll("[title],[aria-label],[placeholder]").forEach(at); }
+function tnApplyAll(){ const map=tnMap(); if(!map.length) return; tnApplyNode(document.body,map); }
+(function(){ let pend=[], raf=0; const mo=new MutationObserver(ms=>{ if(!tnMap().length) return; for(const m of ms){ if(m.type==="characterData") pend.push(m.target); else m.addedNodes.forEach(n=>pend.push(n)); } if(!raf) raf=requestAnimationFrame(()=>{ raf=0; const L=pend; pend=[]; const mp=tnMap(); for(const n of L){ if(n.isConnected) tnApplyNode(n,mp); } }); });
+  mo.observe(document.body,{childList:true,subtree:true,characterData:true}); })();
+function tnValidate(team,name){ name=String(name||"").replace(/\s+/g," ").trim(); if(!name) return {reset:true}; if(name.length>40) return {err:"Keep the name to 40 characters or fewer."}; if(/[<>"]/.test(name)) return {err:"Please leave out < > and quotes."};
+  const others=(S.rost?[...new Set(S.rost.map(x=>x.team))]:[]).filter(t=>t!==team); if(others.some(t=>tn(t).toLowerCase()===name.toLowerCase())) return {err:"Another team already uses that name."}; return {name}; }
+async function tnRename(team,after){ if(!SBST.mgr) return; const cur=tn(team); const v=window.prompt("New name for this team (leave empty to go back to \""+team+"\"):",cur); if(v===null) return; const r=tnValidate(team,v); if(r.err){ alert(r.err); return; }
+  try{ await imgSave(imgKeyName(team),r.reset?null:r.name); }catch(e){ alert(e.message); return; } after(); setTimeout(tnApplyAll,50); }
 /* ---------- prospect notes ---------- */
 const NOTEK="pissNotes.v1", NTAGS=["Target","Sleeper","Watch","Avoid"];
 let NOTES=null;
@@ -2443,7 +2464,7 @@ async function dcImage(){
   c.fillStyle="#f4f1e8"; c.fillRect(0,0,W,H);
   c.fillStyle=col; c.fillRect(0,0,W,8);
   let tx=24; if(lgImg){ const sz=56, sc=Math.min(sz/lgImg.width,sz/lgImg.height); c.drawImage(lgImg,24,20,lgImg.width*sc,lgImg.height*sc); tx=24+sz+14; }
-  c.fillStyle="#1d2430"; c.font="700 30px "+FONT; c.textBaseline="alphabetic"; c.fillText(team,tx,50);
+  c.fillStyle="#1d2430"; c.font="700 30px "+FONT; c.textBaseline="alphabetic"; c.fillText(tn(team),tx,50);
   const sch=w.scheme&&w.scheme!=="sheet"?"Defense: "+w.scheme:"Lineup from the roster sheet";
   c.fillStyle="#5b6470"; c.font="400 14px "+FONT; c.fillText("Depth chart · "+sch+" · "+new Date().toLocaleDateString([],{year:"numeric",month:"short",day:"numeric"}),tx,72);
   const fit=(t,mw,font)=>{ c.font=font; t=String(t); if(c.measureText(t).width<=mw) return t; while(t.length>3&&c.measureText(t+"…").width>mw) t=t.slice(0,-1); return t+"…"; };
@@ -2467,7 +2488,7 @@ async function dcImage(){
       c.fillStyle="#4b5563"; bks.forEach((nm,i)=>c.fillText(fit((i+1)+". "+lastNm(nm),cw-8,"400 10px "+FONT),cx,cy-ch/2+62+i*13)); c.textAlign="left"; }
     y+=h+GAP; }
   c.fillStyle="#7a828d"; c.font="400 12px "+FONT; c.fillText("PISS Explorer · big number is the latest Madden rating · numbered names are backups",24,H-12);
-  cv.toBlob(b=>{ if(!b) return; const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=team.replace(/[^a-z0-9]+/gi,"_").toLowerCase()+"_depth_chart.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); },"image/png"); }
+  cv.toBlob(b=>{ if(!b) return; const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=tn(team).replace(/[^a-z0-9]+/gi,"_").toLowerCase()+"_depth_chart.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); },"image/png"); }
 function editBar(R){
   const team=S.tmTeam, sum=(list)=>{ const g=list.filter(x=>x.m).map(x=>x.m.r); return {pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),lv:avgOf(g.map(r=>r.dnd_level)),y3:avgOf(g.map(r=>r.proj_y3))}; };
   const eff=effStarters(R,team), base=effStarters(R,team,dcSaved(team));
