@@ -354,19 +354,19 @@ th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
 .tmtabs .chip{padding:5px 14px;font-size:13px}
 .dcrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-bottom:8px}.dcrow label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;flex-direction:column;gap:3px}.dcrow input[type=text]{width:230px;max-width:100%}.dcrow select{min-width:170px}
 .dcflag{font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--b70-fg);background:var(--b70-bg);padding:1px 8px;border-radius:999px;margin-left:8px}
-.fn .fb2{display:block;color:var(--muted);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dotted var(--line);margin-top:1px;padding-top:1px}
+.fn .fb2{display:block;color:var(--muted);font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px dotted var(--line);margin-top:1px;padding-top:1px}
 .rad{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start}.rad svg{width:100%;max-width:440px;height:auto;flex:1 1 300px}.rad .rt{flex:1 1 260px;min-width:0}
 .rsw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .fieldwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-.field{position:relative;min-width:720px;background:color-mix(in srgb,#2e7d32 13%,var(--surface))}
-.field .los{position:absolute;left:0;right:0;top:20%;border-top:2px dashed color-mix(in srgb,var(--fg) 28%,transparent)}
-.fn{position:absolute;transform:translate(-50%,-50%);width:76px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 2px;font-size:11px;line-height:1.25;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.field{position:relative;min-width:720px;container-type:inline-size;background:color-mix(in srgb,#2e7d32 13%,var(--surface))}
+.field .los{position:absolute;left:0;right:0;top:12%;border-top:2px dashed color-mix(in srgb,var(--fg) 28%,transparent)}
+.fn{position:absolute;transform:translate(-50%,-50%);font-size:clamp(11px,1.15cqw,16px)!important;width:7em;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 2px;font-size:11px;line-height:1.25;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .fn.ed{outline:1px dashed var(--muted);cursor:pointer!important}.fn.sel{outline:2px solid #2e7d32;box-shadow:0 0 0 3px color-mix(in srgb,#2e7d32 30%,transparent)}
 .dlt{display:block;font-size:10px;font-weight:600}.dlt.up{color:#2e7d32}.dlt.dn{color:#c62828}
 .fn.miss{opacity:.55;cursor:default}
-.fn .fs{display:block;color:var(--muted);font-size:9.5px;text-transform:uppercase}
+.fn .fs{display:block;color:var(--muted);font-size:.86em;text-transform:uppercase}
 .fn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.fn .fv{display:block;margin:1px 0}.fn .fy{display:block;color:var(--muted);font-size:10px}
+.fn .fv{display:block;margin:1px 0}.fn .fy{display:block;color:var(--muted);font-size:.9em}.fn .pill.big{font-size:1.6em;min-width:3.4em;padding:.1em .3em}
 tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{font-size:.92em}
 
 #main .sdtbl td{vertical-align:middle}#main .sdtbl td.name{max-width:none;overflow:visible}#main .sdtbl td small{display:block}.sdsw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:baseline}
@@ -2709,16 +2709,16 @@ function depthLayout(unit,list){
   const k=x=>String(x.slot).toUpperCase().replace(/[\s\-_]/g,""), out=[]; const put=(x,l,t)=>{ if(x) out.push({x,l,t}); };
   if(unit==="Offense"){
     const g=re=>list.filter(x=>re.test(k(x)));
-    put(g(/^QB/)[0],48,52); put(g(/^RB/)[0],48,76); put(g(/^FB/)[0],33,64); put(g(/^TE/)[0],81,30);
-    const wr=g(/^WR/); put(wr[0],7,30); put(wr[1],93,30); put(wr[2],82,50);
-    const ol=g(/^(LT|LG|C1?|RG|RT|G[12])$/).sort((a,b)=>OLORD[k(a)]-OLORD[k(b)]); const xs=[26,37,48,59,70]; ol.forEach((x,i)=>put(x,xs[Math.min(i,4)],30));
+    put(g(/^QB/)[0],48,46); put(g(/^RB/)[0],48,76); put(g(/^FB/)[0],33,62); put(g(/^TE/)[0],81,24);
+    const wr=g(/^WR/); put(wr[0],7,24); put(wr[1],93,24); put(wr[2],82,46);
+    const ol=g(/^(LT|LG|C1?|RG|RT|G[12])$/).sort((a,b)=>OLORD[k(a)]-OLORD[k(b)]); const xs=[26,37,48,59,70]; ol.forEach((x,i)=>put(x,xs[Math.min(i,4)],24));
   } else if(unit==="Defense"){
     const edge=list.filter(x=>/^EDGE/.test(k(x))), dt=list.filter(x=>/^(DT|DL)/.test(k(x))), lb=list.filter(x=>/^LB/.test(k(x))), cb=list.filter(x=>/^CB/.test(k(x))), sf=list.filter(x=>/^(S\d|FS|SS)/.test(k(x)));
     const xs=n=>n===1?[50]:n===2?[36,64]:n===3?[26,50,74]:n===4?[22,40,60,78]:Array.from({length:n},(_,i)=>16+i*(68/Math.max(1,n-1)));
-    const dl=[edge[0]].concat(dt,[edge[1]]).filter(Boolean), dx=xs(dl.length); dl.forEach((x,i)=>put(x,dx[i],26));
-    const lx=xs(lb.length); lb.forEach((x,i)=>put(x,lx[i],47));
-    put(cb[0],8,44); put(cb[1],92,44); put(cb[2],22,66);
-    const sx=sf.length===3?[28,50,72]:[36,64]; sf.sort((a,b)=>(dcLabel(a.slot,a.unit,list)==="SS"?0:1)-(dcLabel(b.slot,b.unit,list)==="SS"?0:1)); sf.forEach((x,i)=>put(x,sx[i],80));
+    const dl=[edge[0]].concat(dt,[edge[1]]).filter(Boolean), dx=xs(dl.length); dl.forEach((x,i)=>put(x,dx[i],24));
+    const lx=xs(lb.length); lb.forEach((x,i)=>put(x,lx[i],45));
+    put(cb[0],8,42); put(cb[1],92,42); put(cb[2],22,64);
+    const sx=sf.length===3?[28,50,72]:[36,64]; sf.sort((a,b)=>(dcLabel(a.slot,a.unit,list)==="SS"?0:1)-(dcLabel(b.slot,b.unit,list)==="SS"?0:1)); sf.forEach((x,i)=>put(x,sx[i],79));
   } else { put(list.find(x=>/^K/.test(k(x))),38,50); put(list.find(x=>/^P/.test(k(x))),62,50); }
   return out;
 }
@@ -2758,7 +2758,7 @@ function rosterPanel(R){
 function depthHtml(R){
   const list=effStarters(R,S.tmTeam); S._eff=list;
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
-  return editBar(R)+part("Offense",580)+part("Defense",620)+part("Special teams",130)+rolesPanel(R)+xPanel(R)+backupsTable(R)+rosterPanel(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
+  return editBar(R)+part("Offense",560)+part("Defense",580)+part("Special teams",150)+rolesPanel(R)+xPanel(R)+backupsTable(R)+rosterPanel(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
 }
 /* ---------- depth chart bar: save, schemes, share, export ---------- */
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
