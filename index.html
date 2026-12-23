@@ -98,6 +98,8 @@ h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spac
 .tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:8px}
 .tabs button{border:0;background:transparent;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--muted)}
 .tabs button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.morewrap{display:inline-block}.navmenu{position:fixed;z-index:90;min-width:170px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:5px;display:flex;flex-direction:column;gap:2px}.navmenu[hidden]{display:none}.tabs .navmenu button{text-align:left;width:100%;padding:8px 12px;flex:none}
+
 .spacer{flex:1}
 .btn{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:500}
 .btn:hover{border-color:var(--accent)}
@@ -298,7 +300,7 @@ th[data-tip] .lb{border-bottom:1px dotted var(--muted)}
 @media (max-width:640px){
   body{font-size:13.5px}
   header.top{gap:6px 12px;padding:10px 0 6px}
-  .tabs{width:100%;overflow-x:auto;scrollbar-width:none} .tabs button{flex:1 0 auto;white-space:nowrap;padding:7px 10px}
+  .tabs{width:100%;flex-wrap:wrap} .tabs>button,.tabs>.morewrap>button{flex:1 0 auto;white-space:nowrap;padding:7px 10px}
   .dch small{order:3;flex-basis:100%;text-align:right} .hm{display:none} .mpos{display:inline} td.name{white-space:normal;min-width:110px;max-width:150px;line-height:1.2} th{font-size:10px;letter-spacing:.02em} th,td{padding-left:5px;padding-right:5px} .rk{font-size:15px}
   th,td{padding-left:6px;padding-right:6px}
   .craps{min-width:52px;font-size:17px;padding:2px 6px 5px}
@@ -374,7 +376,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
 .dcmore{margin:0 0 10px}.dcmore>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
-#main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}.rosbox{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.rosbox summary{cursor:pointer;font-weight:600}.rsgrp{margin:8px 0}.rschips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.rsp{display:inline-flex;gap:5px;align-items:center}.rsp .rst{font-size:10px;color:var(--muted);border-left:1px solid var(--line);padding-left:5px}#main tr.dover td{background:var(--accent-soft)}#dc-rosbox.dover{outline:2px dashed var(--accent)}
+#main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}.rosbox{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.rosbox summary{cursor:pointer;font-weight:600}.rsgrp{margin:8px 0}.rschips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.rsp{display:inline-flex;gap:5px;align-items:center}.rsp .rst{font-size:10px;color:var(--muted);border-left:1px solid var(--line);padding-left:5px}#main tr.dover td{background:var(--accent-soft)}.shb{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid var(--accent);border-radius:9px;font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;letter-spacing:.03em}#dc-rosbox.dover{outline:2px dashed var(--accent)}
 </style>
 
 <div class="app">
@@ -382,17 +384,20 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
     <h1>PISS Explorer <small id="stamp"></small></h1>
     <div class="tabs" role="group" aria-label="View">
       <button id="v-players" aria-pressed="true">Players</button>
+      <button id="v-deep" aria-pressed="false">Deep dive</button>
       <button id="v-board" aria-pressed="false">Big board</button>
       <button id="v-mine" aria-pressed="false">My boards</button>
       <button id="v-mock" aria-pressed="false">Mock draft</button>
+      <button id="v-teams" aria-pressed="false">Teams</button>
+      <button id="v-league" aria-pressed="false">League</button>
+      <span class="morewrap"><button id="nav-more" aria-haspopup="true" aria-expanded="false" aria-pressed="false">More &#9662;</button>
+      <div class="navmenu" id="nav-menu" role="menu" hidden>
       <button id="v-compare" aria-pressed="false">Compare</button>
       <button id="v-classes" aria-pressed="false">Classes</button>
       <button id="v-value" aria-pressed="false">Sleepers/busts</button>
-      <button id="v-teams" aria-pressed="false">Teams</button>
-      <button id="v-league" aria-pressed="false">League</button>
-      <button id="v-deep" aria-pressed="false">Deep dive</button>
       <button id="v-guide" aria-pressed="false">Guide</button>
       <button id="v-settings" aria-pressed="false">Settings</button>
+      </div></span>
     </div>
     <span class="spacer"></span>
     <button class="btn" id="sb-btn" aria-haspopup="dialog" aria-expanded="false" title="Sign in to save your boards and depth charts online">Sign in</button>
@@ -426,7 +431,7 @@ const NOPROJ=new Set(["K","P","LS"]);
 const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
 let ROWS=[], STATS={}, loadedAt="", MADEDS=[];
 const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
-         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",dRace:new Set(),dClass:new Set(),dclsTab:"overview",dlbMetric:"STR",radMetric:(()=>{try{return localStorage.getItem("pissRadMetric.v1")||"madden";}catch(e){return "madden";}})(),tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"overview";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
+         boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",dRace:new Set(),dClass:new Set(),dclsTab:"overview",dlbMetric:"STR",radMetric:(()=>{try{return localStorage.getItem("pissRadMetric.v1")||"madden";}catch(e){return "madden";}})(),tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"snapshot";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
   mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:"",team:""}};
 let KEYIDX={};
 
@@ -514,6 +519,7 @@ function buildFilters(yrs){
   go.innerHTML=`<span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
    <span class="ofg"><label>Draft</label><select id="f-status" aria-label="Draft status"><option value="any">Any</option><option value="drafted">Drafted</option><option value="undrafted">Undrafted</option><option value="">Not yet drafted</option></select></span>
    <span id="presetwrap" style="display:contents"><span class="ofg"><label>View</label><span class="group" role="group" aria-label="Column set">${[["proj","Overview"],["score","Score breakdown"],["madden","Madden results"],["gb","Goodberry"]].map(([k,l])=>`<button class="chip" data-ps="${k}" aria-pressed="${S.preset===k}">${l}</button>`).join(" ")}</span><button class="chip" id="p-det" aria-pressed="false" title="Show the year-by-year projections, likely range, band confidence, tier, trajectory and Goodberry columns on the Overview">More detail</button><select id="f-preset" hidden aria-hidden="true"><option value="proj">Overview</option><option value="score">Score breakdown</option><option value="madden">Madden results</option><option value="gb">Goodberry</option></select></span></span>`;
+  { const sw=document.createElement("span"); sw.id="sf-wrap"; go.appendChild(sw); sfPlayersPaint(); }
   $("#f-band").onchange=e=>{S.band=e.target.value;S.limit=250;render();};
   $("#f-status").onchange=e=>{S.status=e.target.value;S.limit=250;render();};
   document.querySelectorAll("#presetwrap [data-ps]").forEach(b=>b.onclick=()=>{ const sel=$("#f-preset"); sel.value=b.dataset.ps; sel.onchange({target:sel}); });
@@ -526,9 +532,11 @@ function sync(){
   document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(teamHas(S.team,b.dataset.v))));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
   for(const v of ["players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
+  { const mv=["compare","classes","value","guide","settings"], nm=$("#nav-more"); if(nm){ const on=mv.includes(S.view); nm.setAttribute("aria-pressed",String(on)); nm.innerHTML=(on?$("#v-"+S.view).textContent:"More")+" &#9662;"; } }
   const filt=S.view==="players"||S.view==="board";
   $("#bar1").style.display=filt?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
   const gd=$("#g-dnd"); if(gd){ gd.innerHTML=S.dnd&&filt?dfGroupsHtml():""; dfBind(gd,()=>{S.limit=250;render();}); }
+  { const sw=$("#sf-wrap"); if(sw) sw.style.display=S.view==="players"?"contents":"none"; }
   const pw=$("#presetwrap"); if(pw) pw.style.display=S.view==="players"&&!S.dnd?"contents":"none";
 }
 const TEAMKEYS=["vipers","bengals","lions"];
@@ -1168,7 +1176,7 @@ function openPlayer(i){
   const h=`<div class="dh"><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · consensus #${r.consensus_rank??"–"}</div>
      ${headline(r)}<div style="margin-top:8px">${flagChips(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}${r.position_switched?'<span class="tag">position switcher</span>':""}${r.provisional?'<span class="tag">provisional data</span>':""}${r.red_flags?`<span class="tag">${esc(r.red_flags)}</span>`:""}</div></div>
      <button class="x" id="close" aria-label="Close">×</button></div>
-   <div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
+   ${shDrawer(r)}<div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
    ${S.dnd?dndPanel(r):""}
    <div class="sec"><h3 data-tip="${esc(SECHELP['Projected Madden rating'])}">Projected Madden rating</h3>${r.proj_y1==null?'<div class="note">No projection for kickers, punters and long snappers.</div>':chart(r)+`<div class="note">Dots are projections; diamonds are actual end-of-year ratings where they exist. Trajectory: ${esc(r.trajectory||"–")}${r.traj_change!=null?` (${r.traj_change>0?"+":""}${r.traj_change} pts over three years)`:""}.</div>`}</div>
    ${r.proj_y1==null?"":`<div class="sec"><h3 data-tip="${esc(SECHELP['Chance of each band'])}">Chance of each band</h3>${bars(r)}</div>`}
@@ -1211,7 +1219,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.sel!=null) close
 /* ---------- my boards ---------- */
 const LSK="pissBoards.v1";
 function loadBoards(){ try{ const t=localStorage.getItem(LSK); if(t){ const o=JSON.parse(t); if(Array.isArray(o.boards)){S.boards=o.boards;S.curBoard=o.cur||null;} } }catch(e){} }
-function saveBoards(){ try{ localStorage.setItem(LSK,JSON.stringify({boards:S.boards,cur:S.curBoard})); S.saveOk=true; }catch(e){ S.saveOk=false; } }
+function saveBoards(){ try{ localStorage.setItem(LSK,JSON.stringify({boards:S.boards,cur:S.curBoard})); S.saveOk=true; }catch(e){ S.saveOk=false; } try{ shSchedule(); }catch(e){} }
 const uid=()=>Math.random().toString(36).slice(2,9);
 function newBoard(name,cls,items){ const b={id:uid(),name:name||"My board",cls:cls||"all",items:items||[]}; S.boards.push(b); S.curBoard=b.id; saveBoards(); return b; }
 const curBoard=()=>S.boards.find(b=>b.id===S.curBoard)||S.boards[0]||null;
@@ -2301,6 +2309,33 @@ function teamNeeds(R,team){
   }
   return out.sort((a,b)=>b.score-a.score);
 }
+function snapshotHtml(R){
+  const team=S.tmTeam, eff=effStarters(R,team), teams=[...new Set(R.map(x=>x.team))], k=TMK(team);
+  const sumOf=(e)=>{ const g=e.filter(x=>x.m).map(x=>x.m.r); return {n:e.length,pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),y3:avgOf(g.map(r=>r.proj_y3)),lv:avgOf(g.map(r=>r.dnd_level))}; };
+  const units=[["Offense","Offense"],["Defense","Defense"],["Special teams","Special teams"],["All starters",""]];
+  const rank=teams.map(t=>({t,v:sumOf(effStarters(R,t)).pg})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v), rk=rank.findIndex(x=>x.t===team)+1;
+  const all=sumOf(eff);
+  const head=`<div class="panel" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:30px;line-height:1.1">${all.pg==null?"–":gradeChip(all.pg)}</div></div>
+    <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:30px;line-height:1.1">${S.dnd?(all.lv==null?"–":"Lv "+Math.round(all.lv)):(all.md==null?"–":bigPill(all.md))}</div></div>
+    <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:30px;line-height:1.1">${all.y3==null?"–":pv(all.y3)}</div></div>
+    ${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.3"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}
+    <div style="margin-left:auto" class="btnrow"><button class="btn" data-tab="depth">Open depth chart</button><button class="btn" data-tab="needs">All needs</button></div></div>
+    <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Lineup</th><th class="num">Grade</th>${S.dnd?'<th class="num">Level</th>':'<th class="num">Madden</th><th class="num">Year 3</th>'}</tr></thead><tbody>${units.map(([l,u])=>{ const a=sumOf(u?eff.filter(x=>x.unit===u):eff); return `<tr class="${u?"":"total"}"><td><b>${l}</b></td><td class="num">${a.pg==null?"–":gradeChip(a.pg)}</td>${S.dnd?`<td class="num">${a.lv==null?"–":`<span class="lvlchip">Lv ${Math.round(a.lv)}</span>`}</td>`:`<td class="num">${a.md==null?"–":bigPill(a.md)}</td><td class="num">${pv(a.y3)}</td>`}</tr>`; }).join("")}</tbody></table></div></div>`;
+  const nd=teamNeeds(R,team), rated=nd.filter(n=>n.avg!=null&&n.level!=="No data"), best=rated.slice().sort((a,b)=>a.score-b.score).slice(0,3), worst=rated.slice(0,3);
+  const grp=(n,tone)=>`<tr><td><b>${esc(n.g)}</b></td><td class="num">${Math.round(n.avg)}</td><td class="dim">${tone==="w"?`Weakest: ${esc(n.weak.name)}${n.weak.o!=null?" ("+Math.round(n.weak.o)+")":""}`:`Best: ${esc((n.st.slice().sort((a,b)=>(b.o??0)-(a.o??0))[0]||{}).name||"")}`}</td></tr>`;
+  const lvlc={High:"sb",Medium:"sm",Solid:"sg"};
+  const needs=`<div class="panel" style="padding:10px 12px"><h3 style="margin:0 0 6px">Needs</h3>${nd.filter(n=>n.level==="High"||n.level==="Medium").slice(0,4).map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin:0 6px 6px 0;display:inline-block">${esc(n.g)} · ${n.level}</span>`).join("")||'<span class="dim">No high or medium needs.</span>'}</div>`;
+  const grps=`<div class="xgrid"><div><h3 style="margin:10px 0 4px">Strongest position groups</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th class="num" title="Average outlook of the starters">Avg</th><th></th></tr></thead><tbody>${best.map(n=>grp(n,"b")).join("")}</tbody></table></div></div>
+    <div><h3 style="margin:10px 0 4px">Weakest position groups</h3><div class="tablewrap"><table><thead><tr><th>Group</th><th class="num" title="Average outlook of the starters">Avg</th><th></th></tr></thead><tbody>${worst.map(n=>grp(n,"w")).join("")}</tbody></table></div></div></div>`;
+  // draft targets for the top two needs from the newest class, and the team's picks in the latest shadow draft
+  const yrs=[...new Set(ROWS.map(r=>+r.draft_year))].sort((a,b)=>b-a), cls=String(yrs[0]);
+  const tg=nd.filter(n=>n.level==="High"||n.level==="Medium").slice(0,2).map(n=>{ const t=ROWS.filter(r=>String(r.draft_year)===cls&&needPos(r.position)===n.g&&r.prospect_grade!=null).sort((a,b)=>b.prospect_grade-a.prospect_grade).slice(0,3);
+    return `<tr><td><b>${esc(n.g)}</b></td><td>${t.map(r=>`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small> ${gradeChip(r.prospect_grade)}`).join("<br>")||'<span class="dim">–</span>'}</td></tr>`; }).join("");
+  const targets=tg?`<h3 style="margin:14px 0 4px">${cls} class: best available at your top needs</h3><div class="tablewrap"><table><thead><tr><th>Need</th><th>Top prospects by grade</th></tr></thead><tbody>${tg}</tbody></table></div>`:"";
+  let picks="";
+  if(S.sdata){ const rows=sdBuild().filter(o=>o.x.s&&o.k===k), ly=rows.map(o=>o.y).sort().pop(); const mine=rows.filter(o=>o.y===ly);
+    if(mine.length) picks=`<details class="dcmore" style="margin-top:14px"><summary style="font-size:16px;font-weight:600;color:var(--fg)">Your ${mine.length} picks in the ${ly} shadow draft</summary><div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>Pick</th><th>Player</th><th class="num">Grade</th>${S.dnd?"":'<th class="num">Now</th>'}</tr></thead><tbody>${mine.map(o=>{ const r=o.r; return `<tr><td class="dim">${esc(sdPickLab(o.x))}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a>`:esc(o.x.n)} <small class="dim">${esc(o.x.pos||"")}</small></td><td class="num">${r&&r.prospect_grade!=null?gradeChip(r.prospect_grade):"–"}</td>${S.dnd?"":`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td>`}</tr>`; }).join("")}</tbody></table></div><div class="note" style="margin-top:6px">Picks for the next draft will show up here once the new draft is loaded into the league data.</div></details>`; }
+  return head+needs+grps+targets+picks; }
 function needsPanel(R){
   const yrs=[...new Set(ROWS.map(r=>+r.draft_year))].sort((a,b)=>b-a); if(!S.needCls||!yrs.includes(+S.needCls)) S.needCls=String(yrs[0]);
   const nd=teamNeeds(R,S.tmTeam); if(!nd.length) return "";
@@ -2319,7 +2354,7 @@ function needsPanel(R){
    <div class="note" style="margin-top:6px">Outlook for each starter is the average of his latest actual Madden rating and his projected year 3 rating, so a young player who is expected to improve counts for more than his current number. A group's need score blends its average outlook with its weakest starter (a hole hurts more than a low average), measured against 80. High need is a score of 8 or more, Medium is 4 to 8. Kickers and punters count half. A starter missing from your results counts as a 62, and a starter with no rating or projection (most kickers and punters) is left out of the math. Top prospects are the highest prospect grades at that position group in the class you pick, with the grade beside each name. This follows the active depth chart, so it updates when you edit or switch it.</div></div>`;
 }
 const tmUnsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
-const TMTABS=[["overview","Overview"],["compare","Compare"],["roster","Roster"],["depth","Depth chart"],["needs","Needs"]];
+const TMTABS=[["snapshot","Snapshot"],["overview","Overview"],["compare","Compare"],["roster","Roster"],["depth","Depth chart"],["needs","Needs"]];
 function rosterHtml(R){
   const asg=dcAssign(R,S.tmTeam), au=x=>{ const a=asg.get(x.id); return a?a.unit:x.unit; };
   let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||au(x)===S.tmUnit));
@@ -2415,12 +2450,12 @@ function renderTeams(){
     wireTeamsLoad(); return; }
   const teams=[...new Set(R.map(x=>x.team))]; if(!S.tmTeam||!teams.includes(S.tmTeam)) S.tmTeam=teams[0];
   const stats=t=>{ const rr=R.filter(x=>x.team===t&&x.m); const g=rr.map(x=>x.m.r); return {n:R.filter(x=>x.team===t).length,m:rr.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75).length,pg:avgOf(g.map(r=>r.prospect_grade)),y3:avgOf(g.map(r=>r.proj_y3)),md:avgOf(g.map(r=>r.madden_last_ovr??r.madden_ovr))}; };
-  if(!TMTABS.some(t=>t[0]===S.tmTab)) S.tmTab="overview";
+  if(!TMTABS.some(t=>t[0]===S.tmTab)) S.tmTab="snapshot";
   const tab=S.tmTab, toCheck=R.filter(x=>x.team===S.tmTeam&&(!x.m||tmUnsure(x))).length;
   const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}"><span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>${esc(t)}</button>`).join(" ");
   const tabs=TMTABS.map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${tab===k}">${l}${k==="roster"&&toCheck?` <span class="tcount" title="${toCheck} rows to double-check">${toCheck}</span>`:""}</button>`).join(" ");
-  const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):overviewHtml(R,teams,stats);
-  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"?"":activeLine(R)}${body}</div>`);
+  const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):tab==="snapshot"?snapshotHtml(R):overviewHtml(R,teams,stats);
+  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"?"":activeLine(R)}${body}</div>`);
 }
 /*DCDND*/
 /* drag and drop and click-to-pick in the starters and backups table and on the field */
@@ -2628,7 +2663,7 @@ function renderGuide(){
 /* ---------- wiring ---------- */
 /* ---------- Online saving (Supabase). Everything still works from browser storage; signing in adds a copy online. ---------- */
 const SB_URL="https://zxnqzpsakerpsfwihsxb.supabase.co", SB_KEY="sb_publishable_Q1n-ty1s-kcVO0N7Eixl-Q_h-5rXYh8";
-const SB_KEYS=["pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
+const SB_KEYS=["pissShare.v1","pissFilters.v1","pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
 const SB_SESS="pissSbSession.v1", SB_META="pissSbMeta.v1";
 const _lsSet=Storage.prototype.setItem, _lsRem=Storage.prototype.removeItem;
 const sbLS={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ _lsSet.call(localStorage,k,v); }catch(e){} }, rem:k=>{ try{ _lsRem.call(localStorage,k); }catch(e){} } };
@@ -2685,7 +2720,7 @@ async function sbSync(){ const s=sbSess(); if(!s) return {changed:false}; SBST.s
     sbSaveMeta(m); if(push.length) await sbPush(push); try{ if(await sbSyncDepth()) changed=true; }catch(e){} SBST.state="idle"; SBST.last=Date.now(); SBST.msg=""; return {changed}; }
   catch(e){ SBST.state=sbSess()?"idle":"out"; SBST.msg=String(e.message||e); throw e; } finally{ sbStatusPaint(); } }
 function sbReloadOnce(){ let t=0; try{ t=+sessionStorage.getItem("pissSbReload")||0; }catch(e){} if(Date.now()-t<15000) return; try{ sessionStorage.setItem("pissSbReload",String(Date.now())); }catch(e){} location.reload(); }
-function sbInit(){ sbBtnPaint(); if(!sbSess()) return; sbSync().then(r=>{ if(r.changed) sbReloadOnce(); sbBtnPaint(); }).catch(()=>{}); }
+function sbInit(){ sbBtnPaint(); if(!sbSess()) return; sbSync().then(r=>{ if(r.changed) sbReloadOnce(); sbBtnPaint(); if(shGet().on) shPush().then(shPull).catch(()=>shPull()); }).catch(()=>{}); }
 function sbStatusPaint(){ document.querySelectorAll(".sbst").forEach(el=>{ el.innerHTML=sbStatusHtml(); }); sbBtnPaint(); }
 function sbStatusHtml(){ const s=sbSess(); if(!s) return ""; const t=SBST.last?new Date(SBST.last).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):null;
   const role=SBST.depthOk===false?" Depth charts: not set up yet (run the second setup SQL).":SBST.mgr?" Depth charts: you are a manager and can edit the shared charts.":SBST.mgr===false?" Depth charts: view only. Ask the league owner to make you a manager.":"";
@@ -2697,7 +2732,7 @@ function sbPanelHtml(){ const s=sbSess();
   if(s) return `<div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note sbst" style="margin:6px 0">${sbStatusHtml()}</div><div class="group"><button class="btn" id="sb-sync">Sync now</button><button class="btn" id="sb-out">Sign out</button></div>`;
   return `<div style="display:grid;gap:8px"><input id="sb-email" type="email" placeholder="Email" autocomplete="username" aria-label="Email"><input id="sb-pw" type="password" placeholder="Password (6 or more characters)" autocomplete="current-password" aria-label="Password"></div><div class="group" style="margin-top:8px"><button class="btn" id="sb-in">Sign in</button><button class="btn" id="sb-up">Create account</button></div><div class="note" id="sb-msg" style="margin-top:6px">New here? Pick an email and a password and click Create account.</div>`; }
 function sbSettingsHtml(){ const s=sbSess();
-  return `<h3>Save online</h3>${SB_INTRO}<div class="panel" style="padding:10px 12px;max-width:520px">${s?`<div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note sbst" style="margin:6px 0">${sbStatusHtml()}</div>`:'<div class="note" style="margin:0 0 6px">You are not signed in.</div>'}<button class="btn" id="sb-open">${s?"Account and sync":"Sign in or create an account"}</button></div>`; }
+  return `<h3>Save online</h3>${SB_INTRO}<div class="panel" style="padding:10px 12px;max-width:520px">${s?`<div>Signed in as <b>${esc(s.email||"")}</b></div><div class="note sbst" style="margin:6px 0">${sbStatusHtml()}</div>`:'<div class="note" style="margin:0 0 6px">You are not signed in.</div>'}<button class="btn" id="sb-open">${s?"Account and sync":"Sign in or create an account"}</button></div><div class="panel" style="padding:10px 12px;max-width:520px;margin-top:8px"><b>Share boards with the other managers</b><div id="sh-panel" style="margin-top:6px">${shPanelInner()}</div></div>`; }
 function sbPop(open){ let el=document.getElementById("sb-pop"); const b=document.getElementById("sb-btn");
   if(open===false){ if(el) el.remove(); if(b) b.setAttribute("aria-expanded","false"); return; }
   if(el) el.remove(); el=document.createElement("div"); el.id="sb-pop"; el.className="sbpop panel"; el.setAttribute("role","dialog"); el.setAttribute("aria-label","Account");
@@ -2711,12 +2746,47 @@ function sbPopWire(){
   const bs=$("#sb-sync"); if(bs) bs.onclick=async()=>{ try{ const r=await sbSync(); if(r.changed) sbReloadOnce(); }catch(e){} };
   const bo=$("#sb-out"); if(bo) bo.onclick=()=>{ sbLS.rem(SB_SESS); SBST.state="out"; SBST.mgr=null; SBST.depthOk=undefined; sbPop(false); sbBtnPaint(); render(); };
   const bx=$("#sb-x"); if(bx) bx.onclick=()=>sbPop(false); }
-function sbSettingsWire(){ const o=$("#sb-open"); if(o) o.onclick=()=>sbPop(true); }
+function sbSettingsWire(){ const o=$("#sb-open"); if(o) o.onclick=()=>sbPop(true); shWire(); }
 document.getElementById("sb-btn").onclick=()=>{ if(document.getElementById("sb-pop")) sbPop(false); else sbPop(true); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") sbPop(false); });
 document.addEventListener("mousedown",e=>{ const p=document.getElementById("sb-pop"); if(p&&!p.contains(e.target)&&e.target.id!=="sb-btn"&&e.target.id!=="sb-open") sbPop(false); });
 sbBtnPaint();
 
+/* ---------- Optional sharing: which players are on each manager's boards ---------- */
+const SHK="pissShare.v1";
+function shGet(){ try{ const o=JSON.parse(localStorage.getItem(SHK)||"{}"); return {on:!!o.on,name:String(o.name||"")}; }catch(e){ return {on:false,name:""}; } }
+function shSet(o){ try{ localStorage.setItem(SHK,JSON.stringify(o)); }catch(e){} }
+const shDefName=()=>{ const s=sbSess(); return String((s&&s.email)||"").split("@")[0]||"Me"; };
+const shName=()=>shGet().name.trim()||shDefName();
+function sbUid(){ try{ const s=sbSess(); if(s&&s.uid) return s.uid; return JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub; }catch(e){ return ""; } }
+function shBuild(){ const m={}; for(const b of S.boards) for(const it of (b.items||[])){ (m[it.k]=m[it.k]||[]).includes(b.name)||m[it.k].push(b.name); } return m; }
+let shTimer=null;
+function shSchedule(){ if(!sbSess()||!shGet().on) return; clearTimeout(shTimer); shTimer=setTimeout(()=>shPush().catch(()=>{}),2500); }
+async function shPush(){ const s=sbSess(); if(!s) return; const uid=sbUid(); if(!uid) return;
+  const r=await sbAuthed("/rest/v1/board_share?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{user_id:uid,name:shName(),players:shBuild(),updated_at:new Date().toISOString()}])});
+  if(!r.ok){ SBST.shareOk=false; SBST.shareMsg=r.status===404?"Sharing is not set up yet. Run the third setup SQL.":"Could not share ("+r.status+")."; shPaint(); throw new Error("share"); }
+  SBST.shareOk=true; SBST.shareMsg=""; shPaint(); }
+async function shPull(){ const s=sbSess(); S.shared=[]; S.sharedIdx=null; if(!s||!shGet().on){ shMark(); return; }
+  try{ const r=await sbAuthed("/rest/v1/board_share?select=user_id,name,players"); if(!r.ok){ SBST.shareOk=false; SBST.shareMsg=r.status===404?"Sharing is not set up yet. Run the third setup SQL.":"Could not read shared boards ("+r.status+")."; shPaint(); return; }
+    const me=sbUid(), rows=(await r.json()).filter(x=>x.user_id!==me&&x.players); S.shared=rows; const idx=new Map();
+    for(const x of rows) for(const k of Object.keys(x.players)){ if(!(x.players[k]||[]).length) continue; if(!idx.has(k)) idx.set(k,[]); idx.get(k).push({who:x.name||"A manager",boards:x.players[k]}); }
+    S.sharedIdx=idx; SBST.shareOk=true; SBST.shareMsg=""; shPaint(); shMark(); }catch(e){} }
+const shIni=n=>{ const w=String(n).trim().split(/\s+/); return (w.length>1?w.map(x=>x[0]).join(""):String(n).slice(0,3)).toUpperCase().slice(0,3); };
+function shFor(r){ const idx=S.sharedIdx; return idx&&r?idx.get(r.name+"|"+r.draft_year)||null:null; }
+function shTitle(l){ return l.map(x=>x.who+": "+x.boards.join(", ")).join(" · "); }
+function shMark(){ try{ const idx=S.sharedIdx; document.querySelectorAll("#main .shb").forEach(e=>e.remove()); if(!idx||!idx.size) return;
+  document.querySelectorAll("#main tr[data-i]").forEach(el=>{ const l=shFor(ROWS[+el.dataset.i]); if(!l) return; const nm=el.querySelector(".name,.nm"); if(!nm||nm.querySelector(".shb")) return;
+    const bd=`<span class="shb" title="Also on: ${esc(shTitle(l))}">${l.map(x=>esc(shIni(x.who))).join(" ")}</span>`; const sm=nm.querySelector("small"); if(sm) sm.insertAdjacentHTML("beforebegin",bd); else nm.insertAdjacentHTML("beforeend",bd); }); }catch(e){} }
+function shDrawer(r){ const l=shFor(r); return l?`<div class="note" style="margin:6px 0"><b>Also on other managers' boards:</b> ${l.map(x=>`${esc(x.who)} (${x.boards.map(esc).join(", ")})`).join("; ")}</div>`:""; }
+function shPaint(){ const el=document.getElementById("sh-panel"); if(el) el.innerHTML=shPanelInner(); shWire(); }
+function shPanelInner(){ const g=shGet(), s=sbSess(); if(!s) return '<div class="note">Sign in to share which players are on your boards.</div>';
+  return `<label class="chk"><input type="checkbox" id="sh-on" ${g.on?"checked":""}><span>Show other managers which players are on my boards, and show me theirs</span></label>
+   ${g.on?`<div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label for="sh-name" class="dim">Show me as</label><input type="text" id="sh-name" value="${esc(g.name)}" placeholder="${esc(shDefName())}" maxlength="20" style="width:140px"><button class="btn" id="sh-save">Save</button></div>`:""}
+   <div class="note" style="margin-top:6px">Only player names and your board names are shared. Notes stay private. ${g.on?"Turn this off and your shared list is no longer updated, but it stays visible until you clear it.":""}${SBST.shareMsg?` <span class="down">${esc(SBST.shareMsg)}</span>`:""}</div>${g.on?'<div style="margin-top:4px"><button class="btn" id="sh-clear">Stop sharing and remove my list</button></div>':""}`; }
+function shWire(){ const on=$("#sh-on"); if(on) on.onchange=e=>{ const g=shGet(); g.on=e.target.checked; shSet(g); if(g.on){ shPush().then(shPull).catch(()=>{}); } else { S.shared=[]; S.sharedIdx=null; shMark(); } shPaint(); };
+  const sv=$("#sh-save"); if(sv) sv.onclick=()=>{ const g=shGet(); g.name=($("#sh-name").value||"").trim(); shSet(g); shPush().then(shPull).catch(()=>{}); };
+  const cl=$("#sh-clear"); if(cl) cl.onclick=async()=>{ const uid=sbUid(); try{ if(uid) await sbAuthed("/rest/v1/board_share?user_id=eq."+uid,{method:"DELETE"}); }catch(e){} const g=shGet(); g.on=false; shSet(g); S.shared=[]; S.sharedIdx=null; shMark(); shPaint(); }; }
+setInterval(()=>{ if(document.visibilityState==="visible"&&sbSess()&&shGet().on) shPull(); },90000);
 loadBoards();
 const SETK="pissSettings.v1";
 const THEMES=[
@@ -2767,7 +2837,7 @@ function teamNote(){ try{
   d.innerHTML='The team filter needs your rosters, and none are loaded in this browser yet. Rosters are saved per browser, so a new device, a different link or a different copy of the file starts empty. <button class="btn" id="nr-go">Import on the Teams tab</button>';
   mn.insertBefore(d,mn.firstChild); document.getElementById("nr-go").onclick=()=>{S.view="teams";render();};
 }catch(e){} }
-function markRostered(){ try{ decorateHeaders(); teamNote();
+function markRostered(){ try{ decorateHeaders(); teamNote(); shMark();
   if(!getSet().hl) return; const m=rosterOwners(); if(!m||!m.size) return;
   document.querySelectorAll("#main [data-i]").forEach(el=>{ const o=m.get(+el.dataset.i); if(!o||el.classList.contains("fn")||el.classList.contains("tm")) return;
     el.classList.add("tm","tm-"+o.key); el.title=(el.title?el.title+" · ":"")+o.team;
@@ -2947,6 +3017,34 @@ const DDPRE=[ // [position, label, match, filters[k, mode, op, value]]
  ["CB","Lockdown corners (man and zone)","all",[["t_c_man","val",">=",72],["t_c_zone","val",">=",72]]],
  ["S","Complete safeties","all",[["g_coverage","val",">=",72],["g_tackle","val",">=",72]]]
 ];
+const SFK="pissFilters.v1";
+function sfLoad(){ try{ const o=JSON.parse(localStorage.getItem(SFK)||"{}"); return {players:Array.isArray(o.players)?o.players:[],deep:Array.isArray(o.deep)?o.deep:[]}; }catch(e){ return {players:[],deep:[]}; } }
+function sfStore(o){ try{ localStorage.setItem(SFK,JSON.stringify(o)); }catch(e){} }
+function sfAdd(kind,name,state){ const o=sfLoad(), l=o[kind], i=l.findIndex(x=>x.name.toLowerCase()===name.toLowerCase()); const it={id:i>=0?l[i].id:uid(),name,state}; if(i>=0) l[i]=it; else l.push(it); sfStore(o); return it; }
+function sfDel(kind,id){ const o=sfLoad(); o[kind]=o[kind].filter(x=>x.id!==id); sfStore(o); }
+function sfPlayersState(){ return {cls:S.cls,pos:[...S.pos],q:S.q,band:S.band,status:S.status,team:S.team,preset:S.preset,sk:S.sortKey,sd:S.sortDir}; }
+function sfPlayersApply(st){ S.cls=st.cls; S.pos=new Set(st.pos||[]); S.q=st.q||""; S.band=st.band||"any"; S.status=st.status||"any"; S.team=st.team||"any"; if(!S.dnd) S.preset=st.preset||"proj"; S.sortKey=st.sk||"consensus_rank"; S.sortDir=st.sd||1; S.limit=250;
+  const q=$("#q"); if(q) q.value=S.q; const b=$("#f-band"); if(b) b.value=S.band; const t=$("#f-status"); if(t) t.value=S.status; sync(); render(); }
+function sfPlayersPaint(){ const w=$("#sf-wrap"); if(!w) return; const l=sfLoad().players;
+  w.innerHTML=`<span class="ofg"><label>Saved views</label><select id="sf-sel" aria-label="Saved views"><option value="">${l.length?"Choose a saved view…":"None saved yet"}</option>${l.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>
+   <button class="btn" id="sf-del" ${S.sfSel?"":"disabled"} title="Delete the selected saved view">Delete</button>
+   ${S.sfOpen?`<input type="text" id="sf-name" placeholder="Name this view" maxlength="40" style="width:150px"><button class="btn primary" id="sf-ok">Save</button><button class="btn" id="sf-no">Cancel</button>`:`<button class="btn" id="sf-save" title="Save the current class, position, team, search, band, draft status, view and sort as a shortcut">Save this view</button>`}</span>`;
+  const sel=$("#sf-sel"); sel.value=S.sfSel||"";
+  sel.onchange=e=>{ S.sfSel=e.target.value; const it=sfLoad().players.find(x=>x.id===S.sfSel); if(it) sfPlayersApply(it.state); sfPlayersPaint(); };
+  $("#sf-del").onclick=()=>{ if(S.sfSel){ sfDel("players",S.sfSel); S.sfSel=""; sfPlayersPaint(); } };
+  const sv=$("#sf-save"); if(sv) sv.onclick=()=>{ S.sfOpen=true; sfPlayersPaint(); const n=$("#sf-name"); if(n) n.focus(); };
+  const ok=$("#sf-ok"); if(ok){ const go=()=>{ const n=$("#sf-name").value.trim(); if(!n) return; const it=sfAdd("players",n,sfPlayersState()); S.sfSel=it.id; S.sfOpen=false; sfPlayersPaint(); }; ok.onclick=go; $("#sf-name").onkeydown=e=>{ if(e.key==="Enter") go(); if(e.key==="Escape"){ S.sfOpen=false; sfPlayersPaint(); } }; $("#sf-no").onclick=()=>{ S.sfOpen=false; sfPlayersPaint(); }; } }
+function ddState(){ const D=ddInit(); return {cls:[...D.cls],pos:D.pos,q:D.q,match:D.match,flt:D.flt.map(f=>Object.assign({},f)),extra:[...D.extra],sk:D.sk,sd:D.sd}; }
+function ddApply(st,name){ S.dd=Object.assign(ddInit(),{cls:new Set(st.cls||[]),pos:st.pos||"",q:st.q||"",match:st.match||"all",flt:(st.flt||[]).filter(f=>DDK[f.k]).map(f=>Object.assign({},f)),extra:(st.extra||[]).filter(k=>DDK[k]),sk:st.sk||null,sd:st.sd||-1,lim:100,note:"Loaded your saved search: "+name+". Change anything to adjust it."}); renderDeep(); }
+function ddSavedHtml(){ const l=sfLoad().deep;
+  return `<div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px">Mine</span>${l.map(x=>`<span class="chip" style="display:inline-flex;gap:6px;align-items:center;padding-right:6px"><a href="#" data-dsv="${x.id}" style="color:inherit;text-decoration:none">${esc(x.name)}</a><button class="btn" data-dsd="${x.id}" aria-label="Delete saved search ${esc(x.name)}" title="Delete" style="padding:0 6px;min-height:0;line-height:1.4">✕</button></span>`).join(" ")||'<span class="dim">No saved searches yet.</span>'}
+   ${S.ddSaveOpen?`<input type="text" id="dd-sname" placeholder="Name this search" maxlength="40" style="width:170px"><button class="btn primary" id="dd-sok">Save</button><button class="btn" id="dd-sno">Cancel</button>`:'<button class="btn" id="dd-ssave" title="Save the current filters as a shortcut">Save this search</button>'}</div>`; }
+function ddSavedWire(){ const g=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn);
+  g("[data-dsv]",a=>a.onclick=e=>{ e.preventDefault(); const it=sfLoad().deep.find(x=>x.id===a.dataset.dsv); if(it) ddApply(it.state,it.name); });
+  g("[data-dsd]",b=>b.onclick=()=>{ sfDel("deep",b.dataset.dsd); renderDeep(); });
+  const sv=$("#dd-ssave"); if(sv) sv.onclick=()=>{ S.ddSaveOpen=true; renderDeep(); const n=$("#dd-sname"); if(n) n.focus(); };
+  const ok=$("#dd-sok"); if(ok){ const go=()=>{ const n=$("#dd-sname").value.trim(); if(!n) return; sfAdd("deep",n,ddState()); S.ddSaveOpen=false; S.dd.note='Saved as "'+n+'".'; renderDeep(); }; ok.onclick=go; $("#dd-sname").onkeydown=e=>{ if(e.key==="Enter") go(); if(e.key==="Escape"){ S.ddSaveOpen=false; renderDeep(); } }; $("#dd-sno").onclick=()=>{ S.ddSaveOpen=false; renderDeep(); }; }
+  const bs=$("#dd-bsel"); if(bs) bs.onchange=e=>{ const id=e.target.value; if(!id) return; const b=S.boards.find(x=>x.id===id); if(!b) return; const res=ddResults(), have=new Set(b.items.map(i=>i.k)); let n=0; for(const r of res.rows.slice(0,300)){ const k=r.name+"|"+r.draft_year; if(!have.has(k)){ b.items.push({k,note:""}); have.add(k); n++; } } saveBoards(); S.dd.note=`Added ${n} player${n===1?"":"s"} to "${b.name}"${n<Math.min(300,res.rows.length)?" (the rest were already on it)":""}.`; renderDeep(); }; }
 function ddInit(){ if(S.dd) return S.dd; return S.dd={cls:new Set(),pos:"",q:"",match:"all",flt:[],extra:[],sk:null,sd:-1,lim:100,note:""}; }
 function ddNum(r,k){ const v=r[k]; if(v==null||v==="") return null; const n=+v; return isNaN(n)?null:n; }
 function ddStore(){ if(S._ddS&&S._ddS.n===ROWS.length) return S._ddS; const cov={}, sorted={}, tot={};
@@ -3010,6 +3108,7 @@ function renderDeep(){
    <div class="group" style="margin-bottom:6px"><span class="dim" style="min-width:64px">Class</span><button class="chip" data-dc="" aria-pressed="${D.cls.size===0}">All</button> ${yrs.map(y=>`<button class="chip" data-dc="${y}" aria-pressed="${D.cls.has(y)}">${y}</button>`).join(" ")}</div>
    <div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px">Position</span><button class="chip" data-dp="" aria-pressed="${D.pos===""}">All</button> ${poss.map(p=>`<button class="chip" data-dp="${p}" aria-pressed="${D.pos===p}">${p}</button>`).join(" ")}</div>
    <div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px">Ideas</span>${pre.map(p=>`<button class="chip" data-dpre="${DDPRE.indexOf(p)}" title="${esc(p[3].map(f=>DDK[f[0]].l+" "+(f[1]==="pct"?"top "+(100-f[3])+"%":"≥ "+f[3])).join(" + "))}">${D.pos?"":p[0]+": "}${esc(p[1])}</button>`).join(" ")}</div>
+   ${ddSavedHtml()}
    ${D.note?`<p class="note" style="margin:0 0 6px">${esc(D.note)}</p>`:""}
    <div class="panel" style="padding:10px 12px;margin-bottom:10px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><b>Filters</b>
      <span class="dim">Show players who match</span><select id="dd-match" aria-label="Match all or any"><option value="all" ${D.match==="all"?"selected":""}>all of these</option><option value="any" ${D.match==="any"?"selected":""}>any of these</option></select>
@@ -3018,7 +3117,7 @@ function renderDeep(){
      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px"><select id="dd-add" aria-label="Add a filter"><option value="">+ Add a filter…</option>${ddOptions(D.pos,"")}</select>${extraSel}<button class="btn" id="dd-clear">Clear filters</button></div>
      ${extraChips?`<div class="group" style="margin-top:6px">${extraChips}</div>`:""}</div>
    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px"><b id="dd-count">${res.count.toLocaleString()} players</b><span class="dim">Click a column to sort. The small number under a value ranks him against others at his position, 100 being best.</span>
-     <span style="margin-left:auto;display:flex;gap:6px"><button class="btn" id="dd-board" ${res.count?"":"disabled"}>Save as a board</button><button class="btn" id="dd-csv" ${res.count?"":"disabled"}>Download CSV</button></span></div>
+     <span style="margin-left:auto;display:flex;gap:6px">${S.boards.length?`<select id="dd-bsel" aria-label="Add these players to a board" ${res.count?"":"disabled"}><option value="">Add to a board…</option>${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>`:""}<button class="btn" id="dd-board" ${res.count?"":"disabled"}>Save as a new board</button><button class="btn" id="dd-csv" ${res.count?"":"disabled"}>Download CSV</button></span></div>
    <div id="dd-res">${res.html}</div></div>`;
   ddWire();
 }
@@ -3053,7 +3152,7 @@ function ddWire(){
     const hdr=["Player","Class","Pos","School","Prospect grade","Rating now"].concat(ks.map(k=>DDK[k].l)), lines=[hdr.map(q).join(",")];
     for(const r of res.rows) lines.push([r.name,r.draft_year,r.position,r.school,r.prospect_grade,r.madden_last_ovr??r.madden_ovr].concat(ks.map(k=>ddNum(r,k))).map(q).join(","));
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download="deep_dive.csv"; document.body.appendChild(a); a.click(); a.remove(); };
-  ddWireRes();
+  ddSavedWire(); ddWireRes();
 }
 function renderLeague(){
   const L=S.league; if(!LGTABS.some(t=>t[0]===S.lgTab)) S.lgTab="seasons";
@@ -3099,6 +3198,9 @@ function addTopScroll(){
   try{ new MutationObserver(go).observe(document.getElementById("main"),{childList:true,subtree:true}); }catch(e){}
   window.addEventListener("resize",go); setTimeout(go,500); })();
 function render(){ if(S.dnd) dndEnsure(); sync(); ({players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); }
+(function(){ const nm=$("#nav-more"), mn=$("#nav-menu"); const close=()=>{ mn.hidden=true; nm.setAttribute("aria-expanded","false"); };
+  nm.onclick=e=>{ e.stopPropagation(); if(!mn.hidden) return close(); const r=nm.getBoundingClientRect(); mn.hidden=false; mn.style.top=(r.bottom+4)+"px"; const w=mn.offsetWidth; mn.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; nm.setAttribute("aria-expanded","true"); };
+  mn.addEventListener("click",close); document.addEventListener("click",e=>{ if(!mn.hidden&&!mn.contains(e.target)) close(); }); document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); }); window.addEventListener("resize",close); })();
 $("#v-players").onclick=()=>{S.view="players";render();};
 $("#v-mine").onclick=()=>{S.view="mine";closeDrawer();render();};
 $("#v-mock").onclick=()=>{S.view="mock";closeDrawer();render();};
