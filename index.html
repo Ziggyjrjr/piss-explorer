@@ -195,7 +195,7 @@ tr:hover td.primary{background:var(--accent-soft)}
 .empty{padding:50px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}.empty p{margin:0 auto 12px;max-width:460px}.empty .btnrow{justify-content:center;display:flex;gap:8px;flex-wrap:wrap}
 .tlogo{object-fit:contain;border-radius:4px;vertical-align:middle;margin-right:4px}
-.pph{float:left;margin:0 12px 6px 0;text-align:center}.pphi{width:84px;height:105px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.pphe{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;background:var(--surface2)}.pphc{font-size:11px;margin-top:3px}
+.pph{float:left;margin:0 12px 6px 0;text-align:center}.pphi{width:96px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.pphe{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;background:var(--surface2)}.pphc{font-size:11px;margin-top:3px}
 .fsy.fn{color:var(--accent)}.fsy.fo{color:var(--muted);opacity:.8}
 html[data-dens="compact"] th,html[data-dens="compact"] td{padding:3px 8px}
 html[data-dens="compact"] td.name small{line-height:1.15}
@@ -1432,11 +1432,11 @@ function mockGradePanel(M){
 }
 const mockTeams=()=>S.rost?[...new Set(S.rost.map(r=>r.team))].filter(Boolean):[];
 /* ---------- team logos and player photos ---------- */
-const IMGS=new Map(); let IMGLOADED=false, IMGMSG="";
+const IMGS=new Map(); let IMGBUSY=false, IMGLOADED=false, IMGMSG="";
 const imgKeyLogo=t=>"logo|"+String(t||"").trim(), imgKeyPlayer=n=>"p|"+String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const imgGet=k=>IMGS.get(k)||"";
 function teamLogo(team,px){ const d=imgGet(imgKeyLogo(team)); px=px||20; return d?`<img class="tlogo" src="${d}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px">`:""; }
-async function imgPull(){ if(!sbSess()) return; try{ const r=await sbAuthed("/rest/v1/team_images?select=key,data"); if(!r.ok){ IMGMSG=r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":"Could not load pictures ("+r.status+")."; return; }
+async function imgPull(){ try{ const q="/rest/v1/team_images?select=key,data"; const r=sbSess()?await sbAuthed(q):await sbRaw(q,{method:"GET"}); if(!r.ok){ if(!sbSess()) IMGLOADED=true; IMGMSG=r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":"Could not load pictures ("+r.status+")."; return; }
     const rows=await r.json(), nm=new Map(rows.map(x=>[x.key,x.data])); let ch=nm.size!==IMGS.size; if(!ch) for(const [k,v] of nm) if(IMGS.get(k)!==v){ ch=true; break; }
     IMGS.clear(); nm.forEach((v,k)=>IMGS.set(k,v)); IMGLOADED=true; IMGMSG=""; if(ch){ imgRefresh(); tnApplyAll(); } }catch(e){} }
 function imgRefresh(){ try{ if(S.sel!=null&&document.querySelector(".pph")){ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(ROWS[S.sel]); wirePhoto(ROWS[S.sel]); } if(["home","teams"].includes(S.view)&&!document.querySelector("#main input:focus,#main textarea:focus")) render(); }catch(e){} }
@@ -1457,8 +1457,8 @@ function playerPhotoHtml(r){ const d=imgGet(imgKeyPlayer(r.name)), mg=SBST.mgr; 
 function wirePhoto(r){ document.querySelectorAll(".pph [data-pp]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); const k=imgKeyPlayer(r.name); const redo=()=>{ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(r); wirePhoto(r); };
   if(a.dataset.pp==="del"){ try{ await imgSave(k,null); }catch(er){ alert(er.message); } redo(); return; }
   imgPick(async f=>{ try{ await imgSave(k,await imgShrink(f,360,false)); }catch(er){ alert(er.message); } redo(); }); }); }
-setInterval(()=>{ if(sbSess()&&!IMGLOADED) imgPull(); else if(!sbSess()&&IMGLOADED){ IMGLOADED=false; IMGS.clear(); } },2500);
-setInterval(()=>{ if(document.visibilityState==="visible"&&sbSess()) imgPull(); },180000);
+setInterval(()=>{ if(!IMGLOADED&&!IMGBUSY){ IMGBUSY=true; imgPull().finally(()=>{ IMGBUSY=false; }); } },2500);
+setInterval(()=>{ if(document.visibilityState==="visible") imgPull(); },180000);
 /* ---------- team display names ---------- */
 const imgKeyName=t=>"name|"+String(t||"").trim();
 function tnMap(){ const m=[]; IMGS.forEach((v,k)=>{ if(k.startsWith("name|")&&v&&v.trim()) m.push([k.slice(5),v.trim()]); }); return m.sort((a,b)=>b[0].length-a[0].length); }
@@ -1577,7 +1577,7 @@ function homeTeamCard(){ const R=S.rost, teams=R?[...new Set(R.map(x=>x.team))]:
   const rank=teams.map(t=>({t,v:avgOf(effStarters(R,t).filter(x=>x.m).map(x=>x.m.r.prospect_grade))})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v), rk=rank.findIndex(x=>x.t===my)+1;
   let nd=[]; try{ nd=teamNeeds(R,my).filter(n=>n.level==="High"||n.level==="Medium").slice(0,4); }catch(e){}
   const col=RADC[TMK(my)]||RADC.other;
-  return `<div class="panel" style="border-left:5px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${teamLogo(my,28)}${esc(my)} ${logoControls(my)}</h3><a href="#" data-hchg="1" class="dim" style="font-size:12px">Change team</a></div>
+  return `<div class="panel" style="border-left:5px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${teamLogo(my,44)}${esc(my)} ${logoControls(my)}</h3><a href="#" data-hchg="1" class="dim" style="font-size:12px">Change team</a></div>
    <div style="display:flex;flex-wrap:wrap;gap:18px;margin:8px 0"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:26px;line-height:1.2">${pg==null?"–":gradeChip(pg)}</div></div>
     <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:26px;line-height:1.2">${S.dnd?(lv==null?"–":"Lv "+Math.round(lv)):(md==null?"–":bigPill(md))}</div></div>
     <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:26px;line-height:1.2">${y3==null?"–":pv(y3)}</div></div>
@@ -2837,10 +2837,10 @@ function renderTeams(){
   const stats=t=>{ const rr=R.filter(x=>x.team===t&&x.m); const g=rr.map(x=>x.m.r); return {n:R.filter(x=>x.team===t).length,m:rr.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75).length,pg:avgOf(g.map(r=>r.prospect_grade)),y3:avgOf(g.map(r=>r.proj_y3)),md:avgOf(g.map(r=>r.madden_last_ovr??r.madden_ovr))}; };
   if(!TMTABS.some(t=>t[0]===S.tmTab)) S.tmTab="snapshot";
   const tab=S.tmTab, toCheck=R.filter(x=>x.team===S.tmTeam&&(!x.m||tmUnsure(x))).length;
-  const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}">${imgGet(imgKeyLogo(t))?teamLogo(t,18):`<span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>`}${esc(t)}</button>`).join(" ");
+  const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}">${imgGet(imgKeyLogo(t))?teamLogo(t,24):`<span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>`}${esc(t)}</button>`).join(" ");
   const tabs=TMTABS.map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${tab===k}">${l}${k==="roster"&&toCheck?` <span class="tcount" title="${toCheck} rows to double-check">${toCheck}</span>`:""}</button>`).join(" ");
   const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):tab==="snapshot"?snapshotHtml(R):overviewHtml(R,teams,stats);
-  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group" style="margin:-2px 0 8px;align-items:center">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,34):""} ${logoControls(S.tmTeam)}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"?"":activeLine(R)}${body}</div>`);
+  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group" style="margin:-2px 0 8px;align-items:center">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,56):""} ${logoControls(S.tmTeam)}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"?"":activeLine(R)}${body}</div>`);
 }
 /*DCDND*/
 /* drag and drop and click-to-pick in the starters and backups table and on the field */
