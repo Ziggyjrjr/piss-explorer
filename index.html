@@ -1257,6 +1257,7 @@ const SCHLV={P4:"Power 4 / Notre Dame",G5:"Group of 5",FCS:"FCS",Small:"Small co
 function pnList(i){ const ids=[...document.querySelectorAll("#main tr[data-i]")].map(t=>+t.dataset.i).filter((v,k,a)=>a.indexOf(v)===k); if(ids.includes(i)) S.navList=ids; const L=S.navList||[]; const k=L.indexOf(i); return k<0?{p:-1,n:-1}:{p:k>0?L[k-1]:-1,n:k<L.length-1?L[k+1]:-1}; }
 function playerHash(r){ return "#p="+encodeURIComponent(r.name+"|"+r.draft_year); }
 function openPlayer(i){
+  if(i<0) return rxOpenMan(i);
   S.sel=i; const r=ROWS[i]; const cp=comps(r); const pn=pnList(i);
   const withOut=cp.map(c=>latest(c.o)).filter(v=>v!=null);
   const avg=withOut.length?withOut.reduce((a,b)=>a+b,0)/withOut.length:null;
@@ -2528,6 +2529,7 @@ function rIndex(){ if(RIDX&&RIDX.n===ROWS.length) return RIDX; const byK=new Map
   for(const r of ROWS){ const k=rKey(r.name); if(!byK.has(k)) byK.set(k,[]); byK.get(k).push(r); if(!byY.has(r.draft_year)) byY.set(r.draft_year,[]); byY.get(r.draft_year).push({k,r}); }
   RIDX={n:ROWS.length,byK,byY}; return RIDX; }
 function rosterMatch(x){
+  if(x.man) return {r:x.man,how:"manual"};
   const {byK,byY}=rIndex();
   if(x.match_name==="-") return null;
   if(x.match_name){ const c=byK.get(rKey(x.match_name))||[]; const y=+x.match_year||+x.year; const h=c.find(r=>r.draft_year===y)||c[0]; return h?{r:h,how:"set by you"}:null; }
@@ -2545,7 +2547,7 @@ function rosterLoad(text){
   if(ix("team")<0||ix("name")<0) throw new Error("cols");
   const rows=[]; for(const row of t.slice(1)){ const g=n=>ix(n)<0?"":(row[ix(n)]||"").trim(); if(!g("name")) continue;
     const x={team:g("team"),unit:g("unit")||"Other",slot:g("slot"),name:g("name"),year:g("year"),match_name:g("match_name"),match_year:g("match_year")}; x.m=rosterMatch(x); x.id=rows.length; rows.push(x); }
-  return rows;
+  S.rostBase=rows.map(x=>Object.assign({},x)); return rxApply(S.rostBase);
 }
 function rosterInit(){ if(S.rost) return; try{ const t=localStorage.getItem(RLS); if(t) S.rost=rosterLoad(t); }catch(e){} }
 const TM_UNITS=["All","Offense","Defense","Special teams","Practice squad"];
@@ -2919,6 +2921,99 @@ function needsPanel(R){
 }
 const tmUnsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
 const TMTABS=[["snapshot","Snapshot"],["overview","Overview"],["compare","Compare"],["roster","Roster"],["depth","Depth chart"],["needs","Needs"]];
+
+/*ROSTEREDIT*/
+/* roster edits: add / remove / move players, fix links, manual players. Saved per team, shared between managers through the shared_depth table under keys that start with RX. */
+const RXK="pissRosterEdits.v1", RXM="pissRxMeta.v1"; let MANR=[];
+const RXPOS=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S","K","P"], RXUNITS=["Offense","Defense","Special teams","Practice squad"];
+const rxKey=t=>"RX"+[...String(t)].map(c=>c.charCodeAt(0).toString(16)).join(".");
+function rxGet(){ try{ const o=JSON.parse(localStorage.getItem(RXK)||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+function rxPut(E){ try{ localStorage.setItem(RXK,JSON.stringify(E)); }catch(e){} }
+function rxMeta(){ try{ return JSON.parse(localStorage.getItem(RXM)||"{}")||{}; }catch(e){ return {}; } }
+function rxMetaPut(M){ try{ localStorage.setItem(RXM,JSON.stringify(M)); }catch(e){} }
+const rxNum=v=>{ if(v===""||v==null) return null; const n=+v; return isNaN(n)?null:n; };
+function rxMan(sp){ const o=rxNum(sp.ovr); const r={name:sp.name,position:sp.pos||"WR",school:sp.school||"",draft_year:rxNum(sp.year),age:rxNum(sp.age),madden_ovr:o,madden_last_ovr:null,proj_y1:rxNum(sp.p1),proj_y2:rxNum(sp.p2),proj_y3:rxNum(sp.p3),prospect_grade:null,consensus_rank:null,manual:true,_i:-(MANR.length+2)}; MANR.push(r); return r; }
+function rxApply(base){
+  MANR=[]; const E=rxGet(), out=[];
+  for(const b of base){ const e=E[b.team]; if(e&&(e.rem||[]).includes(b.name)) continue; const x=Object.assign({},b,{man:undefined});
+    if(e){ if(e.mv&&e.mv[b.name]){ x.unit=e.mv[b.name]; x.slot=""; } const l=e.ln&&e.ln[b.name]; if(l){ if(l.man){ x.man=rxMan(l.man); x.manSpec=l.man; } else { x.match_name=l.mn; x.match_year=l.my||""; } } }
+    out.push(x); }
+  const teams=new Set(base.map(b=>b.team));
+  for(const t of Object.keys(E)){ if(!teams.has(t)) continue; for(const a of (E[t].add||[])){ const x={team:t,unit:a.unit||"Offense",slot:"",name:a.man?a.man.name:a.name,year:String(a.year||(a.man&&a.man.year)||""),match_name:"",match_year:"",aid:a.aid};
+    if(a.man){ x.man=rxMan(a.man); x.manSpec=a.man; } else { x.match_name=a.name; x.match_year=String(a.year||""); } out.push(x); } }
+  out.forEach((x,i)=>{ x.id=i; x.m=rosterMatch(x); }); return out; }
+function rxRebuild(){ if(!S.rostBase) return; S.rost=rxApply(S.rostBase); S.rostSig=null; S.rostMap=null; }
+function rxEdit(team,fn){ const E=rxGet(); const e=E[team]||(E[team]={team,add:[],rem:[],mv:{},ln:{}}); e.team=team; e.add=e.add||[]; e.rem=e.rem||[]; e.mv=e.mv||{}; e.ln=e.ln||{}; fn(e); e.ts=Date.now(); rxPut(E);
+  const M=rxMeta(); M[team]={ts:e.ts,dirty:1}; rxMetaPut(M); rxRebuild(); rxPush().catch(()=>{}); }
+async function rxPush(){ const s=sbSess(); if(!s||!SBST.mgr) return; const E=rxGet(), M=rxMeta(); const ts=Object.keys(M).filter(t=>M[t].dirty&&E[t]); if(!ts.length) return;
+  const rows=ts.map(t=>({team:rxKey(t),value:JSON.stringify(E[t]),client_ts:M[t].ts||Date.now(),updated_by:s.email||""}));
+  const r=await sbAuthed("/rest/v1/shared_depth?on_conflict=team",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
+  if(!r.ok) throw new Error(await r.text()); const M2=rxMeta(); ts.forEach(t=>{ if(M2[t]&&M2[t].ts===M[t].ts) M2[t].dirty=0; }); rxMetaPut(M2); }
+async function rxSync(){ const s=sbSess(); if(!s) return false;
+  const r=await sbAuthed("/rest/v1/shared_depth?select=team,value,client_ts&team=like.RX*"); if(!r.ok) return false;
+  const remote=await r.json(), E=rxGet(), M=rxMeta(); let changed=false;
+  for(const x of remote){ let v; try{ v=JSON.parse(x.value); }catch(e){ continue; } if(!v||!v.team) continue; const m=M[v.team]||(M[v.team]={ts:0,dirty:0});
+    if(+x.client_ts>(m.ts||0)){ E[v.team]=v; m.ts=+x.client_ts; m.dirty=0; changed=true; } }
+  if(changed){ rxPut(E); rxMetaPut(M); rxRebuild(); }
+  try{ await rxPush(); }catch(e){} return changed; }
+function rxFind(x){ const E=rxGet()[x.team]||{}; return E; }
+function rxRemove(x){ rxEdit(x.team,e=>{ if(x.aid){ e.add=e.add.filter(a=>a.aid!==x.aid); } else { if(!e.rem.includes(x.name)) e.rem.push(x.name); delete e.mv[x.name]; delete e.ln[x.name]; } }); }
+function rxMove(x,unit){ rxEdit(x.team,e=>{ if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a) a.unit=unit; } else e.mv[x.name]=unit; }); }
+function rxActs(x){ const un=x.unit==="Other"?"Offense":x.unit;
+  return `<td class="rxa" onclick="event.stopPropagation()" style="white-space:nowrap"><select data-rxmv="${x.id}" aria-label="Move ${esc(x.name)}"><option value="">Move…</option>${RXUNITS.filter(u=>u!==x.unit).map(u=>`<option>${u}</option>`).join("")}</select> <button class="btn" data-rxfix="${x.id}">${x.man?"Edit":x.m?"Link":"Fix link"}</button> <button class="btn" data-rxdel="${x.id}">Remove</button></td>`; }
+function rxPosOpts(sel){ return RXPOS.map(p=>`<option ${p===sel?"selected":""}>${p}</option>`).join(""); }
+function rxFormHtml(sp,unit){ sp=sp||{}; const f=(id,l,v,w,ph)=>`<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">${l}<input id="${id}" value="${esc(v==null?"":v)}" ${ph?`placeholder="${ph}"`:""} style="width:${w}px"></label>`;
+  return `<div class="group" style="align-items:flex-end;gap:8px">${f("rx-n","Name",sp.name,170)}<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">Position<select id="rx-p">${rxPosOpts(sp.pos)}</select></label>${f("rx-y","Draft year",sp.year,70)}${f("rx-s","College",sp.school,130)}${f("rx-a","Age",sp.age,50)}${f("rx-o","Madden overall",sp.ovr,70)}</div>
+  <div class="group" style="align-items:flex-end;gap:8px;margin-top:6px">${f("rx-p1","Year 1 (optional)",sp.p1,70)}${f("rx-p2","Year 2 (optional)",sp.p2,70)}${f("rx-p3","Year 3 (optional)",sp.p3,70)}<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">Unit<select id="rx-u">${RXUNITS.map(u=>`<option ${u===(unit||"Offense")?"selected":""}>${u}</option>`).join("")}</select></label></div>`; }
+function rxReadForm(){ const g=id=>(document.getElementById(id)||{}).value||""; const sp={name:g("rx-n").trim(),pos:g("rx-p"),year:g("rx-y").trim(),school:g("rx-s").trim(),age:g("rx-a").trim(),ovr:g("rx-o").trim(),p1:g("rx-p1").trim(),p2:g("rx-p2").trim(),p3:g("rx-p3").trim()};
+  if(!sp.name) return {err:"Enter a name."}; if(rxNum(sp.ovr)==null||rxNum(sp.ovr)<1||rxNum(sp.ovr)>99) return {err:"Madden overall must be a number from 1 to 99."};
+  for(const k of ["p1","p2","p3","age","year"]) if(sp[k]!==""&&rxNum(sp[k])==null) return {err:"Check the "+k+" value."};
+  return {sp,unit:g("rx-u")}; }
+function rxResults(q,owners){ q=q.trim().toLowerCase(); if(q.length<2) return '<div class="note">Type at least two letters.</div>';
+  const hits=ROWS.filter(r=>r.name.toLowerCase().includes(q)).sort((a,b)=>(a.consensus_rank??9999)-(b.consensus_rank??9999)).slice(0,10);
+  if(!hits.length) return '<div class="note">Nobody on the prospect list matches. Use "Create player" to enter him by hand.</div>';
+  return `<div class="tablewrap"><table><tbody>${hits.map(r=>{ const o=owners&&owners.get(r._i); return `<tr><td class="name">${esc(r.name)}<small>${esc(r.position)} · ${esc(r.school||"")} · class ${r.draft_year}</small></td><td class="dim">${o?"On "+esc(o.team):""}</td><td><button class="btn primary" data-rxpick="${r._i}">${S.rxDlg&&S.rxDlg.k==="fix"?"Link":"Add"}</button></td></tr>`; }).join("")}</tbody></table></div>`; }
+function rxPanel(R){ const d=S.rxDlg; const msg=S.rxMsg?`<div class="note" style="margin-bottom:6px">${esc(S.rxMsg)}</div>`:""; S.rxMsg="";
+  const share=sbSess()&&SBST.mgr?"Changes are shared with the other managers.":"Changes are saved in this browser only (sign in as a manager to share them).";
+  if(!d) return `<div class="note" style="margin-bottom:8px">Edit mode: use Move, Link or Remove on a row, or add a player. ${share}</div>${msg}`;
+  if(d.k==="add"||d.k==="fix"){ const x=d.k==="fix"?S.rost[d.id]:null; if(d.k==="fix"&&!x){ S.rxDlg=null; return ""; }
+    const t=d.tab||"find";
+    return `<div class="panel" id="rx-dlg" style="margin-bottom:10px"><h3 style="margin:0 0 6px">${d.k==="add"?"Add a player to "+esc(S.tmTeam):"Fix link for "+esc(x.name)}</h3>${msg}
+     <div class="group" style="margin-bottom:8px"><button class="chip" data-rxt="find" aria-pressed="${t==="find"}">${d.k==="add"?"Find a prospect":"Link to a prospect"}</button><button class="chip" data-rxt="new" aria-pressed="${t==="new"}">${d.k==="add"?"Create player":"Enter a rating by hand"}</button></div>
+     ${t==="find"?`<input id="rx-q" placeholder="Search prospects by name" value="${esc(d.q!=null?d.q:(x?x.name:""))}" style="width:260px"><div id="rx-res" style="margin-top:6px">${rxResults(d.q!=null?d.q:(x?x.name:""),rosterOwners())}</div>`
+      :`${rxFormHtml(d.sp||(x?{name:x.name,year:x.year,pos:(x.m&&x.m.r.position)||"WR"}:{}),x?x.unit:(S.tmUnit!=="All"?S.tmUnit:"Offense"))}<div style="margin-top:8px"><button class="btn primary" id="rx-save">${d.k==="add"?"Add player":"Save"}</button></div><div class="note" style="margin-top:6px">Manual players count in team averages, needs and grades. Leave the year 1 to 3 boxes empty if you do not have projections.</div>`}
+     <div style="margin-top:8px"><button class="btn" id="rx-cancel">Cancel</button></div></div>`; }
+  if(d.k==="edit"){ const x=S.rost[d.id]; if(!x){ S.rxDlg=null; return ""; }
+    return `<div class="panel" id="rx-dlg" style="margin-bottom:10px"><h3 style="margin:0 0 6px">Edit ${esc(x.name)}</h3>${msg}${rxFormHtml(x.manSpec,x.unit)}<div style="margin-top:8px"><button class="btn primary" id="rx-save">Save</button> <button class="btn" id="rx-cancel">Cancel</button>${x.aid?"":' <button class="btn" id="rx-unman">Go back to the prospect match</button>'}</div></div>`; }
+  return ""; }
+function rxSaveNew(){ const f=rxReadForm(); if(f.err){ S.rxMsg=f.err; return renderTeams(); } const d=S.rxDlg, team=S.tmTeam;
+  if(d.k==="add"){ rxEdit(team,e=>e.add.push({aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),unit:f.unit,man:f.sp})); S.rxMsg=f.sp.name+" added."; }
+  else { const x=S.rost[d.id]; if(!x) return; rxEdit(team,e=>{ if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a){ a.man=f.sp; a.unit=f.unit; } } else { e.ln[x.name]={man:f.sp}; if(f.unit!==x.unit) e.mv[x.name]=f.unit; } }); S.rxMsg="Saved "+f.sp.name+"."; }
+  S.rxDlg=null; renderTeams(); }
+function rxWire(){
+  const q=s=>document.querySelector(s), qa=s=>document.querySelectorAll(s);
+  const tg=q("#rx-toggle"); if(tg) tg.onclick=()=>{ S.rxOn=!S.rxOn; S.rxDlg=null; renderTeams(); };
+  const ad=q("#rx-add"); if(ad) ad.onclick=()=>{ S.rxDlg={k:"add",tab:"find",q:""}; renderTeams(); setTimeout(()=>{ const i=q("#rx-q"); if(i) i.focus(); },30); };
+  qa("#main [data-rxdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const x=S.rost[+b.dataset.rxdel]; if(!x) return; if(b.dataset.arm!=="1"){ b.dataset.arm="1"; b.textContent="Sure?"; setTimeout(()=>{ if(b.isConnected){ b.dataset.arm=""; b.textContent="Remove"; } },3000); return; } rxRemove(x); S.rxMsg=x.name+" removed from "+x.team+"."; renderTeams(); });
+  qa("#main [data-rxmv]").forEach(sel=>sel.onchange=e=>{ e.stopPropagation(); const x=S.rost[+sel.dataset.rxmv]; if(!x||!sel.value) return; rxMove(x,sel.value); S.rxMsg=x.name+" moved to "+sel.value+"."; renderTeams(); });
+  qa("#main [data-rxfix]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const x=S.rost[+b.dataset.rxfix]; if(!x) return; S.rxDlg={k:x.man?"edit":"fix",id:x.id,tab:"find"}; renderTeams(); const p=q("#rx-dlg"); if(p) p.scrollIntoView({block:"nearest"}); });
+  qa("#main [data-rxt]").forEach(b=>b.onclick=()=>{ if(S.rxDlg){ S.rxDlg.tab=b.dataset.rxt; } renderTeams(); });
+  const qi=q("#rx-q"); if(qi) qi.oninput=()=>{ S.rxDlg.q=qi.value; q("#rx-res").innerHTML=rxResults(qi.value,rosterOwners()); rxWirePick(); };
+  rxWirePick();
+  const sv=q("#rx-save"); if(sv) sv.onclick=rxSaveNew;
+  const cn=q("#rx-cancel"); if(cn) cn.onclick=()=>{ S.rxDlg=null; renderTeams(); };
+  const um=q("#rx-unman"); if(um) um.onclick=()=>{ const x=S.rost[S.rxDlg.id]; if(x){ rxEdit(x.team,e=>{ delete e.ln[x.name]; }); } S.rxDlg=null; renderTeams(); };
+}
+function rxWirePick(){ document.querySelectorAll("#rx-res [data-rxpick]").forEach(b=>b.onclick=()=>{ const r=ROWS[+b.dataset.rxpick], d=S.rxDlg; if(!r||!d) return; const team=S.tmTeam;
+  if(d.k==="add"){ const unit=S.tmUnit!=="All"?S.tmUnit:(["K","P"].includes(r.position)?"Special teams":(["QB","RB","WR","TE","OT","IOL"].includes(r.position)?"Offense":"Defense"));
+    if(S.rost.some(x=>x.team===team&&x.m&&x.m.r===r)){ S.rxMsg=r.name+" is already on "+team+"."; return renderTeams(); }
+    rxEdit(team,e=>e.add.push({aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),unit,name:r.name,year:r.draft_year})); S.rxMsg=r.name+" added to "+team+" ("+unit+")."; }
+  else { const x=S.rost[d.id]; if(!x) return; rxEdit(x.team,e=>{ if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a){ a.name=r.name; a.year=r.draft_year; delete a.man; } } else e.ln[x.name]={mn:r.name,my:String(r.draft_year)}; }); S.rxMsg=x.name+" linked to "+r.name+" ("+r.draft_year+")."; }
+  S.rxDlg=null; renderTeams(); }); }
+function rxOpenMan(i){ const r=MANR.find(m=>m._i===i); if(!r) return; S.sel=i; const kv=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
+  $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail"><div class="dh"><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"no college listed")}${r.draft_year?" · class of "+r.draft_year:""}${r.age!=null?" · age "+r.age:""}</div><div style="margin-top:8px"><span class="stag sm">manual player</span></div></div><span class="dnav"><button class="x" id="close" aria-label="Close">×</button></span></div>
+   <div class="sec"><h3>Ratings</h3><div class="kv">${kv("Madden overall",r.madden_ovr==null?"–":bigPill(r.madden_ovr))}${kv("Year 1",pv(r.proj_y1))}${kv("Year 2",pv(r.proj_y2))}${kv("Year 3",pv(r.proj_y3))}</div><div class="note" style="margin-top:8px">This player was entered by hand, so there is no prospect profile. Use Edit roster on the PSL tab to change or remove him.</div></div></aside>`;
+  $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer; }
 function rosterHtml(R){
   const asg=dcAssign(R,S.tmTeam), au=x=>{ const a=asg.get(x.id); return a?a.unit:x.unit; };
   let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||au(x)===S.tmUnit));
@@ -2927,12 +3022,12 @@ function rosterHtml(R){
   const slotOf=x=>{ const a=asg.get(x.id); if(!a) return x.unit==="Practice squad"?'<span class="dim" title="Practice squad">PS</span>':'<span class="dim" title="Not in the active depth chart">Bench</span>';
     return a.role===0?`<b>${esc(a.slot)}</b>`:a.role===1?esc(a.slot):`<span class="dim" title="Backup ${a.b} at ${esc(a.slot)}">B${a.b} · ${esc(a.slot)}</span>`; };
   const unsure=tmUnsure;
-  const nrev=rows.filter(x=>!x.m||unsure(x)).length;
+  const nrev=rows.filter(x=>!x.m||unsure(x)).length, ED=!!S.rxOn;
   if(S.tmRev) rows=rows.filter(x=>!x.m||unsure(x));
-  return `<div class="group" style="margin-bottom:8px">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}</div><div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
-   <div class="tablewrap"><table><thead><tr><th title="Where he is in the active depth chart: a starting slot, a next-up slot, a backup (B1 or B2), or the bench">Depth chart</th><th>Player</th><th class="num hm">Class</th><th class="num hm">Cons.</th>${S.dnd?'<th>Race / class</th><th class="num primary" title="Level from the latest Madden overall (prospect grade if none)">Level</th><th class="num">Grade</th>':'<th class="num">Grade</th><th class="num primary" title="Latest actual Madden overall">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th>'}<th class="hm">Match</th></tr></thead><tbody>
-   ${rows.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow ${unsure(x)?"rev":""}" data-i="${r._i}"><td>${slotOf(x)}</td><td class="name">${esc(r.name)}${x.unit==="Practice squad"&&S.tmUnit==="All"?'<span class="unit">PS</span>':""}<small>${esc(r.position)} · ${esc(r.school||"")}${S.tmUnit==="All"&&x.unit!=="Practice squad"?" · "+esc(au(x)):""}</small></td><td class="num hm">${r.draft_year}</td><td class="num hm">${r.consensus_rank??"–"}</td>${S.dnd?`<td>${esc(r.dnd_race||"")} ${esc(r.dnd_class||"")}</td><td class="num primary">${dlv(r)}</td><td class="num">${gradeChip(r.prospect_grade)}</td>`:`<td class="num">${gradeChip(r.prospect_grade)}</td><td class="num primary" title="${r.madden_last_season?"Madden "+r.madden_last_season:""}">${bigPill(r.madden_last_ovr??r.madden_ovr)}</td><td class="num hm">${pill(r.proj_y1)}</td><td class="num hm">${pill(r.proj_y2)}</td><td class="num">${pill(r.proj_y3)}</td>`}<td class="hm dim">${esc(x.m.how)}${x.name!==r.name?" ("+esc(x.name)+")":""}</td></tr>`
-      :`<tr class="rev"><td class="dim">${esc(x.slot||"–")}</td><td class="name">${esc(x.name)}<small class="nodata">not found in results${x.year?" (class "+esc(x.year)+")":""}</small></td><td class="num hm">${esc(x.year)}</td><td class="num hm">–</td>${S.dnd?'<td>–</td><td class="num primary">–</td><td class="num">–</td>':'<td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td>'}<td class="hm dim">no match</td></tr>`; }).join("")||'<tr><td colspan="10" class="note">Nothing here.</td></tr>'}</tbody></table></div>`;
+  return `<div class="group" style="margin-bottom:8px">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}<span style="flex:1"></span><button class="btn ${ED?"primary":""}" id="rx-toggle">${ED?"Done editing":"✎ Edit roster"}</button>${ED?'<button class="btn" id="rx-add">+ Add player</button>':""}</div>${ED?rxPanel(R):""}<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
+   <div class="tablewrap"><table><thead><tr><th title="Where he is in the active depth chart: a starting slot, a next-up slot, a backup (B1 or B2), or the bench">Depth chart</th><th>Player</th><th class="num hm">Class</th><th class="num hm">Cons.</th>${S.dnd?'<th>Race / class</th><th class="num primary" title="Level from the latest Madden overall (prospect grade if none)">Level</th><th class="num">Grade</th>':'<th class="num">Grade</th><th class="num primary" title="Latest actual Madden overall">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th>'}<th class="hm">Match</th>${ED?"<th></th>":""}</tr></thead><tbody>
+   ${rows.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow ${unsure(x)?"rev":""}" data-i="${r._i}"><td>${slotOf(x)}</td><td class="name">${esc(r.name)}${x.man?' <span class="stag sm" title="Entered by hand, not from the prospect list">manual</span>':""}${x.unit==="Practice squad"&&S.tmUnit==="All"?'<span class="unit">PS</span>':""}<small>${esc(r.position)} · ${esc(r.school||"")}${S.tmUnit==="All"&&x.unit!=="Practice squad"?" · "+esc(au(x)):""}</small></td><td class="num hm">${r.draft_year||"–"}</td><td class="num hm">${r.consensus_rank??"–"}</td>${S.dnd?`<td>${esc(r.dnd_race||"")} ${esc(r.dnd_class||"")}</td><td class="num primary">${dlv(r)}</td><td class="num">${gradeChip(r.prospect_grade)}</td>`:`<td class="num">${gradeChip(r.prospect_grade)}</td><td class="num primary" title="${r.madden_last_season?"Madden "+r.madden_last_season:""}">${bigPill(r.madden_last_ovr??r.madden_ovr)}</td><td class="num hm">${pv(r.proj_y1)}</td><td class="num hm">${pv(r.proj_y2)}</td><td class="num">${pv(r.proj_y3)}</td>`}<td class="hm dim">${esc(x.m.how)}${x.name!==r.name?" ("+esc(x.name)+")":""}</td>${ED?rxActs(x):""}</tr>`
+      :`<tr class="rev"><td class="dim">${esc(x.slot||"–")}</td><td class="name">${esc(x.name)}<small class="nodata">not found in results${x.year?" (class "+esc(x.year)+")":""}</small></td><td class="num hm">${esc(x.year)}</td><td class="num hm">–</td>${S.dnd?'<td>–</td><td class="num primary">–</td><td class="num">–</td>':'<td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td>'}<td class="hm dim">no match</td>${ED?rxActs(x):""}</tr>`; }).join("")||'<tr><td colspan="11" class="note">Nothing here.</td></tr>'}</tbody></table></div>`;
 }
 
 
@@ -3105,7 +3200,7 @@ function wireTeams(h){
   document.querySelectorAll("#main [data-bclear]").forEach(b=>b.onclick=()=>setBackup(S.tmPick,S.tmPickMode==="b2"?1:0,null));
   document.querySelectorAll("#main [data-rm]").forEach(b=>b.onclick=()=>{ S.radMetric=b.dataset.rm; try{localStorage.setItem("pissRadMetric.v1",S.radMetric);}catch(e){} renderTeams(); });
   document.querySelectorAll("#main [data-rt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.rt; if(S.radOff.has(t)) S.radOff.delete(t); else S.radOff.add(t); renderTeams(); });
-  wireDC();
+  wireDC(); try{ rxWire(); }catch(e){ console.error(e); }
   document.querySelectorAll("#main tr[data-xk]").forEach(tr=>tr.onclick=e=>{ if(e.target.closest("a")) return; S.tmPick="x:"+tr.dataset.xk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); });
   document.querySelectorAll("#main [data-xset]").forEach(b=>b.onclick=()=>xSet(S.tmPick.slice(2),+b.dataset.xset));
   document.querySelectorAll("#main [data-xclear]").forEach(b=>b.onclick=()=>{ dcWork(S.tmTeam).ov[S.tmPick.slice(2)]="-"; S.tmPick=""; renderTeams(); });
@@ -3271,7 +3366,7 @@ async function sbSyncDepth(){ const s=sbSess(); if(!s) return false; sbDepthScan
   for(const x of remote){ if(!sbShadow(x.team)) continue; have.add(x.team); const d=m.depth[x.team]||(m.depth[x.team]={h:"",ts:0,dirty:0});
     if(+x.client_ts>(d.ts||0)){ try{ const v=JSON.parse(x.value); const h=sbHash(JSON.stringify(v)); if(h!==d.h){ o.teams[x.team]=v; changed=true; } d.h=h; d.ts=+x.client_ts; d.dirty=0; }catch(e){} } }
   for(const t of Object.keys(o.teams)){ if(!sbShadow(t)||have.has(t)) continue; const d=m.depth[t]||(m.depth[t]={h:sbHash(JSON.stringify(o.teams[t])),ts:Date.now(),dirty:1}); if(!have.has(t)&&SBST.mgr){ d.dirty=1; if(!d.ts) d.ts=Date.now(); } }
-  if(changed) sbLS.set(SB_DEPTH,JSON.stringify(o)); sbSaveMeta(m); try{ await sbPushDepth(); }catch(e){} return changed; }
+  if(changed) sbLS.set(SB_DEPTH,JSON.stringify(o)); sbSaveMeta(m); try{ await sbPushDepth(); }catch(e){} try{ if(await rxSync()) changed=true; }catch(e){} return changed; }
 async function sbPush(keys){ const s=sbSess(); if(!s) return; keys=keys||[...SBST.dirty]; if(!keys.length) return; const m=sbMeta();
   const rows=keys.map(k=>({user_id:s.uid,key:k,value:sbLS.get(k)??"",client_ts:m[k]||Date.now()}));
   const r=await sbAuthed("/rest/v1/user_data?on_conflict=user_id,key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
@@ -3417,7 +3512,7 @@ function tcApply(){ const st=document.documentElement.style; for(const k of Obje
 tcApply(); thApply();
 function rosterOwners(){ if(!ROWS.length) return null; rosterInit(); const R=S.rost; if(!R||!R.length) return null;
   const sig=ROWS.length+"|"+(ROWS[0]&&ROWS[0].name); if(S.rostSig!==sig){ RIDX=null; for(const x of R) x.m=rosterMatch(x); S.rostSig=sig; S.rostMap=null; }
-  if(!S.rostMap){ const m=new Map(); for(const x of R){ if(x.m&&!m.has(x.m.r._i)) m.set(x.m.r._i,{team:x.team,key:TMK(x.team)}); } S.rostMap=m; }
+  if(!S.rostMap){ const m=new Map(); for(const x of R){ if(x.m&&x.m.r._i>=0&&!m.has(x.m.r._i)) m.set(x.m.r._i,{team:x.team,key:TMK(x.team)}); } S.rostMap=m; }
   return S.rostMap; }
 function teamNote(){ try{
   const mn=document.getElementById("main"); if(!mn) return; const old=document.getElementById("nr-note"); if(old) old.remove();
