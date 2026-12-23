@@ -96,6 +96,10 @@ header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:
 h1{font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.02em;margin:0;text-transform:uppercase;line-height:1}
 h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-transform:none;margin-left:10px}
 #oldtabs{display:none!important}
+@media(max-width:1500px){header.top h1 small{display:none}}
+#hs-q{min-width:0}
+#fnav{position:fixed;top:0;left:0;right:0;z-index:55;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 16px -10px rgba(0,0,0,.4);overflow-x:auto;white-space:nowrap;transform:translateY(-110%);transition:transform .18s;-webkit-overflow-scrolling:touch}
+#fnav.show{transform:none}#fnav .chip,#fnav .fsec{flex:0 0 auto}.fsec{border:0;background:transparent;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:6px;cursor:pointer}.fsec[aria-pressed="true"]{background:var(--surface2);color:var(--fg)}.fsep{flex:0 0 1px;height:20px;background:var(--line);margin:0 4px}
 .banrow{display:flex;flex-wrap:wrap;gap:16px}
 .ban{--bc:#555;width:158px;padding:12px 10px 38px;text-align:center;color:#fff;background:linear-gradient(180deg,var(--bc),color-mix(in srgb,var(--bc) 70%,#000));clip-path:polygon(0 0,100% 0,100% 100%,50% 90%,0 100%);position:relative}
 .ban .bantop{font-size:10px;letter-spacing:.14em;font-weight:700;opacity:.9}.ban .banlogo{height:64px;display:flex;align-items:center;justify-content:center;margin:8px 0 4px}.ban .banlogo img{max-width:64px;max-height:64px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
@@ -230,6 +234,7 @@ html[data-dens="compact"] .plog{padding-top:3px;padding-bottom:3px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30}
 aside.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--surface);z-index:31;box-shadow:var(--shadow);overflow-y:auto;
   padding:18px max(18px,env(safe-area-inset-right,0px)) 40px 20px;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.dnav{display:flex;gap:4px;flex:none}.dnav .x:disabled{opacity:.35;cursor:default}
 .dh{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .dh h2{font-family:var(--font-head);font-size:34px;line-height:1;margin:0 0 4px;text-transform:uppercase;letter-spacing:.01em}
 .sub{color:var(--muted);font-size:13px}
@@ -439,8 +444,8 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
     <button class="btn" id="s-guide" title="Guide: what everything means" aria-label="Guide" aria-pressed="false">?</button>
     <button class="btn" id="s-settings" title="Settings" aria-label="Settings" aria-pressed="false">&#9881;</button>
     <button class="btn" id="sb-btn" aria-haspopup="dialog" aria-expanded="false" title="Sign in to save your boards and depth charts online">Sign in</button>
-    <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D mode</button>
-    <button class="btn" id="load">Load newer results…</button>
+    <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D</button>
+    <button class="btn" id="load" hidden>Load newer results…</button>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
   </header>
 
@@ -907,11 +912,11 @@ function renderPlayers(){
   for(const r of rows){ h+=`<tr data-i="${r._i}" class="${S.sel===r._i?"sel":""} ${olCls(r)}">`;
     for(const c of cols) h+=`<td class="${c.num?"num":""} ${c.cls||""} ${c.pri?"primary":""} ${c.hm?"hm":""}">${c.f(r)}</td>`; h+="</tr>"; }
   h+="</tbody></table></div>";
-  if(total>S.limit) h+=`<button class="btn more" id="more">Show ${Math.min(250,total-S.limit)} more</button>`;
+  if(total>S.limit) h+=`<button class="btn more" id="more">Show ${Math.min(250,total-S.limit)} more</button>`+(total-S.limit>250&&total<=2500?` <button class="btn" id="more-all">Show all ${total.toLocaleString()}</button>`:"");
   $("#main").innerHTML=h;
   $("#main").querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(S.sortKey===k) S.sortDir*=-1; else{S.sortKey=k;S.sortDir=(k==="name"||k==="position"||k==="consensus_rank"||k==="draft_pick"||k==="dnd_race"||k==="dnd_class")?1:-1;} render();});
   $("#main").querySelectorAll("tbody tr").forEach(tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
-  const m=$("#more"); if(m) m.onclick=()=>{S.limit+=250;render();};
+  const m=$("#more"); if(m) m.onclick=()=>{S.limit+=250;render();}; const ma=$("#more-all"); if(ma) ma.onclick=()=>{S.limit=total;render();};
 }
 
 /* ---------- big board ---------- */
@@ -1226,15 +1231,17 @@ function dndSheet(r,CO){
 window.PISSDBG={raceZ:raceZ,act:r=>dndActual(r),ol:olFor,fl:flagsFor,rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel,open:i=>openPlayer(i)};
 
 const SCHLV={P4:"Power 4 / Notre Dame",G5:"Group of 5",FCS:"FCS",Small:"Small college / other"};
+function pnList(i){ const ids=[...document.querySelectorAll("#main tr[data-i]")].map(t=>+t.dataset.i).filter((v,k,a)=>a.indexOf(v)===k); if(ids.includes(i)) S.navList=ids; const L=S.navList||[]; const k=L.indexOf(i); return k<0?{p:-1,n:-1}:{p:k>0?L[k-1]:-1,n:k<L.length-1?L[k+1]:-1}; }
+function playerHash(r){ return "#p="+encodeURIComponent(r.name+"|"+r.draft_year); }
 function openPlayer(i){
-  S.sel=i; const r=ROWS[i]; const cp=comps(r);
+  S.sel=i; const r=ROWS[i]; const cp=comps(r); const pn=pnList(i);
   const withOut=cp.map(c=>latest(c.o)).filter(v=>v!=null);
   const avg=withOut.length?withOut.reduce((a,b)=>a+b,0)/withOut.length:null;
   const kv=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
   const draft=r.draft_pick?`Round ${r.draft_round??"?"}, pick ${r.draft_pick}`:r.draft_status==="undrafted"?"Undrafted":"Not drafted yet";
   const h=`<div class="dh"><div>${playerPhotoHtml(r)}<h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · consensus #${r.consensus_rank??"–"}</div>
      ${headline(r)}<div style="margin-top:8px">${flagChips(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}${r.position_switched?'<span class="tag">position switcher</span>':""}${r.provisional?'<span class="tag">provisional data</span>':""}${r.red_flags?`<span class="tag">${esc(r.red_flags)}</span>`:""}</div></div>
-     <button class="x" id="close" aria-label="Close">×</button></div>
+     <span class="dnav"><button class="x" id="dv-prev" aria-label="Previous player" title="Previous player (left arrow)"${pn.p<0?" disabled":""}>&#8249;</button><button class="x" id="dv-next" aria-label="Next player" title="Next player (right arrow)"${pn.n<0?" disabled":""}>&#8250;</button><button class="x" id="dv-link" aria-label="Copy link to this player" title="Copy a link to this player">&#128279;</button><button class="x" id="close" aria-label="Close">×</button></span></div>
    ${shDrawer(r)}<div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
    ${noteDrawerHtml(r)}
    ${S.dnd?dndPanel(r):""}
@@ -1255,6 +1262,10 @@ function openPlayer(i){
      <div class="note" style="margin-top:6px">${S.compMode==="rank"?"Similarity uses draft rank, PFF grade, CRAPS score, RAS, weight and 40 time, compared within the same position.":"Similarity uses PFF position grade, weight, 40 time, height, RAS, vertical, broad jump, key metric, age, and grade trend, compared within the same position. Draft rank is not used, so comps can come from very different draft spots, and the average result is a weaker forecast than the projection."}</div></div>`;
   $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail">${h}</aside>`;
   document.querySelectorAll("[data-dpt]").forEach(b=>b.onclick=()=>{ S.dtab=b.dataset.dpt; openPlayer(i); });
+  { const go=j=>{ if(j<0) return; openPlayer(j); const tr=document.querySelector('#main tr[data-i="'+j+'"]'); if(tr&&tr.scrollIntoView) tr.scrollIntoView({block:"nearest"}); };
+    $("#dv-prev").onclick=()=>go(pn.p); $("#dv-next").onclick=()=>go(pn.n);
+    $("#dv-link").onclick=async()=>{ const u=location.href.split("#")[0]+playerHash(r); try{ await navigator.clipboard.writeText(u); $("#dv-link").textContent="\u2713"; }catch(e){ window.prompt("Copy this link:",u); } setTimeout(()=>{ const b=$("#dv-link"); if(b) b.innerHTML="&#128279;"; },1500); };
+    try{ history.replaceState(null,"",playerHash(r)); }catch(e){} }
   $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer; noteDrawerWire(r); wirePhoto(r);
   $("#ab-add").onclick=()=>{ let id=$("#ab-sel").value, b;
     if(id==="__new"||!S.boards.length) b=newBoard(`My ${r.draft_year} board`,String(r.draft_year),[]); else b=S.boards.find(x=>x.id===id);
@@ -1273,7 +1284,7 @@ function openPlayer(i){
   document.querySelectorAll("tbody tr").forEach(tr=>tr.classList.toggle("sel",+tr.dataset.i===i));
   $(".drawer").scrollTop=0; $("#close").focus();
 }
-function closeDrawer(){ S.sel=null; $("#layer").innerHTML=""; document.querySelectorAll("tbody tr.sel").forEach(t=>t.classList.remove("sel")); }
+function closeDrawer(){ if(S.sel!=null){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} } S.sel=null; $("#layer").innerHTML=""; document.querySelectorAll("tbody tr.sel").forEach(t=>t.classList.remove("sel")); }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.sel!=null) closeDrawer(); });
 
 /* ---------- my boards ---------- */
@@ -1561,6 +1572,9 @@ function npAllHtml(){ if(!sbSess()) return emp("Sign in to see other managers' n
   return rows.map(({r,x})=>`<div class="panel ntc" style="margin-bottom:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><div><a href="#" class="tgt" data-nai="${r._i}"><b>${esc(r.name)}</b></a> <small class="dim">${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year}</small></div><div><b>${esc(x.who)}</b>${(x.g||[]).map(t=>`<span class="stag sm" style="margin-left:4px">${esc(t)}</span>`).join("")}</div></div>${x.t?`<div style="white-space:pre-wrap;margin-top:6px">${esc(x.t)}</div>`:""}<div class="dim" style="font-size:11px;margin-top:6px">${new Date(x.u).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})}</div></div>`).join(""); }
 setInterval(()=>{ if(document.visibilityState==="visible"&&sbSess()) npPull(); },90000);
 let npBusy=false; setInterval(()=>{ if(sbSess()&&!NPLOADED&&!npBusy){ npBusy=true; npSyncAll().catch(()=>{}).finally(()=>{ npBusy=false; }); } else if(!sbSess()&&NPLOADED){ NPLOADED=false; NPOTH=new Map(); } },2000);
+document.addEventListener("keydown",e=>{ if(S.sel==null||e.altKey||e.ctrlKey||e.metaKey) return; const t=(document.activeElement||{}).tagName||""; if(/^(INPUT|TEXTAREA|SELECT)$/.test(t)||(document.activeElement||{}).isContentEditable) return;
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ const b=document.getElementById(e.key==="ArrowRight"?"dv-next":"dv-prev"); if(b&&!b.disabled){ e.preventDefault(); b.click(); } }
+  else if(e.key==="Escape"){ closeDrawer(); } });
 /* ---------- header player search ---------- */
 (function(){ const q=document.getElementById("hs-q"), box=document.getElementById("hs-res"); if(!q||!box) return; let hits=[], cur=0, term="";
   const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ");
@@ -1623,8 +1637,14 @@ function navPaint(){ const cur=secOf(S.view);
   for(const v of ["guide","settings"]){ const b=document.getElementById("s-"+v); if(b) b.setAttribute("aria-pressed",String(S.view===v)); }
   const sec=SECS.find(x=>x[0]===cur), sn=document.getElementById("subnav"); if(!sn) return;
   if(cur&&sec[2].length){ try{ const L=subLast(); L[cur]=S.view; localStorage.setItem(SUBK,JSON.stringify(L)); }catch(e){}
-    sn.hidden=false; sn.innerHTML=sec[2].map(([v,l])=>`<button class="chip" data-sv="${v}" aria-pressed="${S.view===v}">${l}</button>`).join("");
-    sn.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>navGo(b.dataset.sv)); } else { sn.hidden=true; sn.innerHTML=""; } }
+    fnavPaint(cur,sec); sn.hidden=false; sn.innerHTML=sec[2].map(([v,l])=>`<button class="chip" data-sv="${v}" aria-pressed="${S.view===v}">${l}</button>`).join("");
+    sn.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>navGo(b.dataset.sv)); } else { fnavPaint(cur,sec); sn.hidden=true; sn.innerHTML=""; } }
+function fnavPaint(cur,sec){ let f=document.getElementById("fnav"); if(!f){ f=document.createElement("nav"); f.id="fnav"; f.setAttribute("aria-label","Quick navigation"); document.body.appendChild(f); }
+  const subs=sec&&sec[2]?sec[2]:[];
+  f.innerHTML=SECS.map(([k,l])=>`<button class="fsec" data-fs="${k}" aria-pressed="${cur===k}">${l}</button>`).join("")+(subs.length?'<span class="fsep"></span>'+subs.map(([v,l])=>`<button class="chip" data-fv="${v}" aria-pressed="${S.view===v}">${l}</button>`).join(""):"");
+  f.querySelectorAll("[data-fs]").forEach(b=>b.onclick=()=>{ const t=document.getElementById("s-"+b.dataset.fs); if(t) t.click(); });
+  f.querySelectorAll("[data-fv]").forEach(b=>b.onclick=()=>navGo(b.dataset.fv)); }
+(function(){ let last=window.scrollY, tick=false; window.addEventListener("scroll",()=>{ if(tick) return; tick=true; requestAnimationFrame(()=>{ tick=false; const y=window.scrollY, f=document.getElementById("fnav"); if(!f){ last=y; return; } const d=y-last; if(y<260||d>6) f.classList.remove("show"); else if(d<-8) f.classList.add("show"); if(Math.abs(d)>6) last=y; }); },{passive:true}); })();
 (function(){ for(const [k,,L] of SECS){ const b=document.getElementById("s-"+k); if(!b) continue; b.onclick=()=>{ if(k==="home") return navGo("home"); const last=subLast()[k]; navGo(L.some(x=>x[0]===last)?last:L[0][0]); }; }
   const g=document.getElementById("s-guide"), st=document.getElementById("s-settings"); if(g) g.onclick=()=>navGo("guide"); if(st) st.onclick=()=>navGo("settings"); })();
 /* ---------- Home ---------- */
@@ -3260,7 +3280,7 @@ applySet(getSet());
 function dndPresetSync(){ const sel=$("#f-preset"); if(!sel) return; const has=[...sel.options].some(o=>o.value==="dnd");
   if(S.dnd&&!has){ const o=document.createElement("option"); o.value="dnd"; o.textContent="D&D character"; sel.insertBefore(o,sel.firstChild); } else if(!S.dnd&&has){ [...sel.options].find(o=>o.value==="dnd").remove(); }
   sel.value=S.preset==="dnd"&&!S.dnd?"proj":S.preset; }
-function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876; D&amp;D mode: on":"&#9876; D&amp;D mode"; } S.dnd=!!on; if(on&&S.preset!=="dnd"){ S.presetBefore=S.preset; S.preset="dnd"; if(S.sortKey==="madden_ovr") S.sortKey="consensus_rank"; } if(!on&&S.preset==="dnd"){ S.preset=S.presetBefore||"proj"; } dndPresetSync(); }
+function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876; D&amp;D on":"&#9876; D&amp;D"; } S.dnd=!!on; if(on&&S.preset!=="dnd"){ S.presetBefore=S.preset; S.preset="dnd"; if(S.sortKey==="madden_ovr") S.sortKey="consensus_rank"; } if(!on&&S.preset==="dnd"){ S.preset=S.presetBefore||"proj"; } dndPresetSync(); }
 dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){ return false; } })());
 $("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
 function renderSettings(){ const c=getSet();
@@ -3268,12 +3288,14 @@ function renderSettings(){ const c=getSet();
    <h3>Color theme</h3><p class="note" style="margin:0 0 8px">The first three are your teams. The rest are just for looks. Every theme has a light and a dark version (see below).</p><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
    ${sbSettingsHtml()}
    <h3>Light or dark</h3><div class="group" style="margin-bottom:10px">${[["auto","Match my device"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="chip" data-md="${k}" aria-pressed="${k===c.mode}">${l}</button>`).join("")}</div>
+   <h3>Results file</h3><p class="note" style="margin:0 0 6px">The site shows the built-in results. If you have run the pipeline again, load the newer <b>piss_results.csv</b> here. It is used in this browser only.</p><button class="btn" id="st-load" style="margin-bottom:12px">Load newer results…</button>
    <h3>Table spacing</h3><div class="group" style="margin-bottom:4px">${[["comfy","Comfortable"],["compact","Compact"]].map(([k,l])=>`<button class="chip" data-dn="${k}" aria-pressed="${k===c.dens}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 12px">Compact fits more rows on screen, which helps on a phone.</p>
    <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the PSL tab.</div>
    <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choice is remembered in this browser only.</div></div>`;
   document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
   sbSettingsWire();
+  { const sl=$("#st-load"); if(sl) sl.onclick=()=>$("#file").click(); }
   document.querySelectorAll("#main [data-dn]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.dens=b.dataset.dn; saveSet(o); renderSettings(); });
   const hb=$("#st-hl"); if(hb) hb.onchange=()=>{ const o=getSet(); o.hl=hb.checked; saveSet(o); };
   document.querySelectorAll("#main [data-md]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.mode=b.dataset.md; saveSet(o); renderSettings(); }); }
@@ -3654,11 +3676,15 @@ function addTopScroll(){
 (function(){ let t=null; const go=()=>{ clearTimeout(t); t=setTimeout(addTopScroll,60); };
   try{ new MutationObserver(go).observe(document.getElementById("main"),{childList:true,subtree:true}); }catch(e){}
   window.addEventListener("resize",go); setTimeout(go,500); })();
-function render(){ if(S.dnd) dndEnsure(); sync(); ({home:renderHome,banners:renderBanners,notes:renderNotes,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} }
+const SCRMEM={}; let SCRPV=""; window.addEventListener("scroll",()=>{ if(SCRPV&&!S._navTop) SCRMEM[SCRPV]=window.scrollY; },{passive:true});
+function render(){ const viewChanged=SCRPV!==S.view; SCRPV=S.view; if(viewChanged) S._restore=SCRMEM[S.view]||0; if(S.dnd) dndEnsure(); sync(); ({home:renderHome,banners:renderBanners,notes:renderNotes,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} if(viewChanged){ const y=S._restore||0; requestAnimationFrame(()=>window.scrollTo(0,y)); } }
 (function(){ const nm=$("#nav-more"), mn=$("#nav-menu"); const close=()=>{ mn.hidden=true; nm.setAttribute("aria-expanded","false"); };
   nm.onclick=e=>{ e.stopPropagation(); if(!mn.hidden) return close(); const r=nm.getBoundingClientRect(); mn.hidden=false; mn.style.top=(r.bottom+4)+"px"; const w=mn.offsetWidth; mn.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; nm.setAttribute("aria-expanded","true"); };
   mn.addEventListener("click",close); document.addEventListener("click",e=>{ if(!mn.hidden&&!mn.contains(e.target)) close(); }); document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); }); window.addEventListener("resize",close); })();
 $("#v-home").onclick=()=>{S.view="home";closeDrawer();render();};
+function openFromHash(){ const m=/^#p=(.+)$/.exec(location.hash||""); if(!m||!ROWS.length) return false; let k=""; try{ k=decodeURIComponent(m[1]); }catch(e){ return false; } const r=KEYIDX[k]; if(!r) return false; if(S.view==="home"){ S.view="players"; render(); } openPlayer(r._i); return true; }
+{ let tries=0; const iv=setInterval(()=>{ tries++; if(ROWS.length&&Object.keys(KEYIDX).length){ clearInterval(iv); openFromHash(); } else if(tries>60) clearInterval(iv); },250); }
+window.addEventListener("hashchange",()=>{ if(/^#p=/.test(location.hash)&&(S.sel==null||ROWS[S.sel]&&location.hash!==playerHash(ROWS[S.sel]))) openFromHash(); });
 { const h1=document.querySelector("header.top h1"); if(h1){ h1.style.cursor="pointer"; h1.title="Home"; h1.onclick=()=>{S.view="home";closeDrawer();render();}; } }
 $("#v-players").onclick=()=>{S.view="players";render();};
 $("#v-mine").onclick=()=>{S.view="mine";closeDrawer();render();};
