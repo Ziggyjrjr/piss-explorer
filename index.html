@@ -374,7 +374,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
 .dcmore{margin:0 0 10px}.dcmore>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
-#main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}
+#main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}.rosbox{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.rosbox summary{cursor:pointer;font-weight:600}.rsgrp{margin:8px 0}.rschips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.rsp{display:inline-flex;gap:5px;align-items:center}.rsp .rst{font-size:10px;color:var(--muted);border-left:1px solid var(--line);padding-left:5px}#main tr.dover td{background:var(--accent-soft)}#dc-rosbox.dover{outline:2px dashed var(--accent)}
 </style>
 
 <div class="app">
@@ -2143,10 +2143,19 @@ function backupsTable(R){
     return `<tr><td class="dim">${esc(dcLabel(n.slot,n.unit,eff))}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${S.dnd?dlv(r):mval(r)==null?"":pill(mval(r))}`:`<span class="nodata">${esc(n.name)}</span>`}</td><td style="white-space:normal">${cell(b0)}</td><td style="white-space:normal">${cell(b1)}</td></tr>`; }).join("");
   return `<h3 style="margin:14px 0 4px">Starters and backups</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Starter</th><th>Backup 1</th><th>Backup 2</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note" style="margin-top:6px">${E?"Click a cell to choose a player, or drag a name onto another cell to move him. Dropping on a filled cell swaps the two players. Dropping a starter on an empty backup cell adds him as a backup. Players can only go to a slot in their own position group. Drag and drop works with a mouse; on a phone, tap a cell instead.":"Backups are your own picks (use Edit depth chart, then pick a slot). They do not count in the lineup ratings or in Team needs."}</div>`;
 }
+function rosterPanel(R){
+  if(!S.tmEdit) return ""; const team=S.tmTeam, w=dcWork(team), eff=effStarters(R,team), bk=new Map();
+  Object.keys(w.bk||{}).forEach(nk=>(w.bk[nk]||[]).forEach((nm,i)=>{ if(nm){ const n=eff.find(e=>e.nk===nk); if(n&&!bk.has(nm)) bk.set(nm,dcLabel(n.slot,n.unit,eff)+" backup "+(i+1)); } }));
+  const L=R.filter(x=>x.team===team&&x.m).map(x=>({x,r:x.m.r,B:eff.find(n=>n.rid===x.id)})); const groups={};
+  L.forEach(c=>{ (groups[posGroup(c.r.position)]=groups[posGroup(c.r.position)]||[]).push(c); });
+  const body=Object.keys(groups).map(g=>{ const l=groups[g].sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+    return `<div class="rsgrp"><b>${esc(GROUPNAME[g]||g)}</b> <small class="dim">${l.length}</small><div class="rschips">${l.map(c=>{ const st=c.B?"Starts "+dcLabel(c.B.slot,c.B.unit,eff):(bk.get(c.r.name)||"");
+      return `<span class="dcp rsp" draggable="true" data-c="r§${c.x.id}§0" title="${esc(c.r.name)}">${esc(c.r.name)} <small class="dim">${esc(c.r.position)}</small>${!S.dnd&&mval(c.r)!=null?" "+pill(mval(c.r)):""}${st?`<small class="rst">${esc(st)}</small>`:""}</span>`; }).join("")}</div></div>`; }).join("");
+  return `<details class="rosbox" id="dc-rosbox" ${S.rosOpen===false?"":"open"}><summary>Roster (${L.length} players): drag a name onto a slot above</summary><div id="dc-roster">${body||'<div class="note">No players with data on this roster.</div>'}<div class="note" style="margin-top:6px">Drop a player on a starter or backup cell, on a player card on the field, or on a row in Special roles or Next up. Drop a backup or a role name back here to remove him.</div></div></details>`; }
 function depthHtml(R){
   const list=effStarters(R,S.tmTeam); S._eff=list;
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
-  return editBar(R)+part("Offense",580)+part("Defense",620)+part("Special teams",130)+rolesPanel(R)+xPanel(R)+backupsTable(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
+  return editBar(R)+part("Offense",580)+part("Defense",620)+part("Special teams",130)+rolesPanel(R)+xPanel(R)+backupsTable(R)+rosterPanel(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
 }
 /* ---------- depth chart bar: save, schemes, share, export ---------- */
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -2361,15 +2370,16 @@ function roleAssign(R,team,w){
   return ROLES.map(d=>{ const nk="Role|"+d.k, v=w.ov[nk]; let y=null,src="",empty=false;
     if(v==="-") empty=true; else if(v!=null&&bm.get(v)){ y=bm.get(v); src="set"; } else { y=def[d.k](); if(y) src="sheet"; }
     return {unit:d.unit,slot:d.label,label:d.label,nk,y:y&&y.m?y:null,r:y&&y.m?y.m.r:null,src,empty,role:true,pos:d.pos,note:d.note}; }); }
+const xn=x=>S.tmEdit?`<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(x.r.name)}</span>`:`<a href="#" class="tgt" data-pi="${x.r._i}">${esc(x.r.name)}</a>`;
 function rolesPanel(R){
   const rs=roleAssign(R,S.tmTeam);
-  return `<h3 style="margin:16px 0 4px">Special roles</h3><div class="note" style="margin-bottom:6px">Players with a job that is not one starting spot. The same player can have more than one role and can also be a starter. Roles are filled from your roster sheet where it lists them (slot corner, slot receiver, kick and punt returners).${S.tmEdit?" Click a row to choose who has the role.":" Turn on Edit depth chart to set them."} They do not count in the lineup ratings.</div>
-   <div class="tablewrap"><table><thead><tr><th>Role</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Plays for</th></tr></thead><tbody>${rs.map(x=>`<tr class="${S.tmEdit?"clickrow":""} ${S.tmEdit&&S.tmPick==="x:"+x.nk?"picked":""}" ${S.tmEdit?`data-xk="${esc(x.nk)}"`:""}><td><b>${esc(x.label)}</b>${x.note?`<small class="dim">${esc(x.note)}</small>`:""}</td><td>${x.r?`<a href="#" class="tgt" data-pi="${x.r._i}">${esc(x.r.name)}</a> <small class="dim" style="display:inline">${esc(x.r.position)}</small>${x.src==="sheet"?' <small class="dim" style="display:inline" title="Taken from your roster sheet">from sheet</small>':""}`:'<span class="dim">Not set</span>'}</td>${S.dnd?`<td class="num">${x.r?dch(x.r):"–"}</td>`:`<td class="num">${x.r&&mval(x.r)!=null?bigPill(mval(x.r)):"–"}</td><td class="num hm">${x.r?pv(x.r.proj_y3):"–"}</td>`}<td class="hm dim">${x.y?esc((dcAssign(R,S.tmTeam).get(x.y.id)||{}).slot||(x.y.unit==="Practice squad"?"Practice squad":"Bench")):""}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<h3 style="margin:16px 0 4px">Special roles</h3><div class="note" style="margin-bottom:6px">Players with a job that is not one starting spot. The same player can have more than one role and can also be a starter. Roles are filled from your roster sheet where it lists them (slot corner, slot receiver, kick and punt returners).${S.tmEdit?" Click a row to choose who has the role, or drag a player from the roster (or from another row) onto it.":" Turn on Edit depth chart to set them."} They do not count in the lineup ratings.</div>
+   <div class="tablewrap"><table><thead><tr><th>Role</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Plays for</th></tr></thead><tbody>${rs.map(x=>`<tr class="${S.tmEdit?"clickrow":""} ${S.tmEdit&&S.tmPick==="x:"+x.nk?"picked":""}" ${S.tmEdit?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td><b>${esc(x.label)}</b>${x.note?`<small class="dim">${esc(x.note)}</small>`:""}</td><td>${x.r?`${xn(x)} <small class="dim" style="display:inline">${esc(x.r.position)}</small>${x.src==="sheet"?' <small class="dim" style="display:inline" title="Taken from your roster sheet">from sheet</small>':""}`:'<span class="dim">Not set</span>'}</td>${S.dnd?`<td class="num">${x.r?dch(x.r):"–"}</td>`:`<td class="num">${x.r&&mval(x.r)!=null?bigPill(mval(x.r)):"–"}</td><td class="num hm">${x.r?pv(x.r.proj_y3):"–"}</td>`}<td class="hm dim">${x.y?esc((dcAssign(R,S.tmTeam).get(x.y.id)||{}).slot||(x.y.unit==="Practice squad"?"Practice squad":"Bench")):""}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function xPanel(R){
   const w=dcWork(S.tmTeam), xs=xAssign(R,S.tmTeam,w); if(!xs.length) return "";
-  const tbl=u=>{ const rows=xs.filter(x=>x.unit===u); return `<div><h3 style="margin:10px 0 4px">${u}</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}</tr></thead><tbody>${rows.map(x=>`<tr class="${S.tmEdit?"clickrow":""} ${S.tmEdit&&S.tmPick==="x:"+x.nk?"picked":""}" ${S.tmEdit?`data-xk="${esc(x.nk)}"`:""}><td class="dim">${esc(x.label)}</td><td>${x.r?`<a href="#" class="tgt" data-pi="${x.r._i}">${esc(x.r.name)}</a> <small class="dim">${esc(x.r.position)}</small>${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}`:'<span class="dim">'+(x.empty?"empty":"nobody available")+'</span>'}</td>${S.dnd?`<td class="num">${x.r?dch(x.r):"–"}</td>`:`<td class="num">${x.r&&mval(x.r)!=null?bigPill(mval(x.r)):"–"}</td><td class="num hm">${x.r?pv(x.r.proj_y3):"–"}</td>`}</tr>`).join("")}</tbody></table></div></div>`; };
-  return `<h3 style="margin:16px 0 4px">Next up</h3><div class="note" style="margin-bottom:6px">The players behind the starters at each spot: EDGE3 and EDGE4, CB3 and CB4, a third defensive tackle and so on. They come from the matching slots on your roster sheet, then the best player left at that position. They do not count in the lineup ratings.${S.tmEdit?" Click a row to change who is there.":""}</div><div class="xgrid">${tbl("Offense")}${tbl("Defense")}</div>`;
+  const tbl=u=>{ const rows=xs.filter(x=>x.unit===u); return `<div><h3 style="margin:10px 0 4px">${u}</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}</tr></thead><tbody>${rows.map(x=>`<tr class="${S.tmEdit?"clickrow":""} ${S.tmEdit&&S.tmPick==="x:"+x.nk?"picked":""}" ${S.tmEdit?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td class="dim">${esc(x.label)}</td><td>${x.r?`${xn(x)} <small class="dim">${esc(x.r.position)}</small>${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}`:'<span class="dim">'+(x.empty?"empty":"nobody available")+'</span>'}</td>${S.dnd?`<td class="num">${x.r?dch(x.r):"–"}</td>`:`<td class="num">${x.r&&mval(x.r)!=null?bigPill(mval(x.r)):"–"}</td><td class="num hm">${x.r?pv(x.r.proj_y3):"–"}</td>`}</tr>`).join("")}</tbody></table></div></div>`; };
+  return `<h3 style="margin:16px 0 4px">Next up</h3><div class="note" style="margin-bottom:6px">The players behind the starters at each spot: EDGE3 and EDGE4, CB3 and CB4, a third defensive tackle and so on. They come from the matching slots on your roster sheet, then the best player left at that position. They do not count in the lineup ratings.${S.tmEdit?" Click a row to change who is there, or drag a player onto it.":""}</div><div class="xgrid">${tbl("Offense")}${tbl("Defense")}</div>`;
 }
 function xPickerHtml(R){
   const team=S.tmTeam, w=dcWork(team), nk=S.tmPick.slice(2), X=xAssign(R,team,w).concat(roleAssign(R,team,w)).find(x=>x.nk===nk); if(!X) return "";
@@ -2411,8 +2421,36 @@ function renderTeams(){
 }
 /*DCDND*/
 /* drag and drop and click-to-pick in the starters and backups table and on the field */
+function xDrop(srcId,dstId){
+  const team=S.tmTeam, R=S.rost, w=dcWork(team), eff=effStarters(R,team,w), bm=dcMap(R,team), X=xAssign(R,team,w).concat(roleAssign(R,team,w));
+  const fx=id=>X.find(x=>x.nk===String(id).split("§")[0]), sp=String(srcId).split("§"), dp=String(dstId).split("§");
+  if(dstId==="ROSTER"){ const s=fx(srcId); if(s&&s.y){ w.ov[s.nk]="-"; S.dcMsg=`Cleared ${s.y.name} from ${s.label}.`; renderTeams(); } return; }
+  const d=fx(dstId); if(!d||dp[1]!=="x"||srcId===dstId) return;
+  let y=null, s=null;
+  if(sp[0]==="r") y=R[+sp[1]];
+  else if(sp[1]==="x"){ s=fx(srcId); y=s&&s.y; }
+  else { const n=eff.find(e=>e.nk===sp[0]); const nm=n&&(sp[1]==="s"?(n.rid>=0&&R[n.rid]?R[n.rid].name:null):(w.bk[n.nk]||[])[+sp[2]]); y=nm&&bm.get(nm); }
+  if(!y||!y.m) return;
+  const want=d.role?d.pos:[].concat(...(XPOS[slotType(d.slot)]||[[]])), nm=y.name;
+  if(!want.includes(y.m.r.position)){ S.dcMsg=`${nm} (${y.m.r.position}) cannot be used as ${d.label}.`; return renderTeams(); }
+  if(!d.role&&eff.some(n=>n.rid===y.id)){ S.dcMsg=`${nm} is a starter. Next up is for the players behind the starters.`; return renderTeams(); }
+  const prev=d.y; let how="Set";
+  if(!d.role){ const B=X.find(x=>!x.role&&x.y&&x.y.id===y.id&&x.nk!==d.nk); if(B){ w.ov[B.nk]=prev?prev.name:"-"; how="Swapped"; } }
+  else if(s&&s.role){ w.ov[s.nk]=prev?prev.name:"-"; how="Moved"; }
+  w.ov[d.nk]=nm; S.tmPick="";
+  S.dcMsg=how==="Swapped"?`Swapped ${nm} and ${prev?prev.name:"an empty slot"}.`:how==="Moved"?`Moved ${nm} to ${d.label}.`:`${nm} is now ${d.label}.`; renderTeams(); }
 function dcDrop(srcId,dstId){
+  if(/§x§/.test(srcId)||/§x§/.test(dstId)) return xDrop(srcId,dstId);
   const team=S.tmTeam, R=S.rost, w=dcWork(team), eff=effStarters(R,team), bm=dcMap(R,team);
+  if(String(srcId).startsWith("r§")||dstId==="ROSTER"){
+    const P2=id=>{ const [nk,kind,i]=String(id).split("§"); return {nk,kind,i:+i,node:eff.find(n=>n.nk===nk)}; };
+    if(dstId==="ROSTER"){ const a=P2(srcId); if(a.kind==="b"&&a.node){ const arr=(w.bk[a.nk]||[]).slice(); const nm=arr[a.i]; arr[a.i]=null; w.bk[a.nk]=arr; dcTrim(w,a.nk); S.dcMsg=`Removed ${nm} from the backups.`; renderTeams(); } return; }
+    const x=R[+String(srcId).split("§")[1]], b=P2(dstId); if(!x||!b.node||b.kind==="r") return; const nm=x.name, lab=n2=>dcLabel(n2.slot,n2.unit,eff);
+    if(x.m&&posGroup(x.m.r.position)!==slotGroup(b.node)){ S.dcMsg=`${nm} cannot play ${lab(b.node)}. He can only go to a slot in his own position group.`; return renderTeams(); }
+    if(b.kind==="s"){ const prev=b.node.rid>=0&&R[b.node.rid]?R[b.node.rid].name:null; const o=eff.find(n=>n.rid===x.id&&n.nk!==b.nk); w.ov[b.nk]=nm; if(o) w.ov[o.nk]=prev||"-";
+      S.dcMsg=o?`Swapped ${nm} and ${prev||"an empty slot"}.`:`${nm} now starts at ${lab(b.node)}${prev&&prev!==nm?"; "+prev+" moves to the bench":""}.`; }
+    else { const arr=(w.bk[b.nk]||[]).slice(); while(arr.length<2) arr.push(null); arr[b.i]=nm; const o=1-b.i; if(arr[o]===nm) arr[o]=null; w.bk[b.nk]=arr; dcTrim(w,b.nk); S.dcMsg=`Added ${nm} as backup ${b.i+1} for ${lab(b.node)}.`; }
+    S.tmPick=""; return renderTeams(); }
   const P=id=>{ const [nk,kind,i]=String(id).split("§"); return {nk,kind,i:+i,node:eff.find(n=>n.nk===nk)}; };
   const a=P(srcId), b=P(dstId); if(!a.node||!b.node||srcId===dstId) return;
   const nameOf=c=>c.kind==="s"?(c.node.rid>=0&&R[c.node.rid]?R[c.node.rid].name:null):((w.bk[c.nk]||[])[c.i]||null);
@@ -2440,7 +2478,9 @@ function wireDcDnD(){
       el.ondrop=e=>{ e.preventDefault(); el.classList.remove("dover"); const src=S._dcDrag||e.dataTransfer.getData("text/plain"); S._dcDrag=null; if(src) dcDrop(src,id); };
     }
     if(el.classList.contains("dcc")) el.onclick=()=>{ const [nk,kind,i]=id.split("§"); S.tmPick=nk; S.tmPickMode=kind==="s"?"start":(+i===0?"b1":"b2"); renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"center",behavior:"smooth"}); },30); };
-  }); }
+  });
+  const rb=document.getElementById("dc-rosbox"); if(rb){ rb.ondragover=e=>{ if(S._dcDrag&&!String(S._dcDrag).startsWith("r§")){ e.preventDefault(); rb.classList.add("dover"); } }; rb.ondragleave=()=>rb.classList.remove("dover"); rb.ondrop=e=>{ e.preventDefault(); rb.classList.remove("dover"); const src=S._dcDrag; S._dcDrag=null; if(src&&!String(src).startsWith("r§")) dcDrop(src,"ROSTER"); }; }
+  const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
 function wireTeams(h){
   $("#main").innerHTML=h; wireTeamsLoad(); try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
   document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;S.tmPick="";S.dcLink="";renderTeams();});
