@@ -410,6 +410,22 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 :root[data-team="mono"][data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
 #sf-wrap .ofg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%}#sf-sel{max-width:180px}#g-opts{flex-wrap:wrap}
+.hh{border:1px solid var(--line);border-top:5px solid var(--tc,var(--accent));border-radius:14px;background:var(--surface);overflow:hidden;margin-bottom:14px}
+.hh-top{display:flex;align-items:center;gap:18px;padding:18px 22px}
+.hh-top img.tlogo,.hh-badge{width:96px;height:96px;flex:none;border-radius:16px;object-fit:contain}
+.hh-badge{display:flex;align-items:center;justify-content:center;font:700 32px var(--font-head);letter-spacing:.02em}
+.hh-id{min-width:0;flex:1}.hh-name{font:700 36px/1.05 var(--font-head);text-transform:uppercase;letter-spacing:.01em;margin:0;overflow-wrap:anywhere}
+.hh-sub{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;margin-top:8px;align-items:center}
+.hh-troph{display:flex;align-items:center;gap:12px;flex:none}.hh-troph .tc{text-align:left}.hh-troph .tn{font:700 40px/1 var(--font-head)}
+.hh-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.hh-st{background:var(--surface);padding:14px 22px}.hh-st .v{font-size:28px;line-height:1.25;margin-top:2px}
+.hh-foot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 22px;border-top:1px solid var(--line)}
+.hgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:stretch;margin-bottom:6px}.hgrid .panel{margin:0;display:flex;flex-direction:column}.hgrid .panel .btnrow{margin-top:auto;padding-top:8px}
+.htiles{display:grid;gap:10px;grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.htiles{grid-template-columns:repeat(2,1fr)}.hh-name{font-size:30px}}
+@media(max-width:640px){.hh-top{padding:14px;gap:12px}.hh-top img.tlogo,.hh-badge{width:68px;height:68px;border-radius:12px;font-size:24px}.hh-name{font-size:24px}.hh-troph{gap:6px}.hh-troph img{height:60px!important}.hh-troph .tn{font-size:30px}.hh-st{padding:12px 14px}.hh-st .v{font-size:24px}.hh-foot{padding:12px 14px}.hh-stats .hh-st:last-child:nth-child(odd){grid-column:1/-1}.hgrid{grid-template-columns:1fr}}
+.hometile{min-height:76px;justify-content:flex-start}
+@media(min-width:641px){.hgrid .panel>.btn{align-self:flex-start}}
 .hometile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;cursor:pointer;font:inherit}.hometile:hover{border-color:var(--accent)}.hometile span{font-size:12px}
 .ftags{display:none;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.ftag{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}.ftag b{color:var(--muted);margin-left:3px}.ftag:hover{border-color:var(--accent)}.ftag.clr{border-style:dashed;color:var(--muted)}#f-toggle.on{border-color:var(--accent);color:var(--accent)}#bar1{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
@@ -1676,13 +1692,13 @@ function homeTeamCard(){ const R=S.rost, teams=R?[...new Set(R.map(x=>x.team))]:
   const rank=teams.map(t=>({t,v:avgOf(effStarters(R,t).filter(x=>x.m).map(x=>x.m.r.prospect_grade))})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v), rk=rank.findIndex(x=>x.t===my)+1;
   let nd=[]; try{ nd=teamNeeds(R,my).filter(n=>n.level==="High"||n.level==="Medium").slice(0,4); }catch(e){}
   const col=RADC[TMK(my)]||RADC.other;
-  return `<div class="panel" style="border-left:5px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${teamLogo(my,44)}${esc(my)} ${logoControls(my)}</h3><a href="#" data-hchg="1" class="dim" style="font-size:12px">Change team</a></div>
-   <div style="display:flex;flex-wrap:wrap;gap:18px;margin:8px 0"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:26px;line-height:1.2">${pg==null?"–":gradeChip(pg)}</div></div>
-    <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:26px;line-height:1.2">${S.dnd?(lv==null?"–":"Lv "+Math.round(lv)):(md==null?"–":bigPill(md))}</div></div>
-    <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:26px;line-height:1.2">${y3==null?"–":pv(y3)}</div></div>
-    ${bannerTitles(my)?`<div><div class="dim" style="font-size:12px">Titles</div><div style="font-size:22px;line-height:1.4;display:flex;align-items:center;gap:8px">${trophyImg(52)} <b>${bannerTitles(my)}</b></div></div>`:""}${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.4"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}</div>
-   <div style="margin-bottom:8px">${nd.map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin:0 6px 4px 0;display:inline-block">${esc(n.g)} · ${n.level}</span>`).join("")||'<span class="dim">No high or medium needs.</span>'}</div>
-   <div class="btnrow"><button class="btn primary" data-hgt="snapshot">Team snapshot</button><button class="btn" data-hgt="depth">Depth chart</button><button class="btn" data-hgt="needs">Needs</button></div></div>`; }
+  const k=TMK(my), tt=bannerTitles(my), hasLogo=!!imgGet(imgKeyLogo(my));
+  const crest=hasLogo?teamLogo(my,96):`<div class="hh-badge" style="background:${col};color:${tcInk(col)}">${esc(tabbr(k)||my.replace(/^\d+\w*\s+/,"").slice(0,3).toUpperCase())}</div>`;
+  const st=(l,v)=>`<div class="hh-st"><div class="dim" style="font-size:12px">${l}</div><div class="v">${v}</div></div>`;
+  return `<div class="hh tm-${k}" style="--tc:${col}"><div class="hh-top">${crest}<div class="hh-id"><h3 class="hh-name">${esc(my)}</h3><div class="hh-sub">${logoControls(my)}<a href="#" data-hchg="1" class="dim">Change team</a></div></div>${tt?`<div class="hh-troph">${trophyImg(84)}<div class="tc"><div class="tn">${tt}</div><div class="dim" style="font-size:12px">title${tt===1?"":"s"}</div></div></div>`:""}</div>
+   <div class="hh-stats">${st("Lineup grade",pg==null?"–":gradeChip(pg))}${st(S.dnd?"Average level":"Average Madden",S.dnd?(lv==null?"–":"Lv "+Math.round(lv)):(md==null?"–":bigPill(md)))}${st("Projected year 3",y3==null?"–":pv(y3))}${rk?st("Among the shadow teams",`<b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span>`):""}</div>
+   <div class="hh-foot"><div>${nd.map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin:0 6px 4px 0;display:inline-block">${esc(n.g)} \u00b7 ${n.level}</span>`).join("")||'<span class="dim">No high or medium needs.</span>'}</div>
+   <div class="btnrow" style="margin:0"><button class="btn primary" data-hgt="snapshot">Team snapshot</button><button class="btn" data-hgt="depth">Depth chart</button><button class="btn" data-hgt="needs">Needs</button></div></div></div>`; }
 function homeRoomsCard(){ if(!sbSess()) return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3><p class="note">Sign in to draft live with the other managers, and to keep your boards and depth charts on every device.</p><button class="btn primary" id="h-signin">Sign in</button></div>`;
   const L=S.rm.list; if(L===null) return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3><div class="dim">Loading…</div></div>`;
   const open=L.filter(x=>x.status!=="done").slice(0,4);
@@ -1691,11 +1707,10 @@ function renderHome(){
   const last=homeLast(), b=curBoard(), tabL=last&&last.view==="teams"?((TMTABS.find(t=>t[0]===last.tab)||[])[1]||""):last&&last.view==="league"?((LGTABS.find(t=>t[0]===last.tab)||[])[1]||""):"";
   const tiles=[["players","Players","Search, filter and sort every prospect"],["deep","Deep dive","Stack filters on any stat"],["board","Big board","Rank a class your way"],["mine","My boards","Your own lists and notes"],["notes","Notes","Your notes on prospects"],["mock","Mock draft","Solo, or live with the managers"],["teams","PSL","Rosters, depth charts, needs"],["league","League","Seasons, stats, draft history"]];
   const s=sbSess(), nm=s?String(s.email||"").split("@")[0]:"";
-  $("#main").innerHTML=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">${nm?"Welcome back, "+esc(nm):"Welcome"}</h2>
-   <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));align-items:start">
-    <div style="display:grid;gap:10px">${homeTeamCard()}${last?`<div class="panel"><h3 style="margin-top:0">Pick up where you left off</h3><button class="btn primary" id="h-last">${esc(VIEWNAME[last.view])}${tabL?" · "+esc(tabL):""}</button></div>`:""}</div>
-    <div style="display:grid;gap:10px">${homeRoomsCard()}<div class="panel"><h3 style="margin-top:0">Your boards</h3>${b?`<div><b>${esc(b.name)}</b> <small class="dim">${b.items.length} player${b.items.length===1?"":"s"}</small></div><div class="btnrow" style="margin-top:6px"><button class="btn" data-hg="mine">Open my boards</button></div>`:'<p class="note">You have no boards yet. Add players to a board from any player\'s detail panel.</p><button class="btn" data-hg="mine">Make a board</button>'}</div></div></div>
-   <h3 style="margin:16px 0 6px">Jump to</h3><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${tiles.map(([k,l,d])=>`<button class="hometile" data-hg="${k}"><b>${l}</b><span class="dim">${d}</span></button>`).join("")}</div>
+  $("#main").innerHTML=`<div class="guide" style="max-width:1200px"><h2 style="margin-top:6px">${nm?"Welcome back, "+esc(nm):"Welcome"}</h2>
+   ${homeTeamCard()}
+   <div class="hgrid">${homeRoomsCard()}<div class="panel"><h3 style="margin-top:0">Your boards</h3>${b?`<div><b>${esc(b.name)}</b> <small class="dim">${b.items.length} player${b.items.length===1?"":"s"}</small></div><div class="btnrow"><button class="btn" data-hg="mine">Open my boards</button></div>`:'<p class="note">You have no boards yet. Add players to a board from any player\'s detail panel.</p><div class="btnrow"><button class="btn" data-hg="mine">Make a board</button></div>'}</div>${last?`<div class="panel"><h3 style="margin-top:0">Pick up where you left off</h3><p class="note" style="margin-top:0">${esc(VIEWNAME[last.view])}${tabL?" \u00b7 "+esc(tabL):""}</p><div class="btnrow"><button class="btn primary" id="h-last">Continue</button></div></div>`:""}</div>
+   <h3 style="margin:18px 0 8px">Jump to</h3><div class="htiles">${tiles.map(([k,l,d])=>`<button class="hometile" data-hg="${k}"><b>${l}</b><span class="dim">${d}</span></button>`).join("")}</div>
    <p class="note" style="margin-top:14px">${esc($("#stamp").textContent||"")}. The Guide (<b>?</b>) and Settings (<b>&#9881;</b>) are at the top right.</p></div>`;
   const q=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn);
   q("[data-hg]",x=>x.onclick=()=>homeGo(x.dataset.hg));
@@ -3213,7 +3228,7 @@ function renderGuide(){
 /* ---------- wiring ---------- */
 /* ---------- Online saving (Supabase). Everything still works from browser storage; signing in adds a copy online. ---------- */
 const SB_URL="https://zxnqzpsakerpsfwihsxb.supabase.co", SB_KEY="sb_publishable_Q1n-ty1s-kcVO0N7Eixl-Q_h-5rXYh8";
-const SB_KEYS=["pissNotes.v1","pissMyTeam.v1","pissShare.v1","pissFilters.v1","pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
+const SB_KEYS=["pissNotes.v1","pissMyTeam.v1","pissShare.v1","pissFilters.v1","pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1","pissThemeEd.v1"];
 const SB_SESS="pissSbSession.v1", SB_META="pissSbMeta.v1";
 const _lsSet=Storage.prototype.setItem, _lsRem=Storage.prototype.removeItem;
 const sbLS={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ _lsSet.call(localStorage,k,v); }catch(e){} }, rem:k=>{ try{ _lsRem.call(localStorage,k); }catch(e){} } };
@@ -3341,6 +3356,15 @@ function shWire(){ const on=$("#sh-on"); if(on) on.onchange=e=>{ const g=shGet()
 setInterval(()=>{ if(document.visibilityState==="visible"&&sbSess()&&shGet().on) shPull(); },90000);
 loadBoards();
 const SETK="pissSettings.v1";
+const THEDK="pissThemeEd.v1";
+function thEdGet(){ try{ const o=JSON.parse(localStorage.getItem(THEDK)||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+function thEdOk(e){ return Array.isArray(e)&&e.length===4&&e.every(x=>/^#[0-9a-f]{6}$/i.test(x||"")); }
+const thSw=t=>{ const e=thEdGet()[t.id]; return thEdOk(e)?e:t.sw; };
+function thCss(){ const ed=thEdGet(); let out=""; for(const t of THEMES){ const e=ed[t.id]; if(!thEdOk(e)) continue; const [la,da,db,lb]=e, sel=t.id==="vipers"?":root:not([data-team])":':root[data-team="'+t.id+'"]';
+    const L=`--bg:${lb};--surface:color-mix(in srgb,${lb} 35%,#fff);--surface2:color-mix(in srgb,${lb} 86%,#000);--line:color-mix(in srgb,${lb} 80%,#000);--fg:${db};--muted:color-mix(in srgb,${db} 62%,${lb});--accent:${la};--accent-fg:${tcInk(la)};--accent-soft:color-mix(in srgb,${la} 14%,${lb})`;
+    const D=`--bg:${db};--surface:color-mix(in srgb,${db} 90%,#fff);--surface2:color-mix(in srgb,${db} 82%,#fff);--line:color-mix(in srgb,${db} 74%,#fff);--fg:${lb};--muted:color-mix(in srgb,${lb} 62%,${db});--accent:${da};--accent-fg:${tcInk(da)};--accent-soft:color-mix(in srgb,${da} 22%,${db})`;
+    out+=`${sel}{${L}}${sel}[data-theme="dark"]{${D}}@media (prefers-color-scheme:dark){${sel}:not([data-theme="light"]){${D}}}`; } return out; }
+function thApply(){ let st=document.getElementById("th-custom"); if(!st){ st=document.createElement("style"); st.id="th-custom"; document.head.appendChild(st); } st.textContent=thCss(); }
 const THEMES=[
  {id:"vipers",name:"Da Vindow Vipers",d:"Turf green on chalk, the original look.",sw:["#1d6b45","#62d391","#dcebe1","#18211b"]},
  {id:"bengals",name:"The Bengalorians",d:"Orange and black.",sw:["#fb5a1a","#c2410c","#0a0a0a","#f6f1ea"]},
@@ -3365,7 +3389,8 @@ dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){
 $("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
 function renderSettings(){ const c=getSet();
   $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Settings</h2>
-   <h3>Color theme</h3><p class="note" style="margin:0 0 8px">The first three are your teams. The rest are just for looks. Every theme has a light and a dark version (see below).</p><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
+   <h3>Color theme</h3><p class="note" style="margin:0 0 8px">The first three are your teams. The rest are just for looks. Every theme has a light and a dark version (see below).</p><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${thSw(t).map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
+   ${(()=>{ const t=THEMES.find(x=>x.id===c.team)||THEMES[0], e=thSw(t), edited=thEdOk(thEdGet()[t.id]); return `<div class="panel" id="th-ed" style="margin:12px 0"><h3 style="margin-top:0">Edit the colors of ${esc(t.name)}</h3><p class="note" style="margin-top:0">Change the four colors this theme is built from. The whole site updates as you pick. Saved for you only.</p><div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${[["Accent, light mode"],["Accent, dark mode"],["Background, dark mode"],["Background, light mode"]].map(([l],i)=>`<div><label for="th-c${i}">${l}</label><input type="color" id="th-c${i}" data-thc="${i}" value="${e[i]}" style="width:100%;height:38px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"></div>`).join("")}</div><div class="btnrow" style="margin-top:10px"><button class="btn" id="th-reset" ${edited?"":"disabled"}>Reset this theme</button></div></div>`; })()}
    ${sbSettingsHtml()}
    <h3>Light or dark</h3><div class="group" style="margin-bottom:10px">${[["auto","Match my device"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="chip" data-md="${k}" aria-pressed="${k===c.mode}">${l}</button>`).join("")}</div>
    <h3>Results file</h3><p class="note" style="margin:0 0 6px">The site shows the built-in results. If you have run the pipeline again, load the newer <b>piss_results.csv</b> here. It is used in this browser only.</p><button class="btn" id="st-load" style="margin-bottom:12px">Load newer results…</button>
@@ -3374,6 +3399,9 @@ function renderSettings(){ const c=getSet();
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the PSL tab.</div>
    <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choice is remembered in this browser only.</div></div>`;
   document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
+  document.querySelectorAll("#th-ed [data-thc]").forEach(inp=>{ const t=THEMES.find(x=>x.id===getSet().team)||THEMES[0];
+    inp.oninput=()=>{ const ed=thEdGet(), cur=thSw(t).slice(); cur[+inp.dataset.thc]=inp.value; ed[t.id]=cur; try{ localStorage.setItem(THEDK,JSON.stringify(ed)); }catch(e){} thApply(); const sw=document.querySelector('.thc[data-th="'+t.id+'"] .sw'); if(sw) sw.innerHTML=cur.map(x=>`<i style="background:${x}"></i>`).join(""); const rb=$("#th-reset"); if(rb) rb.disabled=false; }; });
+  { const rb=$("#th-reset"); if(rb) rb.onclick=()=>{ const t=THEMES.find(x=>x.id===getSet().team)||THEMES[0], ed=thEdGet(); delete ed[t.id]; try{ localStorage.setItem(THEDK,JSON.stringify(ed)); }catch(e){} thApply(); renderSettings(); }; }
   sbSettingsWire();
   { const sl=$("#st-load"); if(sl) sl.onclick=()=>$("#file").click(); }
   document.querySelectorAll("#main [data-dn]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.dens=b.dataset.dn; saveSet(o); renderSettings(); });
@@ -3386,7 +3414,7 @@ const tabbr=k=>{ const v=(IMGS.get("abbr|"+k)||"").trim().toUpperCase(); return 
 const tcol=k=>{ const v=IMGS.get("color|"+k); return /^#[0-9a-f]{6}$/i.test(v||"")?v:(TCDEF[k]||"#8a8f8c"); };
 const tcInk=h=>{ const n=parseInt(h.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)>160?"#111":"#fff"; };
 function tcApply(){ const st=document.documentElement.style; for(const k of Object.keys(TCDEF)){ const c=tcol(k); st.setProperty("--c-"+k,c); st.setProperty("--ci-"+k,tcInk(c)); } }
-tcApply();
+tcApply(); thApply();
 function rosterOwners(){ if(!ROWS.length) return null; rosterInit(); const R=S.rost; if(!R||!R.length) return null;
   const sig=ROWS.length+"|"+(ROWS[0]&&ROWS[0].name); if(S.rostSig!==sig){ RIDX=null; for(const x of R) x.m=rosterMatch(x); S.rostSig=sig; S.rostMap=null; }
   if(!S.rostMap){ const m=new Map(); for(const x of R){ if(x.m&&!m.has(x.m.r._i)) m.set(x.m.r._i,{team:x.team,key:TMK(x.team)}); } S.rostMap=m; }
