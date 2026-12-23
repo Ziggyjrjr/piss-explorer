@@ -194,6 +194,8 @@ tr:hover td.primary{background:var(--accent-soft)}
 .more{display:block;margin:14px auto}
 .empty{padding:50px 20px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}.empty p{margin:0 auto 12px;max-width:460px}.empty .btnrow{justify-content:center;display:flex;gap:8px;flex-wrap:wrap}
+.tlogo{object-fit:contain;border-radius:4px;vertical-align:middle;margin-right:4px}
+.pph{float:left;margin:0 12px 6px 0;text-align:center}.pphi{width:84px;height:105px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}.pphe{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;background:var(--surface2)}.pphc{font-size:11px;margin-top:3px}
 .fsy.fn{color:var(--accent)}.fsy.fo{color:var(--muted);opacity:.8}
 html[data-dens="compact"] th,html[data-dens="compact"] td{padding:3px 8px}
 html[data-dens="compact"] td.name small{line-height:1.15}
@@ -1207,7 +1209,7 @@ function openPlayer(i){
   const avg=withOut.length?withOut.reduce((a,b)=>a+b,0)/withOut.length:null;
   const kv=(a,b)=>`<div><span>${a}</span><span>${b}</span></div>`;
   const draft=r.draft_pick?`Round ${r.draft_round??"?"}, pick ${r.draft_pick}`:r.draft_status==="undrafted"?"Undrafted":"Not drafted yet";
-  const h=`<div class="dh"><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · consensus #${r.consensus_rank??"–"}</div>
+  const h=`<div class="dh"><div>${playerPhotoHtml(r)}<h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"")} · class of ${r.draft_year} · consensus #${r.consensus_rank??"–"}</div>
      ${headline(r)}<div style="margin-top:8px">${flagChips(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""}${r.position_switched?'<span class="tag">position switcher</span>':""}${r.provisional?'<span class="tag">provisional data</span>':""}${r.red_flags?`<span class="tag">${esc(r.red_flags)}</span>`:""}</div></div>
      <button class="x" id="close" aria-label="Close">×</button></div>
    ${shDrawer(r)}<div class="sec addsec"><div class="addrow"><select id="ab-sel" aria-label="Board">${S.boards.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}<option value="__new">New board…</option></select><button class="btn" id="ab-add">Add to board</button><button class="btn" id="cmp-add">${S.cmp.includes(i)?"Remove from compare":"Add to compare"}</button><span class="note" id="ab-msg"></span></div></div>
@@ -1230,7 +1232,7 @@ function openPlayer(i){
      <div class="note" style="margin-top:6px">${S.compMode==="rank"?"Similarity uses draft rank, PFF grade, CRAPS score, RAS, weight and 40 time, compared within the same position.":"Similarity uses PFF position grade, weight, 40 time, height, RAS, vertical, broad jump, key metric, age, and grade trend, compared within the same position. Draft rank is not used, so comps can come from very different draft spots, and the average result is a weaker forecast than the projection."}</div></div>`;
   $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail">${h}</aside>`;
   document.querySelectorAll("[data-dpt]").forEach(b=>b.onclick=()=>{ S.dtab=b.dataset.dpt; openPlayer(i); });
-  $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer; noteDrawerWire(r);
+  $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer; noteDrawerWire(r); wirePhoto(r);
   $("#ab-add").onclick=()=>{ let id=$("#ab-sel").value, b;
     if(id==="__new"||!S.boards.length) b=newBoard(`My ${r.draft_year} board`,String(r.draft_year),[]); else b=S.boards.find(x=>x.id===id);
     const k=r.name+"|"+r.draft_year; if(b.items.some(x=>x.k===k)){ $("#ab-msg").textContent="Already on that board."; return; }
@@ -1429,6 +1431,33 @@ function mockGradePanel(M){
    <div class="note" style="margin-top:8px">How it is graded: <b>Value</b> compares where you took him with his rank (70% the model's rank, 30% the consensus board), judged by the ratio so early picks are held to a tighter standard. Taking a player right at his rank is a solid B; reaching drops the grade, getting a faller raises it.${M.myTeam?" <b>Team need</b> (40% of the grade) comes from your depth chart as it stood before the draft: High need counts most, a solid position least, and a second pick at the same position counts less. Early rounds count more in the overall grade.":""}</div></div>`;
 }
 const mockTeams=()=>S.rost?[...new Set(S.rost.map(r=>r.team))].filter(Boolean):[];
+/* ---------- team logos and player photos ---------- */
+const IMGS=new Map(); let IMGLOADED=false, IMGMSG="";
+const imgKeyLogo=t=>"logo|"+String(t||"").trim(), imgKeyPlayer=n=>"p|"+String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const imgGet=k=>IMGS.get(k)||"";
+function teamLogo(team,px){ const d=imgGet(imgKeyLogo(team)); px=px||20; return d?`<img class="tlogo" src="${d}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px">`:""; }
+async function imgPull(){ if(!sbSess()) return; try{ const r=await sbAuthed("/rest/v1/team_images?select=key,data"); if(!r.ok){ IMGMSG=r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":"Could not load pictures ("+r.status+")."; return; }
+    const rows=await r.json(), nm=new Map(rows.map(x=>[x.key,x.data])); let ch=nm.size!==IMGS.size; if(!ch) for(const [k,v] of nm) if(IMGS.get(k)!==v){ ch=true; break; }
+    IMGS.clear(); nm.forEach((v,k)=>IMGS.set(k,v)); IMGLOADED=true; IMGMSG=""; if(ch) imgRefresh(); }catch(e){} }
+function imgRefresh(){ try{ if(S.sel!=null&&document.querySelector(".pph")){ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(ROWS[S.sel]); wirePhoto(ROWS[S.sel]); } if(["home","teams"].includes(S.view)&&!document.querySelector("#main input:focus,#main textarea:focus")) render(); }catch(e){} }
+function imgShrink(file,maxSide,wantAlpha){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); let w=im.naturalWidth,h=im.naturalHeight; const sc=Math.min(1,maxSide/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
+    const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const c=cv.getContext("2d"); if(!wantAlpha){ c.fillStyle="#fff"; c.fillRect(0,0,w,h); } c.drawImage(im,0,0,w,h);
+    let out=wantAlpha?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",.85); if(wantAlpha&&out.length>120000){ const c2=document.createElement("canvas"); c2.width=w; c2.height=h; const x=c2.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h); out=c2.toDataURL("image/jpeg",.85); }
+    for(let q=.75;out.length>150000&&q>.3;q-=.15) out=cv.toDataURL("image/jpeg",q); res(out); }; im.onerror=()=>{ URL.revokeObjectURL(u); rej(new Error("That file isn't a picture the browser can open.")); }; im.src=u; }); }
+async function imgSave(key,data){ const s=sbSess(); if(!s) throw new Error("Sign in first."); if(data){ const r=await sbAuthed("/rest/v1/team_images?on_conflict=key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{key,data,updated_by:s.email||"",updated_at:new Date().toISOString()}])}); if(!r.ok) throw new Error(r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":(r.status===401||r.status===403)?"Only the managers can change pictures.":"Could not save the picture ("+r.status+")."); IMGS.set(key,data); }
+  else { const r=await sbAuthed("/rest/v1/team_images?key=eq."+encodeURIComponent(key),{method:"DELETE"}); if(!r.ok) throw new Error("Could not remove the picture ("+r.status+")."); IMGS.delete(key); } }
+function imgPick(onFile){ const f=document.createElement("input"); f.type="file"; f.accept="image/*"; f.onchange=()=>{ if(f.files[0]) onFile(f.files[0]); }; f.click(); }
+function logoControls(team){ if(!SBST.mgr) return ""; const has=!!imgGet(imgKeyLogo(team)); return `<span class="dim" style="font-size:12px"><a href="#" data-lg="set">${has?"Change logo":"Add logo"}</a>${has?` · <a href="#" data-lg="del">Remove</a>`:""}</span>`; }
+function wireLogo(team,after){ document.querySelectorAll("#main [data-lg]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); const k=imgKeyLogo(team);
+  if(a.dataset.lg==="del"){ try{ await imgSave(k,null); }catch(er){ alert(er.message); } after(); return; }
+  imgPick(async f=>{ try{ await imgSave(k,await imgShrink(f,200,true)); }catch(er){ alert(er.message); } after(); }); }); }
+function playerPhotoHtml(r){ const d=imgGet(imgKeyPlayer(r.name)), mg=SBST.mgr; if(!d&&!mg) return '<span class="pph" hidden></span>';
+  return `<div class="pph">${d?`<img src="${d}" alt="${esc(r.name)}" class="pphi">`:`<div class="pphi pphe">No photo</div>`}${mg?`<div class="pphc"><a href="#" data-pp="set">${d?"Change":"Add photo"}</a>${d?` · <a href="#" data-pp="del">Remove</a>`:""}</div>`:""}</div>`; }
+function wirePhoto(r){ document.querySelectorAll(".pph [data-pp]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); const k=imgKeyPlayer(r.name); const redo=()=>{ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(r); wirePhoto(r); };
+  if(a.dataset.pp==="del"){ try{ await imgSave(k,null); }catch(er){ alert(er.message); } redo(); return; }
+  imgPick(async f=>{ try{ await imgSave(k,await imgShrink(f,360,false)); }catch(er){ alert(er.message); } redo(); }); }); }
+setInterval(()=>{ if(sbSess()&&!IMGLOADED) imgPull(); else if(!sbSess()&&IMGLOADED){ IMGLOADED=false; IMGS.clear(); } },2500);
+setInterval(()=>{ if(document.visibilityState==="visible"&&sbSess()) imgPull(); },180000);
 /* ---------- prospect notes ---------- */
 const NOTEK="pissNotes.v1", NTAGS=["Target","Sleeper","Watch","Avoid"];
 let NOTES=null;
@@ -1527,7 +1556,7 @@ function homeTeamCard(){ const R=S.rost, teams=R?[...new Set(R.map(x=>x.team))]:
   const rank=teams.map(t=>({t,v:avgOf(effStarters(R,t).filter(x=>x.m).map(x=>x.m.r.prospect_grade))})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v), rk=rank.findIndex(x=>x.t===my)+1;
   let nd=[]; try{ nd=teamNeeds(R,my).filter(n=>n.level==="High"||n.level==="Medium").slice(0,4); }catch(e){}
   const col=RADC[TMK(my)]||RADC.other;
-  return `<div class="panel" style="border-left:5px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${esc(my)}</h3><a href="#" data-hchg="1" class="dim" style="font-size:12px">Change team</a></div>
+  return `<div class="panel" style="border-left:5px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${teamLogo(my,28)}${esc(my)} ${logoControls(my)}</h3><a href="#" data-hchg="1" class="dim" style="font-size:12px">Change team</a></div>
    <div style="display:flex;flex-wrap:wrap;gap:18px;margin:8px 0"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:26px;line-height:1.2">${pg==null?"–":gradeChip(pg)}</div></div>
     <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:26px;line-height:1.2">${S.dnd?(lv==null?"–":"Lv "+Math.round(lv)):(md==null?"–":bigPill(md))}</div></div>
     <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:26px;line-height:1.2">${y3==null?"–":pv(y3)}</div></div>
@@ -1555,6 +1584,7 @@ function renderHome(){
   q("[data-hroom]",x=>x.onclick=()=>{ S.mockMode="room"; S.rm.id=x.dataset.hroom; S.rm.row=null; S.rm.tab="board"; homeGo("mock"); rmFetch(S.rm.id).then(r=>{ S.rm.row=r; rmRender(); }).catch(()=>{}); });
   q("[data-hteam]",x=>x.onclick=()=>{ try{ localStorage.setItem(HOMEK,x.dataset.hteam); }catch(e){} S.tmTeam=x.dataset.hteam; renderHome(); });
   q("[data-hchg]",x=>x.onclick=e=>{ e.preventDefault(); try{ localStorage.removeItem(HOMEK); }catch(err){} renderHome(); });
+  try{ wireLogo(homeMyTeam(),renderHome); }catch(e){}
   const hs=$("#h-signin"); if(hs) hs.onclick=()=>sbPop(true);
   const hl=$("#h-last"); if(hl) hl.onclick=()=>homeGo(last.view,last.tab);
   if(sbSess()&&S.rm.list===null&&!S.rm._homeLoading){ S.rm._homeLoading=true; rmLoadList().then(()=>{ S.rm._homeLoading=false; if(S.view==="home") renderHome(); }); } }
@@ -2402,7 +2432,8 @@ function pickerHtml(R){
   return `<div class="panel pick"><div class="group" style="margin-bottom:6px">${tabs} <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div><div class="note" style="margin-bottom:6px">${head}</div>
   <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Grade</th><th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>
   ${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${btn(c)}</td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
-function dcImage(){
+async function dcImage(){
+  const lgSrc=imgGet(imgKeyLogo(S.tmTeam)); let lgImg=null; if(lgSrc){ lgImg=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=lgSrc; }); }
   const R=S.rost, team=S.tmTeam; if(!R||!team) return; const w=dcWork(team), eff=effStarters(R,team), W=1000, SC=2, k=TMK(team), col=RADC[k]||RADC.other;
   const units=[["Offense",430],["Defense",470],["Special teams",110]].filter(u=>eff.some(x=>x.unit===u[0]));
   const HEAD=84, TIT=34, GAP=10, FOOT=34; const H=HEAD+units.reduce((a,u)=>a+TIT+u[1]+GAP,0)+FOOT;
@@ -2411,9 +2442,10 @@ function dcImage(){
   const rr=(x,y,w2,h,r)=>{ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w2,y,x+w2,y+h,r); c.arcTo(x+w2,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w2,y,r); c.closePath(); };
   c.fillStyle="#f4f1e8"; c.fillRect(0,0,W,H);
   c.fillStyle=col; c.fillRect(0,0,W,8);
-  c.fillStyle="#1d2430"; c.font="700 30px "+FONT; c.textBaseline="alphabetic"; c.fillText(team,24,50);
+  let tx=24; if(lgImg){ const sz=56, sc=Math.min(sz/lgImg.width,sz/lgImg.height); c.drawImage(lgImg,24,20,lgImg.width*sc,lgImg.height*sc); tx=24+sz+14; }
+  c.fillStyle="#1d2430"; c.font="700 30px "+FONT; c.textBaseline="alphabetic"; c.fillText(team,tx,50);
   const sch=w.scheme&&w.scheme!=="sheet"?"Defense: "+w.scheme:"Lineup from the roster sheet";
-  c.fillStyle="#5b6470"; c.font="400 14px "+FONT; c.fillText("Depth chart · "+sch+" · "+new Date().toLocaleDateString([],{year:"numeric",month:"short",day:"numeric"}),24,72);
+  c.fillStyle="#5b6470"; c.font="400 14px "+FONT; c.fillText("Depth chart · "+sch+" · "+new Date().toLocaleDateString([],{year:"numeric",month:"short",day:"numeric"}),tx,72);
   const fit=(t,mw,font)=>{ c.font=font; t=String(t); if(c.measureText(t).width<=mw) return t; while(t.length>3&&c.measureText(t+"…").width>mw) t=t.slice(0,-1); return t+"…"; };
   const tone=v=>v>=80?"#2f9e63":v>=75?"#4a8fd0":v>=70?"#d6a935":"#c9573d";
   let y=HEAD;
@@ -2784,10 +2816,10 @@ function renderTeams(){
   const stats=t=>{ const rr=R.filter(x=>x.team===t&&x.m); const g=rr.map(x=>x.m.r); return {n:R.filter(x=>x.team===t).length,m:rr.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75).length,pg:avgOf(g.map(r=>r.prospect_grade)),y3:avgOf(g.map(r=>r.proj_y3)),md:avgOf(g.map(r=>r.madden_last_ovr??r.madden_ovr))}; };
   if(!TMTABS.some(t=>t[0]===S.tmTab)) S.tmTab="snapshot";
   const tab=S.tmTab, toCheck=R.filter(x=>x.team===S.tmTeam&&(!x.m||tmUnsure(x))).length;
-  const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}"><span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>${esc(t)}</button>`).join(" ");
+  const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}">${imgGet(imgKeyLogo(t))?teamLogo(t,18):`<span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>`}${esc(t)}</button>`).join(" ");
   const tabs=TMTABS.map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${tab===k}">${l}${k==="roster"&&toCheck?` <span class="tcount" title="${toCheck} rows to double-check">${toCheck}</span>`:""}</button>`).join(" ");
   const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):tab==="snapshot"?snapshotHtml(R):overviewHtml(R,teams,stats);
-  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"?"":activeLine(R)}${body}</div>`);
+  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group" style="margin:-2px 0 8px;align-items:center">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,34):""} ${logoControls(S.tmTeam)}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"?"":activeLine(R)}${body}</div>`);
 }
 /*DCDND*/
 /* drag and drop and click-to-pick in the starters and backups table and on the field */
@@ -2857,14 +2889,14 @@ function wireDcDnD(){
   const rb=document.getElementById("dc-rosbox"); if(rb){ rb.ondragover=e=>{ if(S._dcDrag&&!String(S._dcDrag).startsWith("r§")){ e.preventDefault(); rb.classList.add("dover"); } }; rb.ondragleave=()=>rb.classList.remove("dover"); rb.ondrop=e=>{ e.preventDefault(); rb.classList.remove("dover"); const src=S._dcDrag; S._dcDrag=null; if(src&&!String(src).startsWith("r§")) dcDrop(src,"ROSTER"); }; }
   const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
 function wireTeams(h){
-  $("#main").innerHTML=h; wireTeamsLoad(); try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
+  $("#main").innerHTML=h; wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
   document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;S.tmPick="";S.dcLink="";renderTeams();});
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-u]").forEach(b=>b.onclick=()=>{S.tmUnit=b.dataset.u;renderTeams();});
   document.querySelectorAll("#main tr[data-i], #main .fn[data-i]").forEach(tr=>tr.onclick=()=>{ if(S.tmEdit&&tr.classList.contains("fn")) return; openPlayer(+tr.dataset.i); });
   document.querySelectorAll("#main .fn[data-nk]").forEach(n=>{ if(S.tmEdit) n.onclick=()=>{ S.tmPick=n.dataset.nk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); }; });
   const te=$("#tm-edit"); if(te) te.onclick=()=>{ if(S.tmEdit&&S.tmTab==="depth"&&dcDirty(S.tmTeam)){ S.tmEdit=false; S.tmPick=""; dcSave(false); return; } S.tmEdit=!S.tmEdit; S.tmPick=""; renderTeams(); };
-  const im=$("#tm-img"); if(im) im.onclick=()=>{ try{ dcImage(); }catch(e){ S.dcMsg="Could not make the image."; } };
+  const im=$("#tm-img"); if(im) im.onclick=()=>{ dcImage().catch(()=>{ S.dcMsg="Could not make the image."; }); };
   const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ Object.assign(dcWork(S.tmTeam),{scheme:"sheet",ov:{},bk:{}}); S.tmPick=""; renderTeams(); };
   const ab=$("#tm-autobk"); if(ab) ab.onclick=()=>{ autoBackups(S.rost,S.tmTeam); renderTeams(); };
   const cbk=$("#tm-clrbk"); if(cbk) cbk.onclick=()=>{ dcWork(S.tmTeam).bk={}; renderTeams(); };
