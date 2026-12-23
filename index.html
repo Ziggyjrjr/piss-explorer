@@ -2528,7 +2528,8 @@ let RIDX=null;
 function rIndex(){ if(RIDX&&RIDX.n===ROWS.length) return RIDX; const byK=new Map(), byY=new Map();
   for(const r of ROWS){ const k=rKey(r.name); if(!byK.has(k)) byK.set(k,[]); byK.get(k).push(r); if(!byY.has(r.draft_year)) byY.set(r.draft_year,[]); byY.get(r.draft_year).push({k,r}); }
   RIDX={n:ROWS.length,byK,byY}; return RIDX; }
-function rosterMatch(x){
+function rosterMatch(x){ const h=rosterMatch0(x); if(h&&x.ov&&!x.man){ const o=x.ov, r=Object.assign({},h.r); if(o.ovr!=null){ r.madden_ovr=o.ovr; r.madden_last_ovr=o.ovr; } for(const k of ["p1","p2","p3"]) if(o[k]!=null) r["proj_y"+k[1]]=o[k]; return {r,how:"rating set by you"}; } return h; }
+function rosterMatch0(x){
   if(x.man) return {r:x.man,how:"manual"};
   const {byK,byY}=rIndex();
   if(x.match_name==="-") return null;
@@ -2936,14 +2937,14 @@ function rxMan(sp){ const o=rxNum(sp.ovr); const r={name:sp.name,position:sp.pos
 function rxApply(base){
   MANR=[]; const E=rxGet(), out=[];
   for(const b of base){ const e=E[b.team]; if(e&&(e.rem||[]).includes(b.name)) continue; const x=Object.assign({},b,{man:undefined});
-    if(e){ if(e.mv&&e.mv[b.name]){ x.unit=e.mv[b.name]; x.slot=""; } const l=e.ln&&e.ln[b.name]; if(l){ if(l.man){ x.man=rxMan(l.man); x.manSpec=l.man; } else { x.match_name=l.mn; x.match_year=l.my||""; } } }
+    if(e){ if(e.mv&&e.mv[b.name]){ x.unit=e.mv[b.name]; x.slot=""; } if(e.ov&&e.ov[b.name]) x.ov=e.ov[b.name]; const l=e.ln&&e.ln[b.name]; if(l){ if(l.man){ x.man=rxMan(l.man); x.manSpec=l.man; } else { x.match_name=l.mn; x.match_year=l.my||""; } } }
     out.push(x); }
   const teams=new Set(base.map(b=>b.team));
-  for(const t of Object.keys(E)){ if(!teams.has(t)) continue; for(const a of (E[t].add||[])){ const x={team:t,unit:a.unit||"Offense",slot:"",name:a.man?a.man.name:a.name,year:String(a.year||(a.man&&a.man.year)||""),match_name:"",match_year:"",aid:a.aid};
+  for(const t of Object.keys(E)){ if(!teams.has(t)) continue; for(const a of (E[t].add||[])){ const x={team:t,unit:a.unit||"Offense",slot:"",name:a.man?a.man.name:a.name,year:String(a.year||(a.man&&a.man.year)||""),match_name:"",match_year:"",aid:a.aid,ov:a.ov};
     if(a.man){ x.man=rxMan(a.man); x.manSpec=a.man; } else { x.match_name=a.name; x.match_year=String(a.year||""); } out.push(x); } }
   out.forEach((x,i)=>{ x.id=i; x.m=rosterMatch(x); }); return out; }
 function rxRebuild(){ if(!S.rostBase) return; S.rost=rxApply(S.rostBase); S.rostSig=null; S.rostMap=null; }
-function rxEdit(team,fn){ const E=rxGet(); const e=E[team]||(E[team]={team,add:[],rem:[],mv:{},ln:{}}); e.team=team; e.add=e.add||[]; e.rem=e.rem||[]; e.mv=e.mv||{}; e.ln=e.ln||{}; fn(e); e.ts=Date.now(); rxPut(E);
+function rxEdit(team,fn){ const E=rxGet(); const e=E[team]||(E[team]={team,add:[],rem:[],mv:{},ln:{}}); e.team=team; e.add=e.add||[]; e.ov=e.ov||{}; e.rem=e.rem||[]; e.mv=e.mv||{}; e.ln=e.ln||{}; fn(e); e.ts=Date.now(); rxPut(E);
   const M=rxMeta(); M[team]={ts:e.ts,dirty:1}; rxMetaPut(M); rxRebuild(); rxPush().catch(()=>{}); }
 async function rxPush(){ const s=sbSess(); if(!s||!SBST.mgr) return; const E=rxGet(), M=rxMeta(); const ts=Object.keys(M).filter(t=>M[t].dirty&&E[t]); if(!ts.length) return;
   const rows=ts.map(t=>({team:rxKey(t),value:JSON.stringify(E[t]),client_ts:M[t].ts||Date.now(),updated_by:s.email||""}));
@@ -2957,10 +2958,10 @@ async function rxSync(){ const s=sbSess(); if(!s) return false;
   if(changed){ rxPut(E); rxMetaPut(M); rxRebuild(); }
   try{ await rxPush(); }catch(e){} return changed; }
 function rxFind(x){ const E=rxGet()[x.team]||{}; return E; }
-function rxRemove(x){ rxEdit(x.team,e=>{ if(x.aid){ e.add=e.add.filter(a=>a.aid!==x.aid); } else { if(!e.rem.includes(x.name)) e.rem.push(x.name); delete e.mv[x.name]; delete e.ln[x.name]; } }); }
+function rxRemove(x){ rxEdit(x.team,e=>{ if(x.aid){ e.add=e.add.filter(a=>a.aid!==x.aid); } else { if(!e.rem.includes(x.name)) e.rem.push(x.name); delete e.mv[x.name]; delete e.ln[x.name]; delete e.ov[x.name]; } }); }
 function rxMove(x,unit){ rxEdit(x.team,e=>{ if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a) a.unit=unit; } else e.mv[x.name]=unit; }); }
 function rxActs(x){ const un=x.unit==="Other"?"Offense":x.unit;
-  return `<td class="rxa" onclick="event.stopPropagation()" style="white-space:nowrap"><select data-rxmv="${x.id}" aria-label="Move ${esc(x.name)}"><option value="">Move…</option>${RXUNITS.filter(u=>u!==x.unit).map(u=>`<option>${u}</option>`).join("")}</select> <button class="btn" data-rxfix="${x.id}">${x.man?"Edit":x.m?"Link":"Fix link"}</button> <button class="btn" data-rxdel="${x.id}">Remove</button></td>`; }
+  return `<td class="rxa" onclick="event.stopPropagation()" style="white-space:nowrap"><select data-rxmv="${x.id}" aria-label="Move ${esc(x.name)}"><option value="">Move…</option>${RXUNITS.filter(u=>u!==x.unit).map(u=>`<option>${u}</option>`).join("")}</select> ${x.m&&!x.man?`<button class="btn" data-rxrate="${x.id}">Rating</button> `:""}<button class="btn" data-rxfix="${x.id}">${x.man?"Edit":x.m?"Link":"Fix link"}</button> <button class="btn" data-rxdel="${x.id}">Remove</button></td>`; }
 function rxPosOpts(sel){ return RXPOS.map(p=>`<option ${p===sel?"selected":""}>${p}</option>`).join(""); }
 function rxFormHtml(sp,unit){ sp=sp||{}; const f=(id,l,v,w,ph)=>`<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">${l}<input id="${id}" value="${esc(v==null?"":v)}" ${ph?`placeholder="${ph}"`:""} style="width:${w}px"></label>`;
   return `<div class="group" style="align-items:flex-end;gap:8px">${f("rx-n","Name",sp.name,170)}<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">Position<select id="rx-p">${rxPosOpts(sp.pos)}</select></label>${f("rx-y","Draft year",sp.year,70)}${f("rx-s","College",sp.school,130)}${f("rx-a","Age",sp.age,50)}${f("rx-o","Madden overall",sp.ovr,70)}</div>
@@ -2983,6 +2984,9 @@ function rxPanel(R){ const d=S.rxDlg; const msg=S.rxMsg?`<div class="note" style
      ${t==="find"?`<input id="rx-q" placeholder="Search prospects by name" value="${esc(d.q!=null?d.q:(x?x.name:""))}" style="width:260px"><div id="rx-res" style="margin-top:6px">${rxResults(d.q!=null?d.q:(x?x.name:""),rosterOwners())}</div>`
       :`${rxFormHtml(d.sp||(x?{name:x.name,year:x.year,pos:(x.m&&x.m.r.position)||"WR"}:{}),x?x.unit:(S.tmUnit!=="All"?S.tmUnit:"Offense"))}<div style="margin-top:8px"><button class="btn primary" id="rx-save">${d.k==="add"?"Add player":"Save"}</button></div><div class="note" style="margin-top:6px">Manual players count in team averages, needs and grades. Leave the year 1 to 3 boxes empty if you do not have projections.</div>`}
      <div style="margin-top:8px"><button class="btn" id="rx-cancel">Cancel</button></div></div>`; }
+  if(d.k==="rate"){ const x=S.rost[d.id]; if(!x||!x.m){ S.rxDlg=null; return ""; } const r=x.m.r, v=(k,a)=>esc(r[k]!=null?r[k]:(a||"")),
+      f=(id,l,val)=>`<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">${l}<input id="${id}" value="${val}" style="width:90px"></label>`;
+    return `<div class="panel" id="rx-dlg" style="margin-bottom:10px"><h3 style="margin:0 0 6px">Set rating for ${esc(r.name)}</h3>${msg}<div class="note" style="margin-bottom:6px">Use this when the player is linked but has no Madden rating, or the rating is wrong. It only changes what shows on your rosters. The prospect list is not touched.</div><div class="group" style="align-items:flex-end;gap:8px">${f("rx-o","Madden overall",r.madden_last_ovr!=null?r.madden_last_ovr:(r.madden_ovr!=null?r.madden_ovr:""))}${f("rx-p1","Year 1 (optional)",v("proj_y1"))}${f("rx-p2","Year 2 (optional)",v("proj_y2"))}${f("rx-p3","Year 3 (optional)",v("proj_y3"))}</div><div style="margin-top:8px"><button class="btn primary" id="rx-rsave">Save rating</button> <button class="btn" id="rx-cancel">Cancel</button>${x.ov?' <button class="btn" id="rx-rclr">Clear my rating</button>':""}</div></div>`; }
   if(d.k==="edit"){ const x=S.rost[d.id]; if(!x){ S.rxDlg=null; return ""; }
     return `<div class="panel" id="rx-dlg" style="margin-bottom:10px"><h3 style="margin:0 0 6px">Edit ${esc(x.name)}</h3>${msg}${rxFormHtml(x.manSpec,x.unit)}<div style="margin-top:8px"><button class="btn primary" id="rx-save">Save</button> <button class="btn" id="rx-cancel">Cancel</button>${x.aid?"":' <button class="btn" id="rx-unman">Go back to the prospect match</button>'}</div></div>`; }
   return ""; }
@@ -3000,10 +3004,16 @@ function rxWire(){
   qa("#main [data-rxt]").forEach(b=>b.onclick=()=>{ if(S.rxDlg){ S.rxDlg.tab=b.dataset.rxt; } renderTeams(); });
   const qi=q("#rx-q"); if(qi) qi.oninput=()=>{ S.rxDlg.q=qi.value; q("#rx-res").innerHTML=rxResults(qi.value,rosterOwners()); rxWirePick(); };
   rxWirePick();
+  qa("#main [data-rxrate]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); S.rxDlg={k:"rate",id:+b.dataset.rxrate}; renderTeams(); const p=q("#rx-dlg"); if(p) p.scrollIntoView({block:"nearest"}); });
+  const rs=q("#rx-rsave"); if(rs) rs.onclick=()=>{ const x=S.rost[S.rxDlg.id], g=id=>document.getElementById(id).value.trim(); const o=rxNum(g("rx-o")); if(o==null||o<1||o>99){ S.rxMsg="Madden overall must be a number from 1 to 99."; return renderTeams(); }
+    const ov={ovr:o,p1:rxNum(g("rx-p1")),p2:rxNum(g("rx-p2")),p3:rxNum(g("rx-p3"))}; rxEdit(x.team,e=>{ if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a) a.ov=ov; } else e.ov[x.name]=ov; }); S.rxMsg="Rating saved for "+x.name+"."; S.rxDlg=null; renderTeams(); };
+  const rc=q("#rx-rclr"); if(rc) rc.onclick=()=>{ const x=S.rost[S.rxDlg.id]; rxEdit(x.team,e=>{ if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a) delete a.ov; } else delete e.ov[x.name]; }); S.rxDlg=null; renderTeams(); };
+  const rf=q("#rx-find"); if(rf){ rf.oninput=()=>{ S.rxQ=rf.value; rxFilter(); }; rxFilter(); }
   const sv=q("#rx-save"); if(sv) sv.onclick=rxSaveNew;
   const cn=q("#rx-cancel"); if(cn) cn.onclick=()=>{ S.rxDlg=null; renderTeams(); };
   const um=q("#rx-unman"); if(um) um.onclick=()=>{ const x=S.rost[S.rxDlg.id]; if(x){ rxEdit(x.team,e=>{ delete e.ln[x.name]; }); } S.rxDlg=null; renderTeams(); };
 }
+function rxFilter(){ const q=(S.rxQ||"").trim().toLowerCase(); let n=0; const rows=document.querySelectorAll("#main .tablewrap tbody tr"); rows.forEach(t=>{ if(t.closest("#rx-dlg")) return; const ok=!q||t.innerText.toLowerCase().includes(q); t.style.display=ok?"":"none"; if(ok) n++; }); const c=document.getElementById("rx-cnt"); if(c) c.textContent=q?n+" match"+(n===1?"":"es"):""; }
 function rxWirePick(){ document.querySelectorAll("#rx-res [data-rxpick]").forEach(b=>b.onclick=()=>{ const r=ROWS[+b.dataset.rxpick], d=S.rxDlg; if(!r||!d) return; const team=S.tmTeam;
   if(d.k==="add"){ const unit=S.tmUnit!=="All"?S.tmUnit:(["K","P"].includes(r.position)?"Special teams":(["QB","RB","WR","TE","OT","IOL"].includes(r.position)?"Offense":"Defense"));
     if(S.rost.some(x=>x.team===team&&x.m&&x.m.r===r)){ S.rxMsg=r.name+" is already on "+team+"."; return renderTeams(); }
@@ -3024,7 +3034,7 @@ function rosterHtml(R){
   const unsure=tmUnsure;
   const nrev=rows.filter(x=>!x.m||unsure(x)).length, ED=!!S.rxOn;
   if(S.tmRev) rows=rows.filter(x=>!x.m||unsure(x));
-  return `<div class="group" style="margin-bottom:8px">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}<span style="flex:1"></span><button class="btn ${ED?"primary":""}" id="rx-toggle">${ED?"Done editing":"✎ Edit roster"}</button>${ED?'<button class="btn" id="rx-add">+ Add player</button>':""}</div>${ED?rxPanel(R):""}<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
+  return `<div class="group" style="margin-bottom:8px">${TM_UNITS.map(u=>`<button class="chip" data-u="${u}" aria-pressed="${u===S.tmUnit}">${u}</button>`).join("")}<input id="rx-find" type="search" placeholder="Search this roster" aria-label="Search this roster" value="${esc(S.rxQ||"")}" style="width:170px;margin-left:6px"> <span class="dim" id="rx-cnt" style="align-self:center"></span><span style="flex:1"></span><button class="btn ${ED?"primary":""}" id="rx-toggle">${ED?"Done editing":"✎ Edit roster"}</button>${ED?'<button class="btn" id="rx-add">+ Add player</button>':""}</div>${ED?rxPanel(R):""}<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
    <div class="tablewrap"><table><thead><tr><th title="Where he is in the active depth chart: a starting slot, a next-up slot, a backup (B1 or B2), or the bench">Depth chart</th><th>Player</th><th class="num hm">Class</th><th class="num hm">Cons.</th>${S.dnd?'<th>Race / class</th><th class="num primary" title="Level from the latest Madden overall (prospect grade if none)">Level</th><th class="num">Grade</th>':'<th class="num">Grade</th><th class="num primary" title="Latest actual Madden overall">Madden</th><th class="num hm">Rookie</th><th class="num hm">Year 2</th><th class="num">Year 3</th>'}<th class="hm">Match</th>${ED?"<th></th>":""}</tr></thead><tbody>
    ${rows.map(x=>{ const r=x.m&&x.m.r; return r?`<tr class="clickrow ${unsure(x)?"rev":""}" data-i="${r._i}"><td>${slotOf(x)}</td><td class="name">${esc(r.name)}${x.man?' <span class="stag sm" title="Entered by hand, not from the prospect list">manual</span>':""}${x.unit==="Practice squad"&&S.tmUnit==="All"?'<span class="unit">PS</span>':""}<small>${esc(r.position)} · ${esc(r.school||"")}${S.tmUnit==="All"&&x.unit!=="Practice squad"?" · "+esc(au(x)):""}</small></td><td class="num hm">${r.draft_year||"–"}</td><td class="num hm">${r.consensus_rank??"–"}</td>${S.dnd?`<td>${esc(r.dnd_race||"")} ${esc(r.dnd_class||"")}</td><td class="num primary">${dlv(r)}</td><td class="num">${gradeChip(r.prospect_grade)}</td>`:`<td class="num">${gradeChip(r.prospect_grade)}</td><td class="num primary" title="${r.madden_last_season?"Madden "+r.madden_last_season:""}">${bigPill(r.madden_last_ovr??r.madden_ovr)}</td><td class="num hm">${pv(r.proj_y1)}</td><td class="num hm">${pv(r.proj_y2)}</td><td class="num">${pv(r.proj_y3)}</td>`}<td class="hm dim">${esc(x.m.how)}${x.name!==r.name?" ("+esc(x.name)+")":""}</td>${ED?rxActs(x):""}</tr>`
       :`<tr class="rev"><td class="dim">${esc(x.slot||"–")}</td><td class="name">${esc(x.name)}<small class="nodata">not found in results${x.year?" (class "+esc(x.year)+")":""}</small></td><td class="num hm">${esc(x.year)}</td><td class="num hm">–</td>${S.dnd?'<td>–</td><td class="num primary">–</td><td class="num">–</td>':'<td class="num">–</td><td class="num primary">–</td><td class="num hm">–</td><td class="num hm">–</td><td class="num">–</td>'}<td class="hm dim">no match</td>${ED?rxActs(x):""}</tr>`; }).join("")||'<tr><td colspan="11" class="note">Nothing here.</td></tr>'}</tbody></table></div>`;
