@@ -374,6 +374,9 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 @media (prefers-color-scheme:dark){:root[data-team="mono"]:not([data-theme="light"]){--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}}
 :root[data-team="mono"][data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
+#sf-wrap .ofg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%}#sf-sel{max-width:180px}#g-opts{flex-wrap:wrap}
+.hometile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;cursor:pointer;font:inherit}.hometile:hover{border-color:var(--accent)}.hometile span{font-size:12px}
+.ftags{display:none;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.ftag{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}.ftag b{color:var(--muted);margin-left:3px}.ftag:hover{border-color:var(--accent)}.ftag.clr{border-style:dashed;color:var(--muted)}#f-toggle.on{border-color:var(--accent);color:var(--accent)}#bar1{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:6px}
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
 .dcmore{margin:0 0 10px}.dcmore>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
 #main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}.rosbox{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.rosbox summary{cursor:pointer;font-weight:600}.rsgrp{margin:8px 0}.rschips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.rsp{display:inline-flex;gap:5px;align-items:center}.rsp .rst{font-size:10px;color:var(--muted);border-left:1px solid var(--line);padding-left:5px}#main tr.dover td{background:var(--accent-soft)}.shb{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid var(--accent);border-radius:9px;font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;letter-spacing:.03em}#dc-rosbox.dover{outline:2px dashed var(--accent)}
@@ -383,7 +386,8 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
   <header class="top">
     <h1>PISS Explorer <small id="stamp"></small></h1>
     <div class="tabs" role="group" aria-label="View">
-      <button id="v-players" aria-pressed="true">Players</button>
+      <button id="v-home" aria-pressed="false">Home</button>
+      <button id="v-players" aria-pressed="false">Players</button>
       <button id="v-deep" aria-pressed="false">Deep dive</button>
       <button id="v-board" aria-pressed="false">Big board</button>
       <button id="v-mine" aria-pressed="false">My boards</button>
@@ -406,15 +410,16 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
     <input type="file" id="file" accept=".csv,text/csv" hidden>
   </header>
 
+  <div class="bar" id="bar2">
+    <input type="search" id="q" placeholder="Search player or school" aria-label="Search player or school">
+    <div class="group" id="g-opts"></div>
+  </div>
+  <div class="ftags" id="f-tags"></div>
   <div class="bar" id="bar1">
     <div class="group" id="g-class"><label>Class</label></div>
     <div class="group" id="g-pos"><label>Position</label></div>
     <div class="group" id="g-team"><label>Team</label></div>
     <div id="g-dnd" style="display:contents"></div>
-  </div>
-  <div class="bar" id="bar2">
-    <input type="search" id="q" placeholder="Search player or school" aria-label="Search player or school">
-    <div class="group" id="g-opts"></div>
   </div>
   <div class="meta" id="meta" aria-live="polite"></div>
   <main id="main"><div class="empty">Loading results…</div></main>
@@ -430,7 +435,7 @@ const POS=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S","K","P","LS"
 const NOPROJ=new Set(["K","P","LS"]);
 const STRCOLS=new Set(["name","position","school","piss_tier","red_flags","data_quality","draft_status","madden_status","band_y1","band_y2","band_y3","trajectory","km_group","height","pff_seasons","pff_position"]);
 let ROWS=[], STATS={}, loadedAt="", MADEDS=[];
-const S={view:"players",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
+const S={view:"home",cls:"2027",pos:new Set(),q:"",band:"any",status:"any",preset:"proj",sortKey:"consensus_rank",sortDir:1,limit:250,
          boardMetric:"consensus_rank",boardTop:100,sel:null,compOnlyOutcomes:true,compMode:"style",boards:[],curBoard:null,newOpen:false,delArm:false,csvOpen:false,cmp:[],cmpQ:"",ovCls:"",ovPos:"",dRace:new Set(),dClass:new Set(),dclsTab:"overview",dlbMetric:"STR",radMetric:(()=>{try{return localStorage.getItem("pissRadMetric.v1")||"madden";}catch(e){return "madden";}})(),tmTeam:"",tmUnit:"All",tmView:"list",clsTab:(()=>{try{return localStorage.getItem("pissClassTab.v1")||"overview";}catch(e){return "overview";}})(),tmTab:(()=>{try{return localStorage.getItem("pissTeamTab.v1")||"snapshot";}catch(e){return "overview";}})(),team:"any",tmEdit:false,tmPickMode:"start",tmPick:"",tmRev:false,rost:null,lbMetric:"grade",lbMin:300,lbLimit:15,svCls:"",svPos:"",svCap:300,mock:null,mockPos:new Set(),mockQ:"",mockSort:"consensus",mockLimit:100,mockFull:false,mockCsvOpen:false,mockScope:"all",
   mockCfg:{cls:"",slot:1,rounds:7,source:"blend",w:50,metric:"proj_y3",chaos:35,posValue:true,needs:true,seed:"",loaded:null,loadedName:"",team:""}};
 let KEYIDX={};
@@ -516,10 +521,13 @@ function buildFilters(yrs){
     if(c) b.innerHTML=`<i class="tdot" style="background:${c}"></i>`+t; else b.textContent=t;
     b.onclick=()=>{S.team=teamPick(S.team,v);S.limit=250;sync();render();}; gt.appendChild(b); });
   const go=$("#g-opts");
-  go.innerHTML=`<span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
+  go.innerHTML=`<button class="btn" id="f-toggle" aria-expanded="false" title="Show or hide the class, position, team, band and draft filters">Filters <span id="f-cnt"></span>&#9662;</button><span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
    <span class="ofg"><label>Draft</label><select id="f-status" aria-label="Draft status"><option value="any">Any</option><option value="drafted">Drafted</option><option value="undrafted">Undrafted</option><option value="">Not yet drafted</option></select></span>
    <span id="presetwrap" style="display:contents"><span class="ofg"><label>View</label><span class="group" role="group" aria-label="Column set">${[["proj","Overview"],["score","Score breakdown"],["madden","Madden results"],["gb","Goodberry"]].map(([k,l])=>`<button class="chip" data-ps="${k}" aria-pressed="${S.preset===k}">${l}</button>`).join(" ")}</span><button class="chip" id="p-det" aria-pressed="false" title="Show the year-by-year projections, likely range, band confidence, tier, trajectory and Goodberry columns on the Overview">More detail</button><select id="f-preset" hidden aria-hidden="true"><option value="proj">Overview</option><option value="score">Score breakdown</option><option value="madden">Madden results</option><option value="gb">Goodberry</option></select></span></span>`;
   { const sw=document.createElement("span"); sw.id="sf-wrap"; go.appendChild(sw); sfPlayersPaint(); }
+  { const b1=$("#bar1"); b1.appendChild($("#f-band").closest(".ofg")); b1.appendChild($("#f-status").closest(".ofg"));
+    try{ S.fOpen=localStorage.getItem("pissFiltOpen.v1")==="1"; }catch(e){ S.fOpen=false; }
+    $("#f-toggle").onclick=()=>{ S.fOpen=!S.fOpen; try{ localStorage.setItem("pissFiltOpen.v1",S.fOpen?"1":"0"); }catch(e){} sync(); }; }
   $("#f-band").onchange=e=>{S.band=e.target.value;S.limit=250;render();};
   $("#f-status").onchange=e=>{S.status=e.target.value;S.limit=250;render();};
   document.querySelectorAll("#presetwrap [data-ps]").forEach(b=>b.onclick=()=>{ const sel=$("#f-preset"); sel.value=b.dataset.ps; sel.onchange({target:sel}); });
@@ -531,15 +539,27 @@ function sync(){
   document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
   document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(teamHas(S.team,b.dataset.v))));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
-  for(const v of ["players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
+  for(const v of ["home","players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
   { const mv=["compare","classes","value","guide","settings"], nm=$("#nav-more"); if(nm){ const on=mv.includes(S.view); nm.setAttribute("aria-pressed",String(on)); nm.innerHTML=(on?$("#v-"+S.view).textContent:"More")+" &#9662;"; } }
   const filt=S.view==="players"||S.view==="board";
-  $("#bar1").style.display=filt?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
+  $("#bar1").style.display=filt&&S.fOpen?"":"none"; $("#bar2").style.display=filt?"":"none"; $("#meta").style.display=filt?"":"none";
+  try{ const tg=filterTags(), ft=$("#f-tags"), tb=$("#f-toggle");
+    if(tb){ tb.setAttribute("aria-expanded",String(!!S.fOpen)); tb.classList.toggle("on",!!S.fOpen); $("#f-cnt").textContent=tg.length?"("+tg.length+") ":""; }
+    if(ft){ ft.style.display=filt&&tg.length?"flex":"none"; ft.innerHTML=tg.map((t,i)=>`<button class="ftag" data-ft="${i}" title="Remove this filter">${esc(t.l)} <b aria-hidden="true">✕</b></button>`).join("")+(tg.length>1?'<button class="ftag clr" id="f-clr">Clear all</button>':"");
+      ft.querySelectorAll("[data-ft]").forEach(b=>b.onclick=()=>{ tg[+b.dataset.ft].x(); S.limit=250; sync(); render(); });
+      const ca=$("#f-clr"); if(ca) ca.onclick=()=>{ tg.forEach(t=>t.x()); S.limit=250; sync(); render(); }; } }catch(e){}
   const gd=$("#g-dnd"); if(gd){ gd.innerHTML=S.dnd&&filt?dfGroupsHtml():""; dfBind(gd,()=>{S.limit=250;render();}); }
   { const sw=$("#sf-wrap"); if(sw) sw.style.display=S.view==="players"?"contents":"none"; }
   const pw=$("#presetwrap"); if(pw) pw.style.display=S.view==="players"&&!S.dnd?"contents":"none";
 }
 const TEAMKEYS=["vipers","bengals","lions"];
+function filterTags(){ const t=[], TN={vipers:"Vipers",bengals:"Bengals",lions:"Lions"};
+  if(S.cls&&S.cls!=="all") t.push({l:"Class "+S.cls,x:()=>{ S.cls="all"; }});
+  [...S.pos].forEach(p=>t.push({l:p,x:()=>{ S.pos.delete(p); }}));
+  if(S.team&&S.team!=="any") t.push({l:"Team: "+teamList(S.team).map(k=>TN[k]||k).join(", "),x:()=>{ S.team="any"; }});
+  if(S.band&&S.band!=="any") t.push({l:"Y3 "+S.band,x:()=>{ S.band="any"; const e=$("#f-band"); if(e) e.value="any"; }});
+  if(S.status&&S.status!=="any") t.push({l:S.status===""?"Not yet drafted":S.status[0].toUpperCase()+S.status.slice(1),x:()=>{ S.status="any"; const e=$("#f-status"); if(e) e.value="any"; }});
+  return t; }
 const teamList=v=>String(v||"any").split(",");
 const teamHas=(cur,v)=>teamList(cur).includes(v);
 function teamPick(cur,v){ if(!TEAMKEYS.includes(v)) return v; const a=teamList(cur).filter(x=>TEAMKEYS.includes(x)), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); return a.length?TEAMKEYS.filter(k=>a.includes(k)).join(","):"any"; }
@@ -1394,6 +1414,51 @@ function mockGradePanel(M){
    <div class="note" style="margin-top:8px">How it is graded: <b>Value</b> compares where you took him with his rank (70% the model's rank, 30% the consensus board), judged by the ratio so early picks are held to a tighter standard. Taking a player right at his rank is a solid B; reaching drops the grade, getting a faller raises it.${M.myTeam?" <b>Team need</b> (40% of the grade) comes from your depth chart as it stood before the draft: High need counts most, a solid position least, and a second pick at the same position counts less. Early rounds count more in the overall grade.":""}</div></div>`;
 }
 const mockTeams=()=>S.rost?[...new Set(S.rost.map(r=>r.team))].filter(Boolean):[];
+/* ---------- Home ---------- */
+const HOMEK="pissMyTeam.v1", LASTK="pissLast.v1";
+const VIEWNAME={players:"Players",board:"Big board",mine:"My boards",mock:"Mock draft",compare:"Compare",classes:"Classes",value:"Sleepers/busts",teams:"Teams",league:"League",deep:"Deep dive",guide:"Guide",settings:"Settings"};
+function homeMyTeam(){ try{ return localStorage.getItem(HOMEK)||""; }catch(e){ return ""; } }
+function homeLast(){ try{ const o=JSON.parse(localStorage.getItem(LASTK)||"null"); return o&&VIEWNAME[o.view]?o:null; }catch(e){ return null; } }
+function homeRemember(){ if(!S.view||S.view==="home") return; try{ localStorage.setItem(LASTK,JSON.stringify({view:S.view,tab:S.view==="teams"?S.tmTab:S.view==="league"?S.lgTab:S.view==="classes"?S.clsTab:""})); }catch(e){} }
+function homeGo(view,tab){ S.view=view; if(view==="teams"&&tab) S.tmTab=tab; if(view==="league"&&tab) S.lgTab=tab; if(view==="classes"&&tab) S.clsTab=tab; if(view==="board"&&S.cls==="all"&&ROWS.length) S.cls=String(Math.max(...ROWS.map(r=>r.draft_year))); closeDrawer(); render(); window.scrollTo({top:0}); }
+function homeTeamCard(){ const R=S.rost, teams=R?[...new Set(R.map(x=>x.team))]:[], my=homeMyTeam();
+  if(!R||!teams.length) return `<div class="panel"><h3 style="margin-top:0">Your team</h3><p class="note">Import your league rosters on the Teams tab to see your team here.</p><button class="btn" data-hg="teams">Go to Teams</button></div>`;
+  if(!my||!teams.includes(my)) return `<div class="panel"><h3 style="margin-top:0">Which team is yours?</h3><p class="note">Pick it once and your team's snapshot shows up here every time. This is saved for you only.</p><div class="group">${teams.map(t=>`<button class="chip" data-hteam="${esc(t)}"><span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>${esc(t)}</button>`).join(" ")}</div></div>`;
+  const eff=effStarters(R,my), g=eff.filter(x=>x.m).map(x=>x.m.r), pg=avgOf(g.map(r=>r.prospect_grade)), md=avgOf(g.map(mval)), y3=avgOf(g.map(r=>r.proj_y3)), lv=avgOf(g.map(r=>r.dnd_level));
+  const rank=teams.map(t=>({t,v:avgOf(effStarters(R,t).filter(x=>x.m).map(x=>x.m.r.prospect_grade))})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v), rk=rank.findIndex(x=>x.t===my)+1;
+  let nd=[]; try{ nd=teamNeeds(R,my).filter(n=>n.level==="High"||n.level==="Medium").slice(0,4); }catch(e){}
+  const col=RADC[TMK(my)]||RADC.other;
+  return `<div class="panel" style="border-left:5px solid ${col}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><h3 style="margin:0">${esc(my)}</h3><a href="#" data-hchg="1" class="dim" style="font-size:12px">Change team</a></div>
+   <div style="display:flex;flex-wrap:wrap;gap:18px;margin:8px 0"><div><div class="dim" style="font-size:12px">Lineup grade</div><div style="font-size:26px;line-height:1.2">${pg==null?"–":gradeChip(pg)}</div></div>
+    <div><div class="dim" style="font-size:12px">${S.dnd?"Average level":"Average Madden"}</div><div style="font-size:26px;line-height:1.2">${S.dnd?(lv==null?"–":"Lv "+Math.round(lv)):(md==null?"–":bigPill(md))}</div></div>
+    <div><div class="dim" style="font-size:12px">Projected year 3</div><div style="font-size:26px;line-height:1.2">${y3==null?"–":pv(y3)}</div></div>
+    ${rk?`<div><div class="dim" style="font-size:12px">Among the shadow teams</div><div style="font-size:22px;line-height:1.4"><b>#${rk}</b> <span class="dim" style="font-size:14px">of ${rank.length}</span></div></div>`:""}</div>
+   <div style="margin-bottom:8px">${nd.map(n=>`<span class="stag ${n.level==="High"?"sb":"sm"}" style="margin:0 6px 4px 0;display:inline-block">${esc(n.g)} · ${n.level}</span>`).join("")||'<span class="dim">No high or medium needs.</span>'}</div>
+   <div class="btnrow"><button class="btn primary" data-hgt="snapshot">Team snapshot</button><button class="btn" data-hgt="depth">Depth chart</button><button class="btn" data-hgt="needs">Needs</button></div></div>`; }
+function homeRoomsCard(){ if(!sbSess()) return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3><p class="note">Sign in to draft live with the other managers, and to keep your boards and depth charts on every device.</p><button class="btn primary" id="h-signin">Sign in</button></div>`;
+  const L=S.rm.list; if(L===null) return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3><div class="dim">Loading…</div></div>`;
+  const open=L.filter(x=>x.status!=="done").slice(0,4);
+  return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3>${open.length?`<div class="tablewrap"><table><tbody>${open.map(x=>`<tr><td><b>${esc(x.title)}</b> <small class="dim">${esc(x.cls||"")} class</small></td><td>${x.status==="live"?'<span class="stag sb">In progress</span>':'<span class="stag sm">Lobby</span>'}</td><td><button class="btn primary" data-hroom="${x.id}">Open</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="note">No drafts are open right now.</p>'}<div class="btnrow" style="margin-top:6px"><button class="btn" data-hgm="room">${open.length?"All rooms":"Start a shared draft"}</button></div></div>`; }
+function renderHome(){
+  const last=homeLast(), b=curBoard(), tabL=last&&last.view==="teams"?((TMTABS.find(t=>t[0]===last.tab)||[])[1]||""):last&&last.view==="league"?((LGTABS.find(t=>t[0]===last.tab)||[])[1]||""):"";
+  const tiles=[["players","Players","Search, filter and sort every prospect"],["deep","Deep dive","Stack filters on any stat"],["board","Big board","Rank a class your way"],["mine","My boards","Your own lists and notes"],["mock","Mock draft","Solo, or live with the managers"],["teams","Teams","Rosters, depth charts, needs"],["league","League","Seasons, stats, draft history"]];
+  const s=sbSess(), nm=s?String(s.email||"").split("@")[0]:"";
+  $("#main").innerHTML=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">${nm?"Welcome back, "+esc(nm):"Welcome"}</h2>
+   <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));align-items:start">
+    <div style="display:grid;gap:10px">${homeTeamCard()}${last?`<div class="panel"><h3 style="margin-top:0">Pick up where you left off</h3><button class="btn primary" id="h-last">${esc(VIEWNAME[last.view])}${tabL?" · "+esc(tabL):""}</button></div>`:""}</div>
+    <div style="display:grid;gap:10px">${homeRoomsCard()}<div class="panel"><h3 style="margin-top:0">Your boards</h3>${b?`<div><b>${esc(b.name)}</b> <small class="dim">${b.items.length} player${b.items.length===1?"":"s"}</small></div><div class="btnrow" style="margin-top:6px"><button class="btn" data-hg="mine">Open my boards</button></div>`:'<p class="note">You have no boards yet. Add players to a board from any player\'s detail panel.</p><button class="btn" data-hg="mine">Make a board</button>'}</div></div></div>
+   <h3 style="margin:16px 0 6px">Jump to</h3><div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${tiles.map(([k,l,d])=>`<button class="hometile" data-hg="${k}"><b>${l}</b><span class="dim">${d}</span></button>`).join("")}</div>
+   <p class="note" style="margin-top:14px">${esc($("#stamp").textContent||"")}. The Guide and Settings are under <b>More</b> at the top.</p></div>`;
+  const q=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn);
+  q("[data-hg]",x=>x.onclick=()=>homeGo(x.dataset.hg));
+  q("[data-hgt]",x=>x.onclick=()=>{ S.tmTeam=homeMyTeam(); S.tmPick=""; try{ localStorage.setItem("pissTeamTab.v1",x.dataset.hgt); }catch(e){} homeGo("teams",x.dataset.hgt); });
+  q("[data-hgm]",x=>x.onclick=()=>{ S.mockMode=x.dataset.hgm; S.rm.id=null; S.rm.row=null; S.rm.list=null; homeGo("mock"); });
+  q("[data-hroom]",x=>x.onclick=()=>{ S.mockMode="room"; S.rm.id=x.dataset.hroom; S.rm.row=null; S.rm.tab="board"; homeGo("mock"); rmFetch(S.rm.id).then(r=>{ S.rm.row=r; rmRender(); }).catch(()=>{}); });
+  q("[data-hteam]",x=>x.onclick=()=>{ try{ localStorage.setItem(HOMEK,x.dataset.hteam); }catch(e){} S.tmTeam=x.dataset.hteam; renderHome(); });
+  q("[data-hchg]",x=>x.onclick=e=>{ e.preventDefault(); try{ localStorage.removeItem(HOMEK); }catch(err){} renderHome(); });
+  const hs=$("#h-signin"); if(hs) hs.onclick=()=>sbPop(true);
+  const hl=$("#h-last"); if(hl) hl.onclick=()=>homeGo(last.view,last.tab);
+  if(sbSess()&&S.rm.list===null&&!S.rm._homeLoading){ S.rm._homeLoading=true; rmLoadList().then(()=>{ S.rm._homeLoading=false; if(S.view==="home") renderHome(); }); } }
 /* ---------- shared live mock draft room (three managers, Supabase) ---------- */
 const RM_TEAMS=["Da Vindow Vipers","20th Maine Lions","Bengalorians"];
 S.rm={id:null,row:null,list:null,msg:"",setup:true,pos:new Set(),q:"",lim:80,tab:"board",form:{title:"",cls:"",rounds:7,mode:"real",auto:true,source:"blend",chaos:35,clockOn:true,secs:60}};
@@ -2238,12 +2303,46 @@ function pickerHtml(R){
   return `<div class="panel pick"><div class="group" style="margin-bottom:6px">${tabs} <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div><div class="note" style="margin-bottom:6px">${head}</div>
   <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Grade</th><th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>
   ${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${btn(c)}</td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
+function dcImage(){
+  const R=S.rost, team=S.tmTeam; if(!R||!team) return; const w=dcWork(team), eff=effStarters(R,team), W=1000, SC=2, k=TMK(team), col=RADC[k]||RADC.other;
+  const units=[["Offense",430],["Defense",470],["Special teams",110]].filter(u=>eff.some(x=>x.unit===u[0]));
+  const HEAD=84, TIT=34, GAP=10, FOOT=34; const H=HEAD+units.reduce((a,u)=>a+TIT+u[1]+GAP,0)+FOOT;
+  const cv=document.createElement("canvas"); cv.width=W*SC; cv.height=H*SC; const c=cv.getContext("2d"); c.scale(SC,SC);
+  const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const rr=(x,y,w2,h,r)=>{ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w2,y,x+w2,y+h,r); c.arcTo(x+w2,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w2,y,r); c.closePath(); };
+  c.fillStyle="#f4f1e8"; c.fillRect(0,0,W,H);
+  c.fillStyle=col; c.fillRect(0,0,W,8);
+  c.fillStyle="#1d2430"; c.font="700 30px "+FONT; c.textBaseline="alphabetic"; c.fillText(team,24,50);
+  const sch=w.scheme&&w.scheme!=="sheet"?"Defense: "+w.scheme:"Lineup from the roster sheet";
+  c.fillStyle="#5b6470"; c.font="400 14px "+FONT; c.fillText("Depth chart · "+sch+" · "+new Date().toLocaleDateString([],{year:"numeric",month:"short",day:"numeric"}),24,72);
+  const fit=(t,mw,font)=>{ c.font=font; t=String(t); if(c.measureText(t).width<=mw) return t; while(t.length>3&&c.measureText(t+"…").width>mw) t=t.slice(0,-1); return t+"…"; };
+  const tone=v=>v>=80?"#2f9e63":v>=75?"#4a8fd0":v>=70?"#d6a935":"#c9573d";
+  let y=HEAD;
+  for(const [u,h] of units){
+    c.fillStyle="#1d2430"; c.font="700 18px "+FONT; c.fillText(u,24,y+22); y+=TIT;
+    const fx=24, fw=W-48; const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,"#2f7a46"); g.addColorStop(1,"#256238");
+    rr(fx,y,fw,h,12); c.fillStyle=g; c.fill(); c.save(); rr(fx,y,fw,h,12); c.clip();
+    c.strokeStyle="rgba(255,255,255,.14)"; c.lineWidth=1; for(let i=1;i<10;i++){ const yy=y+h*i/10; c.beginPath(); c.moveTo(fx,yy); c.lineTo(fx+fw,yy); c.stroke(); } c.restore();
+    const list=eff.filter(x=>x.unit===u);
+    for(const n of depthLayout(u,list)){ const x=n.x, r=x.m&&x.m.r, bks=(w.bk[x.nk]||[]).filter(nm=>nm&&nm!==x.name);
+      const cw=100, ch=54+bks.length*13, cx=fx+Math.max(cw/2+4,Math.min(fw-cw/2-4,fw*n.l/100)), cy=y+Math.max(ch/2+4,Math.min(h-ch/2-4,h*n.t/100));
+      rr(cx-cw/2,cy-ch/2,cw,ch,9); c.fillStyle="#fffdf7"; c.fill(); c.lineWidth=2; c.strokeStyle=r?col:"#b8b8b8"; c.stroke();
+      c.textAlign="center"; c.fillStyle="#6b7280"; c.font="600 10px "+FONT; c.fillText(String(dcLabel(x.slot,x.unit)).toUpperCase(),cx,cy-ch/2+14);
+      c.fillStyle="#1d2430"; { const nm=lastNm(r?r.name:x.name); let sz=14; while(sz>11){ c.font="700 "+sz+"px "+FONT; if(c.measureText(nm).width<=cw-8) break; sz--; } c.fillText(fit(nm,cw-8,"700 "+sz+"px "+FONT),cx,cy-ch/2+31); }
+      const md=r?(S.dnd?null:mval(r)):null;
+      if(S.dnd&&r&&r.dnd_level!=null){ c.fillStyle="#5b3d8f"; c.font="700 12px "+FONT; c.fillText("Lv "+Math.round(r.dnd_level),cx,cy-ch/2+47); }
+      else if(md!=null){ const t=String(Math.round(md)); c.font="700 12px "+FONT; const tw=c.measureText(t).width+14; rr(cx-tw/2,cy-ch/2+36,tw,15,7); c.fillStyle=tone(md); c.fill(); c.fillStyle="#fff"; c.fillText(t,cx,cy-ch/2+47.5); }
+      else { c.fillStyle="#9aa0a8"; c.font="400 12px "+FONT; c.fillText("–",cx,cy-ch/2+47); }
+      c.fillStyle="#4b5563"; bks.forEach((nm,i)=>c.fillText(fit((i+1)+". "+lastNm(nm),cw-8,"400 10px "+FONT),cx,cy-ch/2+62+i*13)); c.textAlign="left"; }
+    y+=h+GAP; }
+  c.fillStyle="#7a828d"; c.font="400 12px "+FONT; c.fillText("PISS Explorer · big number is the latest Madden rating · numbered names are backups",24,H-12);
+  cv.toBlob(b=>{ if(!b) return; const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=team.replace(/[^a-z0-9]+/gi,"_").toLowerCase()+"_depth_chart.png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); },"image/png"); }
 function editBar(R){
   const team=S.tmTeam, sum=(list)=>{ const g=list.filter(x=>x.m).map(x=>x.m.r); return {pg:avgOf(g.map(r=>r.prospect_grade)),md:avgOf(g.map(mval)),lv:avgOf(g.map(r=>r.dnd_level)),y3:avgOf(g.map(r=>r.proj_y3))}; };
   const eff=effStarters(R,team), base=effStarters(R,team,dcSaved(team));
   const dl=(a,b)=>a==null||b==null||Math.abs(a-b)<0.05?"":`<small class="dlt ${a>b?"up":"dn"}">${a>b?"+":""}${(a-b).toFixed(1)}</small>`;
   const row=(lab,u)=>{ const a=sum(u?eff.filter(x=>x.unit===u):eff), b=sum(u?base.filter(x=>x.unit===u):base); return `<tr class="${u?"":"total"}"><td><b>${lab}</b></td><td class="num">${a.pg==null?"–":gradeChip(a.pg)}${dl(a.pg,b.pg)}</td>${S.dnd?`<td class="num">${a.lv==null?"–":`<span class="lvlchip">Lv ${Math.round(a.lv)}</span>`}${dl(a.lv,b.lv)}</td>`:`<td class="num">${a.md==null?"–":bigPill(a.md)}${dl(a.md,b.md)}</td><td class="num">${pv(a.y3)}${dl(a.y3,b.y3)}</td>`}</tr>`; };
-  return `<div class="btnrow" style="margin:4px 0 8px"><button class="btn ${S.tmEdit?"primary":""}" id="tm-edit">${S.tmEdit?"Done editing":"Edit depth chart"}</button>${S.tmEdit?'<button class="btn" id="tm-reset">Reset to sheet lineup</button><button class="btn" id="tm-autobk">Auto-fill backups</button><button class="btn" id="tm-clrbk">Clear backups</button>':""}</div>`
+  return `<div class="btnrow" style="margin:4px 0 8px"><button class="btn ${S.tmEdit?"primary":""}" id="tm-edit">${S.tmEdit?"Done editing":"Edit depth chart"}</button><button class="btn" id="tm-img" title="Save the depth chart as a picture you can post or print">Download image</button>${S.tmEdit?'<button class="btn" id="tm-reset">Reset to sheet lineup</button><button class="btn" id="tm-autobk">Auto-fill backups</button><button class="btn" id="tm-clrbk">Clear backups</button>':""}</div>`
    +(S.tmEdit?`<div class="note" style="margin-bottom:6px">Editing: click any slot on the field, then choose a starter or a first or second backup from your roster. Linemen swap with linemen, corners with safeties, and so on. Only starters count in the ratings. Use Save in the Depth charts box above to keep your changes. Your roster file is never changed. The arrows below compare against the last saved version.</div>
    <div class="tablewrap" style="margin-bottom:8px"><table><thead><tr><th>Current lineup</th>${S.dnd?'<th class="num">Grade</th><th class="num">Level</th>':'<th class="num">Grade</th><th class="num">Madden</th><th class="num">Year 3</th>'}</tr></thead><tbody>${row("Offense","Offense")}${row("Defense","Defense")}${row("Special teams","Special teams")}${row("All starters","")}</tbody></table></div>`+pickerHtml(R):""); }
 const lastNm=n=>{ const t=String(n||"").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i,"").split(" "); return t.length>1?t[0][0]+". "+t.slice(1).join(" "):t[0]; };
@@ -2666,6 +2765,7 @@ function wireTeams(h){
   document.querySelectorAll("#main tr[data-i], #main .fn[data-i]").forEach(tr=>tr.onclick=()=>{ if(S.tmEdit&&tr.classList.contains("fn")) return; openPlayer(+tr.dataset.i); });
   document.querySelectorAll("#main .fn[data-nk]").forEach(n=>{ if(S.tmEdit) n.onclick=()=>{ S.tmPick=n.dataset.nk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); }; });
   const te=$("#tm-edit"); if(te) te.onclick=()=>{ if(S.tmEdit&&S.tmTab==="depth"&&dcDirty(S.tmTeam)){ S.tmEdit=false; S.tmPick=""; dcSave(false); return; } S.tmEdit=!S.tmEdit; S.tmPick=""; renderTeams(); };
+  const im=$("#tm-img"); if(im) im.onclick=()=>{ try{ dcImage(); }catch(e){ S.dcMsg="Could not make the image."; } };
   const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ Object.assign(dcWork(S.tmTeam),{scheme:"sheet",ov:{},bk:{}}); S.tmPick=""; renderTeams(); };
   const ab=$("#tm-autobk"); if(ab) ab.onclick=()=>{ autoBackups(S.rost,S.tmTeam); renderTeams(); };
   const cbk=$("#tm-clrbk"); if(cbk) cbk.onclick=()=>{ dcWork(S.tmTeam).bk={}; renderTeams(); };
@@ -2797,7 +2897,7 @@ function renderGuide(){
 /* ---------- wiring ---------- */
 /* ---------- Online saving (Supabase). Everything still works from browser storage; signing in adds a copy online. ---------- */
 const SB_URL="https://zxnqzpsakerpsfwihsxb.supabase.co", SB_KEY="sb_publishable_Q1n-ty1s-kcVO0N7Eixl-Q_h-5rXYh8";
-const SB_KEYS=["pissShare.v1","pissFilters.v1","pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
+const SB_KEYS=["pissMyTeam.v1","pissShare.v1","pissFilters.v1","pissBoards.v1","pissRosters.v1","pissSettings.v1","pissDnd.v1","pissTint.v1","pissDetail.v1"];
 const SB_SESS="pissSbSession.v1", SB_META="pissSbMeta.v1";
 const _lsSet=Storage.prototype.setItem, _lsRem=Storage.prototype.removeItem;
 const sbLS={ get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set:(k,v)=>{ try{ _lsSet.call(localStorage,k,v); }catch(e){} }, rem:k=>{ try{ _lsRem.call(localStorage,k); }catch(e){} } };
@@ -3333,10 +3433,12 @@ function addTopScroll(){
 (function(){ let t=null; const go=()=>{ clearTimeout(t); t=setTimeout(addTopScroll,60); };
   try{ new MutationObserver(go).observe(document.getElementById("main"),{childList:true,subtree:true}); }catch(e){}
   window.addEventListener("resize",go); setTimeout(go,500); })();
-function render(){ if(S.dnd) dndEnsure(); sync(); ({players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); }
+function render(){ if(S.dnd) dndEnsure(); sync(); ({home:renderHome,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} }
 (function(){ const nm=$("#nav-more"), mn=$("#nav-menu"); const close=()=>{ mn.hidden=true; nm.setAttribute("aria-expanded","false"); };
   nm.onclick=e=>{ e.stopPropagation(); if(!mn.hidden) return close(); const r=nm.getBoundingClientRect(); mn.hidden=false; mn.style.top=(r.bottom+4)+"px"; const w=mn.offsetWidth; mn.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; nm.setAttribute("aria-expanded","true"); };
   mn.addEventListener("click",close); document.addEventListener("click",e=>{ if(!mn.hidden&&!mn.contains(e.target)) close(); }); document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); }); window.addEventListener("resize",close); })();
+$("#v-home").onclick=()=>{S.view="home";closeDrawer();render();};
+{ const h1=document.querySelector("header.top h1"); if(h1){ h1.style.cursor="pointer"; h1.title="Home"; h1.onclick=()=>{S.view="home";closeDrawer();render();}; } }
 $("#v-players").onclick=()=>{S.view="players";render();};
 $("#v-mine").onclick=()=>{S.view="mine";closeDrawer();render();};
 $("#v-mock").onclick=()=>{S.view="mock";closeDrawer();render();};
