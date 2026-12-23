@@ -2574,7 +2574,7 @@ function rosterLoad(text){
 }
 function rosterInit(){ if(S.rost) return; try{ const t=localStorage.getItem(RLS); if(t) S.rost=rosterLoad(t); }catch(e){} }
 const TM_UNITS=["All","Offense","Defense","Special teams","Practice squad"];
-const STARTERS={Offense:/^(QB1|RB1|TE1|WR(X|Y|Z|SL|1|2|3(SLOT)?)|LT|LG|C1?|RG|RT|G[12])$/,Defense:/^(EDGE[12]|(DT|DL)[12]|LB[123]|CB[12]|S[12]|FS|SS(\/SLOT)?)$/,"Special teams":/^(K1?|P1?)$/};
+const STARTERS={Offense:/^(QB1|RB1|FB1?|TE1|WR(X|Y|Z|SL|1|2|3(SLOT)?)|LT|LG|C1?|RG|RT|G[12])$/,Defense:/^(EDGE[12]|(DT|DL)[12]|LB[123]|CB[12]|S[12]|FS|SS(\/SLOT)?)$/,"Special teams":/^(K1?|P1?)$/};
 const isStarter=x=>{ const re=STARTERS[x.unit]; return !!re&&re.test(String(x.slot||"").toUpperCase().replace(/[\s\-_]/g,"")); };
 const starterList=(R,team)=>{ const seen=new Set(); return R.filter(x=>{ if(x.team!==team||!isStarter(x)) return false; const k=x.unit+"|"+String(x.slot).toUpperCase().replace(/[\s\-_]/g,""); if(seen.has(k)) return false; seen.add(k); return true; }); };
 const mval=r=>r.madden_last_ovr??r.madden_ovr;
@@ -2582,7 +2582,7 @@ const pv=v=>v==null||isNaN(v)?'<span class="dim">–</span>':pill(v);
 const avgOf=a=>{ const v=a.filter(x=>x!=null&&!isNaN(x)); return v.length?v.reduce((p,q)=>p+q,0)/v.length:null; };
 const nodeKey=x=>x.unit+"|"+String(x.slot).toUpperCase().replace(/[\s\-_]/g,"");
 const slotGroup=x=>{ const k=String(x.slot).toUpperCase().replace(/[\s\-_]/g,""); if(x.unit==="Special teams") return /^K/.test(k)?"K":"P";
-  if(/^QB/.test(k)) return "QB"; if(/^RB/.test(k)) return "RB"; if(/^TE/.test(k)) return "TE"; if(/^WR/.test(k)) return "WR";
+  if(/^QB/.test(k)) return "QB"; if(/^(RB|FB)/.test(k)) return "RB"; if(/^TE/.test(k)) return "TE"; if(/^WR/.test(k)) return "WR";
   if(/^(LT|LG|C1?|RG|RT|G\d)$/.test(k)) return "OL"; if(/^(EDGE|DT|DL)/.test(k)) return "DL"; if(/^LB/.test(k)) return "LB"; return "DB"; };
 const posGroup=p=>({IOL:"OL",OT:"OL",EDGE:"DL",DL:"DL",CB:"DB",S:"DB"})[p]||p;
 const GROUPNAME={OL:"offensive linemen",DL:"defensive linemen (edge and interior)",DB:"corners and safeties",QB:"quarterbacks",RB:"running backs",WR:"receivers",TE:"tight ends",LB:"linebackers",K:"kickers",P:"punters"};
@@ -2612,7 +2612,7 @@ const dcSig=c=>JSON.stringify([SCHEMES[c.scheme]?c.scheme:"sheet",Object.keys(c.
 const dcDirty=team=>{ const w=dcWork(team); return !!w.shared||dcSig(w)!==dcSig(dcSaved(team)); };
 const dcMap=(R,team)=>{ const m=new Map(); for(const x of R) if(x.team===team&&!m.has(x.name)) m.set(x.name,x); return m; };
 function dcTrim(w,nk){ const a=w.bk[nk]; if(!a) return; while(a.length&&!a[a.length-1]) a.pop(); if(!a.length) delete w.bk[nk]; }
-function dcBase(R,team,w){ const sl=starterList(R,team); const sc=SCHEMES[w.scheme]; if(!sc) return sl;
+function dcBase(R,team,w){ let sl=starterList(R,team); if(!sl.some(x=>x.unit==="Offense"&&/^FB/.test(String(x.slot).toUpperCase()))) sl=sl.concat([{team,unit:"Offense",slot:"FB",name:"(empty)",year:"",match_name:"",match_year:"",m:null,id:-1}]); const sc=SCHEMES[w.scheme]; if(!sc) return sl;
   return sl.filter(x=>x.unit!=="Defense").concat(sc.slots.map(s=>({team,unit:"Defense",slot:s,name:"(empty)",year:"",match_name:"",match_year:"",m:null,id:-1}))); }
 function effStarters(R,team,w){ w=w||dcWork(team); const ov=w.ov, bm=dcMap(R,team);
   return dcBase(R,team,w).map(x=>{ const k=nodeKey(x), v=ov[k];
@@ -2707,7 +2707,7 @@ function depthLayout(unit,list){
   const k=x=>String(x.slot).toUpperCase().replace(/[\s\-_]/g,""), out=[]; const put=(x,l,t)=>{ if(x) out.push({x,l,t}); };
   if(unit==="Offense"){
     const g=re=>list.filter(x=>re.test(k(x)));
-    put(g(/^QB/)[0],48,52); put(g(/^RB/)[0],48,74); put(g(/^TE/)[0],81,30);
+    put(g(/^QB/)[0],48,52); put(g(/^RB/)[0],48,76); put(g(/^FB/)[0],33,64); put(g(/^TE/)[0],81,30);
     const wr=g(/^WR/); put(wr[0],7,30); put(wr[1],93,30); put(wr[2],82,50);
     const ol=g(/^(LT|LG|C1?|RG|RT|G[12])$/).sort((a,b)=>OLORD[k(a)]-OLORD[k(b)]); const xs=[26,37,48,59,70]; ol.forEach((x,i)=>put(x,xs[Math.min(i,4)],30));
   } else if(unit==="Defense"){
@@ -2716,12 +2716,13 @@ function depthLayout(unit,list){
     const dl=[edge[0]].concat(dt,[edge[1]]).filter(Boolean), dx=xs(dl.length); dl.forEach((x,i)=>put(x,dx[i],26));
     const lx=xs(lb.length); lb.forEach((x,i)=>put(x,lx[i],47));
     put(cb[0],8,44); put(cb[1],92,44); put(cb[2],22,66);
-    const sx=sf.length===3?[28,50,72]:[36,64]; sf.forEach((x,i)=>put(x,sx[i],80));
+    const sx=sf.length===3?[28,50,72]:[36,64]; sf.sort((a,b)=>(dcLabel(a.slot,a.unit,list)==="SS"?0:1)-(dcLabel(b.slot,b.unit,list)==="SS"?0:1)); sf.forEach((x,i)=>put(x,sx[i],80));
   } else { put(list.find(x=>/^K/.test(k(x))),38,50); put(list.find(x=>/^P/.test(k(x))),62,50); }
   return out;
 }
 function dcLabel(slot,unit,eff){ if(unit!=="Defense") return slot; const k=String(slot).toUpperCase().replace(/[\s\-_]/g,"");
-  if(k==="SS/SLOT"||k==="SSSLOT") return "SS"; if(k==="CB3") return "Slot CB";
+  if(k==="SS/SLOT"||k==="SSSLOT") return "SS";
+  if(k==="S1"||k==="S2"){ const e=eff||S._eff||[]; if(!e.some(x=>x.unit==="Defense"&&/^(FS|SS)/.test(String(x.slot).toUpperCase().replace(/[\s\-_]/g,"")))) return k==="S1"?"FS":"SS"; } if(k==="CB3") return "Slot CB";
   if(k==="EDGE1") return "L Edge"; if(k==="EDGE2") return "R Edge";
   const m=k.match(/^LB(\d)$/); if(m){ const e=eff||S._eff||[], n=e.filter(x=>x.unit==="Defense"&&/^LB\d?$/.test(String(x.slot).toUpperCase().replace(/[\s\-_]/g,""))).length, i=+m[1]-1;
     if(n===3&&i<3) return ["LOLB","MLB","ROLB"][i]; if(n===2&&i<2) return ["LILB","RILB"][i]; }
@@ -2879,7 +2880,7 @@ function startersPanel(R){
 
 /* ---------- team needs ---------- */
 const NEEDORD=["QB","RB","WR","TE","OL","DL","LB","CB","S","K","P"], NEEDW={K:0.5,P:0.5};
-const needG=x=>{ const g=slotGroup(x); if(g!=="DB") return g; return /^CB/.test(String(x.slot).toUpperCase().replace(/[\s\-_]/g,""))?"CB":"S"; };
+const needG=x=>{ if(x.unit==="Offense"&&/^FB/.test(String(x.slot).toUpperCase())) return "FB"; const g=slotGroup(x); if(g!=="DB") return g; return /^CB/.test(String(x.slot).toUpperCase().replace(/[\s\-_]/g,""))?"CB":"S"; };
 const needPos=pos=>pos==="CB"||pos==="S"?pos:posGroup(pos);
 const outlookOf=r=>{ const a=[mval(r),r.proj_y3].filter(v=>v!=null&&!isNaN(v)&&v>0); return a.length?a.reduce((x,y)=>x+y,0)/a.length:null; };
 function teamNeeds(R,team){
@@ -3103,7 +3104,7 @@ function rosterHtml(R){
 /* ---------- depth chart "next up" slots (EDGE3, CB3 slot, CB4 ...) and roster assignments ---------- */
 const XSLOTS={Offense:["QB2","RB2","WR4","WR5","TE2","T3","G3","C2"],Defense:["EDGE3","EDGE4","DT3","DT4","LB4","CB3","CB4","S3","S4"]};
 const XPOS={QB:[["QB"]],RB:[["RB"]],WR:[["WR"]],TE:[["TE"]],T:[["OT"],["IOL"]],G:[["IOL"],["OT"]],C:[["IOL"],["OT"]],EDGE:[["EDGE"],["DL","LB"]],DT:[["DL"],["EDGE"]],LB:[["LB"],["EDGE"]],CB:[["CB"],["S"]],S:[["S"],["CB"]]};
-const XLABEL={};
+const XLABEL={S3:"FS2",S4:"SS2"};
 const xNorm=k=>{ k=String(k||"").toUpperCase().replace(/[\s\-_]/g,""); if(k==="CBSL"||k==="CB4/SLOT") return k==="CBSL"?"CB3":"CB4"; return k.replace(/\/SLOT$/,""); };
 function xAssign(R,team,w){
   w=w||dcWork(team); const eff=effStarters(R,team,w), bm=dcMap(R,team), have=new Set(eff.map(n=>n.nk)), used=new Set(eff.map(n=>n.rid).filter(i=>i>=0)), out=[];
