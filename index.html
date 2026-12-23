@@ -97,6 +97,10 @@ h1{font-family:var(--font-head);font-weight:700;font-size:30px;letter-spacing:.0
 h1 small{font-family:var(--font-body);font-size:12px;font-weight:500;letter-spacing:0;color:var(--muted);text-transform:none;margin-left:10px}
 #oldtabs{display:none!important}
 @media(max-width:1500px){header.top h1 small{display:none}}
+.form select,.form input[type=text],.form input[type=number]{max-width:100%;min-width:0;box-sizing:border-box}
+.form[style*="grid-template-columns"]>div{min-width:0}.form[style*="grid-template-columns"] select{width:100%}
+@media(max-width:1250px){header.top h1{font-size:24px}header.top{gap:6px 10px}#hs-wrap{flex:0 1 150px;min-width:70px}}
+@media(min-width:700px) and (max-width:1250px){header.top{flex-wrap:nowrap}header.top .spacer{flex:1 1 0;min-width:0}header.top .btn,header.top h1{white-space:nowrap;flex:none}header.top .btn{padding-left:10px;padding-right:10px}#hs-wrap{flex:1 1 90px}}
 #hs-q{min-width:0}
 #fnav{position:fixed;top:0;left:0;right:0;z-index:55;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 16px -10px rgba(0,0,0,.4);overflow-x:auto;white-space:nowrap;transform:translateY(-110%);transition:transform .18s;-webkit-overflow-scrolling:touch}
 #fnav.show{transform:none}#fnav .chip,#fnav .fsec{flex:0 0 auto}.fsec{border:0;background:transparent;font-weight:700;color:var(--muted);padding:6px 10px;border-radius:6px;cursor:pointer}.fsec[aria-pressed="true"]{background:var(--surface2);color:var(--fg)}.fsep{flex:0 0 1px;height:20px;background:var(--line);margin:0 4px}
@@ -1761,7 +1765,7 @@ function rmListHtml(){ const f=S.rm.form, yrs=[...new Set(ROWS.map(r=>r.draft_ye
    <div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
     <div><label for="rf-title">Room name</label><input type="text" id="rf-title" value="${esc(f.title)}" maxlength="40"></div>
     <div><label for="rf-cls">Draft class</label><select id="rf-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===f.cls?"selected":""}>${y}</option>`).join("")}</select></div>
-    <div><label for="rf-mode">Draft style</label><select id="rf-mode"><option value="real" ${f.mode==="real"?"selected":""}>Real: shadow picks between the NFL picks</option><option value="basic" ${f.mode==="basic"?"selected":""}>Basic: a shadow team takes an NFL team's place</option></select></div>
+    <div><label for="rf-mode">Draft style</label><select id="rf-mode"><option value="real" ${f.mode==="real"?"selected":""}>Real: between the NFL picks</option><option value="basic" ${f.mode==="basic"?"selected":""}>Basic: takes an NFL team's place</option></select></div>
     <div><label for="rf-rounds">Rounds</label><select id="rf-rounds">${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${n===f.rounds?"selected":""}>${n}</option>`).join("")}</select></div>
     <div><label for="rf-auto">The other 32 teams</label><select id="rf-auto"><option value="1" ${f.auto?"selected":""}>Auto-pick</option><option value="0" ${f.auto?"":"selected"}>Picked by hand</option></select></div>
     <div><label for="rf-source">Auto-pick style</label><select id="rf-source">${[["blend","Blend of consensus and model"],["consensus","Consensus board"],["model","Model board"],["random","Random blend"]].map(([k,l])=>`<option value="${k}" ${f.source===k?"selected":""}>${l}</option>`).join("")}</select></div>
