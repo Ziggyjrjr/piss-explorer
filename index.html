@@ -2,7 +2,7 @@
 <title>PISS Explorer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout: toolbar over a table/board, player detail slides in from the right. Scouting-sheet feel: turf green on chalk, rating bands as the only loud color. */
 :root{
@@ -439,11 +439,25 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 .miles{margin:8px 0 0;padding-left:18px}.miles li{margin:3px 0}
 .lbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.lbox img{max-width:94vw;max-height:94vh;border-radius:8px}
 @media(max-width:700px){.stadwrap{grid-template-columns:1fr}}
+
+/* look refresh: athletic display type, accent ticks on section titles */
+:root{--font-display:"Big Shoulders Display","Barlow Condensed","Arial Narrow",Impact,system-ui,sans-serif}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) h1{font-family:var(--font-display);font-weight:900;font-size:34px;letter-spacing:.03em;color:var(--fg);text-shadow:none;background:none;display:inline-block;transform:skewX(-7deg);transform-origin:left bottom}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) h1 .h1a{color:var(--accent)}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) h1 small{display:inline-block;transform:skewX(7deg);font-family:var(--font-body)}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .guide h2,html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) #main>h2{font-family:var(--font-display);font-weight:800;font-size:34px;letter-spacing:.03em;text-transform:uppercase;line-height:1.02;margin:22px 0 10px;padding:2px 0 2px 14px;border-left:6px solid var(--accent);background:none;color:var(--fg)}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .dh h2,html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .hh-name{font-family:var(--font-display);font-weight:900;letter-spacing:.025em;text-transform:uppercase}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .panel h3,html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .sec h3{font-family:var(--font-display);font-weight:700;font-size:14px;letter-spacing:.14em;color:var(--fg);display:flex;align-items:center;gap:8px;margin:0 0 10px;opacity:.85}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .panel h3::before,html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .sec h3::before{content:"";width:4px;height:14px;background:var(--accent);border-radius:1px;flex:none;transform:skewX(-12deg)}
+html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .guide h3{font-family:var(--font-display);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:20px}
+td.num,.pill,.craps,.stat b,.rk{font-variant-numeric:tabular-nums}
+@media(max-width:1500px){html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) header.top h1 small{display:none}}
+@media(max-width:700px){html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) h1{font-size:28px}html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .guide h2,html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) #main>h2{font-size:27px}}
 </style>
 
 <div class="app">
   <header class="top">
-    <h1>PISS Explorer <small id="stamp"></small></h1>
+    <h1><span class="h1a">PISS</span> Explorer <small id="stamp"></small></h1>
     <div class="tabs" id="secnav" role="group" aria-label="Sections">
       <button id="s-home" aria-pressed="false">Home</button>
       <button id="s-players" aria-pressed="false">Players</button>
