@@ -1200,6 +1200,7 @@ function dndSheet(r,CO){
    <div class="note" style="margin-top:6px">Scores compare him with other ${PLUR[r.position]||esc(r.position)+"s"} in your data (6 to 20). Level comes from his ${esc(L.src.split(" ")[0]==="current"?"current Madden rating":"prospect grade")}. Class and race are a best guess from his style and body. ◆ means proficient, ◆◆ expertise.</div></div>`; }
 window.PISSDBG={raceZ:raceZ,act:r=>dndActual(r),ol:olFor,fl:flagsFor,rows:()=>ROWS,cls:dndClass,race:dndRace,lvl:dndLevel,open:i=>openPlayer(i)};
 
+const SCHLV={P4:"Power 4 / Notre Dame",G5:"Group of 5",FCS:"FCS",Small:"Small college / other"};
 function openPlayer(i){
   S.sel=i; const r=ROWS[i]; const cp=comps(r);
   const withOut=cp.map(c=>latest(c.o)).filter(v=>v!=null);
@@ -1218,7 +1219,7 @@ function openPlayer(i){
    ${flagSection(r)}
    ${gbSection(r)}
    ${swSection(r)}
-   <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("Bench press",r.bench!=null?Math.round(r.bench)+" reps":"–")}${kv("Shuttle",r.shuttle!=null?nf(r.shuttle,2)+" s":"–")}${kv("3-cone",r.cone3!=null?nf(r.cone3,2)+" s":"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
+   <div class="sec"><h3>Draft and body</h3><div class="kv">${kv("Draft",draft)}${kv("School level",esc(SCHLV[r.school_level]||"–"))+kv("Age at draft",nf(r.age_at_draft))}${kv("Height",esc(r.height||"–"))}${kv("Weight",r.wt!=null?r.wt+" lb":"–")}${kv("40-yard",nf(r["40yd"],2))}${kv("Vertical",nf(r.vert))}${kv("Broad jump",r.broad??"–")}${kv("Bench press",r.bench!=null?Math.round(r.bench)+" reps":"–")}${kv("Shuttle",r.shuttle!=null?nf(r.shuttle,2)+" s":"–")}${kv("3-cone",r.cone3!=null?nf(r.cone3,2)+" s":"–")}${kv("PFF seasons",esc(r.pff_seasons||"–"))}</div></div>
    <div class="sec"><h3 data-tip="${esc(SECHELP['Madden today'])}">Madden today</h3><div class="kv">${kv("Current rating",r.madden_ovr!=null?Math.round(r.madden_ovr):"–")}${kv("Status",esc(r.madden_status||"–"))}${kv("Actual Y1 / Y2 / Y3",[r.madden_y1,r.madden_y2,r.madden_y3].map(v=>v==null?"–":Math.round(v)).join(" / "))}${kv("Expected Y3 (incl. fall-out)",nf(r.exp_y3))}${updY3(r)!=null?kv("Updated Y3 (from his actual rating)",nf(updY3(r))):""}</div>${updY3(r)!=null?`<p class="dim" style="font-size:12px;margin:6px 0 0">Once a player has a real ${r.madden_y2!=null?"year-2":"rookie-year"} rating, that rating predicts his year 3 far better than the draft-day projection (typical miss about 2–2.5 points vs 4–5).</p>`:""}${madHist(r)}</div>
    ${nflSec(r)}
    <div class="sec"><h3>Comparable ${esc(r.position)}s</h3>
@@ -3371,8 +3372,8 @@ function sfPlayersPaint(){ const w=$("#sf-wrap"); if(!w) return; const l=sfLoad(
   $("#sf-del").onclick=()=>{ if(S.sfSel){ sfDel("players",S.sfSel); S.sfSel=""; sfPlayersPaint(); } };
   const sv=$("#sf-save"); if(sv) sv.onclick=()=>{ S.sfOpen=true; sfPlayersPaint(); const n=$("#sf-name"); if(n) n.focus(); };
   const ok=$("#sf-ok"); if(ok){ const go=()=>{ const n=$("#sf-name").value.trim(); if(!n) return; const it=sfAdd("players",n,sfPlayersState()); S.sfSel=it.id; S.sfOpen=false; sfPlayersPaint(); }; ok.onclick=go; $("#sf-name").onkeydown=e=>{ if(e.key==="Enter") go(); if(e.key==="Escape"){ S.sfOpen=false; sfPlayersPaint(); } }; $("#sf-no").onclick=()=>{ S.sfOpen=false; sfPlayersPaint(); }; } }
-function ddState(){ const D=ddInit(); return {cls:[...D.cls],pos:D.pos,q:D.q,match:D.match,flt:D.flt.map(f=>Object.assign({},f)),extra:[...D.extra],sk:D.sk,sd:D.sd}; }
-function ddApply(st,name){ S.dd=Object.assign(ddInit(),{cls:new Set(st.cls||[]),pos:st.pos||"",q:st.q||"",match:st.match||"all",flt:(st.flt||[]).filter(f=>DDK[f.k]).map(f=>Object.assign({},f)),extra:(st.extra||[]).filter(k=>DDK[k]),sk:st.sk||null,sd:st.sd||-1,lim:100,note:"Loaded your saved search: "+name+". Change anything to adjust it."}); renderDeep(); }
+function ddState(){ const D=ddInit(); return {cls:[...D.cls],pos:D.pos,lv:D.lv||"",q:D.q,match:D.match,flt:D.flt.map(f=>Object.assign({},f)),extra:[...D.extra],sk:D.sk,sd:D.sd}; }
+function ddApply(st,name){ S.dd=Object.assign(ddInit(),{cls:new Set(st.cls||[]),pos:st.pos||"",lv:st.lv||"",q:st.q||"",match:st.match||"all",flt:(st.flt||[]).filter(f=>DDK[f.k]).map(f=>Object.assign({},f)),extra:(st.extra||[]).filter(k=>DDK[k]),sk:st.sk||null,sd:st.sd||-1,lim:100,note:"Loaded your saved search: "+name+". Change anything to adjust it."}); renderDeep(); }
 function ddSavedHtml(){ const l=sfLoad().deep;
   return `<div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px">Mine</span>${l.map(x=>`<span class="chip" style="display:inline-flex;gap:6px;align-items:center;padding-right:6px"><a href="#" data-dsv="${x.id}" style="color:inherit;text-decoration:none">${esc(x.name)}</a><button class="btn" data-dsd="${x.id}" aria-label="Delete saved search ${esc(x.name)}" title="Delete" style="padding:0 6px;min-height:0;line-height:1.4">✕</button></span>`).join(" ")||'<span class="dim">No saved searches yet.</span>'}
    ${S.ddSaveOpen?`<input type="text" id="dd-sname" placeholder="Name this search" maxlength="40" style="width:170px"><button class="btn primary" id="dd-sok">Save</button><button class="btn" id="dd-sno">Cancel</button>`:'<button class="btn" id="dd-ssave" title="Save the current filters as a shortcut">Save this search</button>'}</div>`; }
@@ -3382,7 +3383,7 @@ function ddSavedWire(){ const g=(sel,fn)=>document.querySelectorAll("#main "+sel
   const sv=$("#dd-ssave"); if(sv) sv.onclick=()=>{ S.ddSaveOpen=true; renderDeep(); const n=$("#dd-sname"); if(n) n.focus(); };
   const ok=$("#dd-sok"); if(ok){ const go=()=>{ const n=$("#dd-sname").value.trim(); if(!n) return; sfAdd("deep",n,ddState()); S.ddSaveOpen=false; S.dd.note='Saved as "'+n+'".'; renderDeep(); }; ok.onclick=go; $("#dd-sname").onkeydown=e=>{ if(e.key==="Enter") go(); if(e.key==="Escape"){ S.ddSaveOpen=false; renderDeep(); } }; $("#dd-sno").onclick=()=>{ S.ddSaveOpen=false; renderDeep(); }; }
   const bs=$("#dd-bsel"); if(bs) bs.onchange=e=>{ const id=e.target.value; if(!id) return; const b=S.boards.find(x=>x.id===id); if(!b) return; const res=ddResults(), have=new Set(b.items.map(i=>i.k)); let n=0; for(const r of res.rows.slice(0,300)){ const k=r.name+"|"+r.draft_year; if(!have.has(k)){ b.items.push({k,note:""}); have.add(k); n++; } } saveBoards(); S.dd.note=`Added ${n} player${n===1?"":"s"} to "${b.name}"${n<Math.min(300,res.rows.length)?" (the rest were already on it)":""}.`; renderDeep(); }; }
-function ddInit(){ if(S.dd) return S.dd; return S.dd={cls:new Set(),pos:"",q:"",match:"all",flt:[],extra:[],sk:null,sd:-1,lim:100,note:""}; }
+function ddInit(){ if(S.dd) return S.dd; return S.dd={cls:new Set(),pos:"",lv:"",q:"",match:"all",flt:[],extra:[],sk:null,sd:-1,lim:100,note:""}; }
 function ddNum(r,k){ const v=r[k]; if(v==null||v==="") return null; const n=+v; return isNaN(n)?null:n; }
 function ddStore(){ if(S._ddS&&S._ddS.n===ROWS.length) return S._ddS; const cov={}, sorted={}, tot={};
   for(const r of ROWS){ const p=r.position; tot[p]=(tot[p]||0)+1; for(const s of DDSTATS){ const v=ddNum(r,s.k); if(v==null) continue; const key=p+"|"+s.k; (sorted[key]||(sorted[key]=[])).push(v); } }
@@ -3402,7 +3403,7 @@ function ddDefault(k,pos){ // sensible starting filter for a stat
   const v=s.lo?q(.25):q(.75), dd=s.d>=2?v.toFixed(s.d>2?2:1):Math.round(v); return {k,mode:"val",op:s.lo?"<=":">=",v:+dd}; }
 function ddPass(r,f){ if(f.mode==="pct"){ const p=ddPct(r,f.k); return p!=null&&p>=f.v; } const v=ddNum(r,f.k); if(v==null||f.v===""||isNaN(+f.v)) return false; return f.op==="<="?v<=+f.v:v>=+f.v; }
 function ddRows(){ const D=S.dd, q=D.q.trim().toLowerCase(); const fl=D.flt.filter(f=>f.k&&DDK[f.k]);
-  return ROWS.filter(r=>{ if(D.cls.size&&!D.cls.has(String(r.draft_year))) return false; if(D.pos&&r.position!==D.pos) return false;
+  return ROWS.filter(r=>{ if(D.cls.size&&!D.cls.has(String(r.draft_year))) return false; if(D.pos&&r.position!==D.pos) return false; if(D.lv&&!(D.lv==="LOW"?(r.school_level==="FCS"||r.school_level==="Small"):r.school_level===D.lv)) return false;
     if(q&&!((r.name||"").toLowerCase().includes(q)||(r.school||"").toLowerCase().includes(q))) return false;
     if(!fl.length) return true; return D.match==="any"?fl.some(f=>ddPass(r,f)):fl.every(f=>ddPass(r,f)); }); }
 function ddFmt(k,v){ if(v==null) return '<span class="dim">–</span>'; const d=DDK[k]?DDK[k].d:1; return (+v).toFixed(d); }
@@ -3426,7 +3427,7 @@ function ddResults(){
   return {count:rows.length,html:(rows.length?h:emp("No players match","Loosen a value, switch \"all of\" to \"any of\", or pick a wider class range.",""))+more,rows,ks,sk};
 }
 function ddDescribe(){ const D=S.dd; const fs=D.flt.filter(f=>f.k&&DDK[f.k]).map(f=>`${DDK[f.k].l} ${f.mode==="pct"?"top "+Math.max(1,Math.round(100-f.v))+"%":(f.op==="<="?"≤ ":"≥ ")+f.v}`);
-  return (D.pos||"All positions")+(fs.length?": "+fs.join(D.match==="any"?" or ":", "):""); }
+  return (D.pos||"All positions")+(D.lv?" · "+({P4:"Power 4",G5:"Group of 5",LOW:"FCS or smaller"})[D.lv]:"")+(fs.length?": "+fs.join(D.match==="any"?" or ":", "):""); }
 function renderDeep(){
   const D=ddInit(); const yrs=[...new Set(ROWS.map(r=>String(r.draft_year)))].sort().reverse(), poss=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S"];
   const av=ddAvail(D.pos);
@@ -3444,6 +3445,7 @@ function renderDeep(){
    <p class="note">Search and filter every stat in the data: PFF grades and details, RAS and testing, college totals, Madden attributes and real NFL production. Stack filters to build your own list, for example running backs with a high blocking grade and a high elusive rating.</p>
    <div class="group" style="margin-bottom:6px"><span class="dim" style="min-width:64px">Class</span><button class="chip" data-dc="" aria-pressed="${D.cls.size===0}">All</button> ${yrs.map(y=>`<button class="chip" data-dc="${y}" aria-pressed="${D.cls.has(y)}">${y}</button>`).join(" ")}</div>
    <div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px">Position</span><button class="chip" data-dp="" aria-pressed="${D.pos===""}">All</button> ${poss.map(p=>`<button class="chip" data-dp="${p}" aria-pressed="${D.pos===p}">${p}</button>`).join(" ")}</div>
+   <div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px" title="Level of college competition">School level</span>${[["","Any"],["P4","Power 4"],["G5","Group of 5"],["LOW","FCS or smaller"]].map(([k,l])=>`<button class="chip" data-dlv="${k}" aria-pressed="${(D.lv||"")===k}">${l}</button>`).join(" ")}</div>
    <div class="group" style="margin-bottom:8px"><span class="dim" style="min-width:64px">Ideas</span>${pre.map(p=>`<button class="chip" data-dpre="${DDPRE.indexOf(p)}" title="${esc(p[3].map(f=>DDK[f[0]].l+" "+(f[1]==="pct"?"top "+(100-f[3])+"%":"≥ "+f[3])).join(" + "))}">${D.pos?"":p[0]+": "}${esc(p[1])}</button>`).join(" ")}</div>
    ${ddSavedHtml()}
    ${D.note?`<p class="note" style="margin:0 0 6px">${esc(D.note)}</p>`:""}
@@ -3469,6 +3471,7 @@ function ddWireRes(){
 function ddWire(){
   const D=S.dd, g=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn), re=()=>{ D.lim=100; renderDeep(); };
   g("[data-dc]",b=>b.onclick=()=>{ const y=b.dataset.dc; if(!y) D.cls.clear(); else if(D.cls.has(y)) D.cls.delete(y); else D.cls.add(y); re(); });
+  g("[data-dlv]",b=>b.onclick=()=>{ D.lv=b.dataset.dlv; D.sk=null; re(); });
   g("[data-dp]",b=>b.onclick=()=>{ D.pos=b.dataset.dp; const a=new Set(ddAvail(D.pos).map(s=>s.k)); const gone=D.flt.filter(f=>!a.has(f.k)); D.flt=D.flt.filter(f=>a.has(f.k)); D.extra=D.extra.filter(k=>a.has(k)); D.sk=null;
     D.note=gone.length?"Removed "+gone.map(f=>DDK[f.k].l).join(", ")+" because that stat isn't tracked for "+(D.pos||"this group")+".":""; re(); });
   g("[data-dpre]",b=>b.onclick=()=>{ const p=DDPRE[+b.dataset.dpre]; D.pos=p[0]; D.match=p[2]; D.flt=p[3].map(([k,m,o,v])=>({k,mode:m,op:o,v})); D.extra=[]; D.sk=null; D.note=p[1]+": "+p[3].map(f=>DDK[f[0]].l+" "+(f[1]==="pct"?"in the top "+(100-f[3])+"% at the position":(f[2]==="<="?"at most ":"at least ")+f[3])).join(" and ")+". Change any filter to make it your own."; re(); });
