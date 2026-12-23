@@ -374,6 +374,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
 .dcmore{margin:0 0 10px}.dcmore>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
+#main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}
 </style>
 
 <div class="app">
@@ -2130,12 +2131,17 @@ function dcLabel(slot,unit,eff){ if(unit!=="Defense") return slot; const k=Strin
   return slot; }
 function depthNode(n){ const x=n.x, r=x.m&&x.m.r; const md=r?mval(r):null, w=dcWork(S.tmTeam), bm=dcMap(S.rost,S.tmTeam);
   const bks=(w.bk[x.nk]||[]).map((nm,i)=>nm&&nm!==x.name?`<span class="fb2" title="Backup ${i+1}: ${esc(nm)}">${i+1}. ${esc(lastNm(nm))}</span>`:"").join("");
-  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(dcLabel(x.slot,x.unit))}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${S.dnd?(r?dlv(r):'<span class="dim">–</span>'):(md==null?'<span class="dim">–</span>':bigPill(md))}</span><span class="fy">${S.dnd?(r?esc(r.dnd_class||""):"–"):"Y3 "+(r&&r.proj_y3!=null?Math.round(r.proj_y3):"–")}</span>${bks}</div>`; }
+  return `<div class="fn ${r?"":"miss"} ${S.tmEdit?"ed":""} ${S.tmEdit&&S.tmPick===x.nk?"sel":""}" ${S.tmEdit?`draggable="true" data-c="${esc(x.nk)}§s§0"`:""} style="left:${n.l}%;top:${n.t}%" ${r?`data-i="${r._i}"`:""} data-nk="${esc(x.nk)}" title="${esc(r?r.name:x.name)}"><span class="fs">${esc(dcLabel(x.slot,x.unit))}</span><b>${esc(lastNm(r?r.name:x.name))}</b><span class="fv">${S.dnd?(r?dlv(r):'<span class="dim">–</span>'):(md==null?'<span class="dim">–</span>':bigPill(md))}</span><span class="fy">${S.dnd?(r?esc(r.dnd_class||""):"–"):"Y3 "+(r&&r.proj_y3!=null?Math.round(r.proj_y3):"–")}</span>${bks}</div>`; }
 function backupsTable(R){
   const team=S.tmTeam, w=dcWork(team), bm=dcMap(R,team), eff=effStarters(R,team); if(!eff.length) return "";
   const cell=nm=>{ const y=nm&&bm.get(nm), r=y&&y.m&&y.m.r; if(!nm) return '<span class="dim">–</span>'; return r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${S.dnd?dlv(r):mval(r)==null?"":pill(mval(r))}`:esc(nm)+' <small class="dim">no data</small>'; };
-  const rows=eff.map(n=>{ const b=w.bk[n.nk]||[], r=n.m&&n.m.r; return `<tr><td class="dim">${esc(dcLabel(n.slot,n.unit,eff))}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${S.dnd?dlv(r):mval(r)==null?"":pill(mval(r))}`:`<span class="nodata">${esc(n.name)}</span>`}</td><td style="white-space:normal">${cell(b[0]&&b[0]!==n.name?b[0]:null)}</td><td style="white-space:normal">${cell(b[1]&&b[1]!==n.name?b[1]:null)}</td></tr>`; }).join("");
-  return `<h3 style="margin:14px 0 4px">Starters and backups</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Starter</th><th>Backup 1</th><th>Backup 2</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note" style="margin-top:6px">Backups are your own picks (use Edit depth chart, then pick a slot). They do not count in the lineup ratings or in Team needs.</div>`;
+  const E=!!S.tmEdit, cid=(nk,k,i)=>esc(nk)+"§"+k+"§"+i;
+  const eCell=(nk,k,i,name,r)=>{ const id=cid(nk,k,i); if(!name) return `<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`;
+    return `<td class="dcc" data-c="${id}" style="white-space:normal"><span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}${r&&mval(r)!=null&&!S.dnd?" "+pill(mval(r)):""}</span></td>`; };
+  const rows=eff.map(n=>{ const b=w.bk[n.nk]||[], r=n.m&&n.m.r, b0=b[0]&&b[0]!==n.name?b[0]:null, b1=b[1]&&b[1]!==n.name?b[1]:null, br=nm=>{ const y=nm&&bm.get(nm); return y&&y.m&&y.m.r; };
+    if(E) return `<tr><td class="dim">${esc(dcLabel(n.slot,n.unit,eff))}</td>${eCell(n.nk,"s",0,r?r.name:(n.rid>=0&&S.rost[n.rid]?S.rost[n.rid].name:null),r)}${eCell(n.nk,"b",0,b0,br(b0))}${eCell(n.nk,"b",1,b1,br(b1))}</tr>`;
+    return `<tr><td class="dim">${esc(dcLabel(n.slot,n.unit,eff))}</td><td>${r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> ${S.dnd?dlv(r):mval(r)==null?"":pill(mval(r))}`:`<span class="nodata">${esc(n.name)}</span>`}</td><td style="white-space:normal">${cell(b0)}</td><td style="white-space:normal">${cell(b1)}</td></tr>`; }).join("");
+  return `<h3 style="margin:14px 0 4px">Starters and backups</h3><div class="tablewrap"><table><thead><tr><th>Slot</th><th>Starter</th><th>Backup 1</th><th>Backup 2</th></tr></thead><tbody>${rows}</tbody></table></div><div class="note" style="margin-top:6px">${E?"Click a cell to choose a player, or drag a name onto another cell to move him. Dropping on a filled cell swaps the two players. Dropping a starter on an empty backup cell adds him as a backup. Players can only go to a slot in their own position group. Drag and drop works with a mouse; on a phone, tap a cell instead.":"Backups are your own picks (use Edit depth chart, then pick a slot). They do not count in the lineup ratings or in Team needs."}</div>`;
 }
 function depthHtml(R){
   const list=effStarters(R,S.tmTeam); S._eff=list;
@@ -2403,8 +2409,40 @@ function renderTeams(){
   const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):overviewHtml(R,teams,stats);
   wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Teams</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"?"":activeLine(R)}${body}</div>`);
 }
+/*DCDND*/
+/* drag and drop and click-to-pick in the starters and backups table and on the field */
+function dcDrop(srcId,dstId){
+  const team=S.tmTeam, R=S.rost, w=dcWork(team), eff=effStarters(R,team), bm=dcMap(R,team);
+  const P=id=>{ const [nk,kind,i]=String(id).split("§"); return {nk,kind,i:+i,node:eff.find(n=>n.nk===nk)}; };
+  const a=P(srcId), b=P(dstId); if(!a.node||!b.node||srcId===dstId) return;
+  const nameOf=c=>c.kind==="s"?(c.node.rid>=0&&R[c.node.rid]?R[c.node.rid].name:null):((w.bk[c.nk]||[])[c.i]||null);
+  const fits=(nm,node)=>{ if(!nm) return true; const y=bm.get(nm); if(!y||!y.m) return true; return posGroup(y.m.r.position)===slotGroup(node); };
+  const na=nameOf(a), nb=nameOf(b); if(!na) return;
+  const lab=n=>dcLabel(n.slot,n.unit,eff);
+  if(!fits(na,b.node)){ S.dcMsg=`${na} cannot play ${lab(b.node)}. He can only go to a slot in his own position group.`; return renderTeams(); }
+  if(nb&&!fits(nb,a.node)){ S.dcMsg=`${nb} cannot play ${lab(a.node)}, so the swap was not made.`; return renderTeams(); }
+  const put=(c,nm)=>{ if(c.kind==="s") w.ov[c.nk]=nm||"-"; else { const arr=(w.bk[c.nk]||[]).slice(); while(arr.length<2) arr.push(null); arr[c.i]=nm||null; w.bk[c.nk]=arr; } };
+  const startsAt=(nm,skip)=>eff.find(n=>n.rid>=0&&R[n.rid]&&R[n.rid].name===nm&&!skip.includes(n.nk));
+  if(!nb&&a.kind==="s"&&b.kind==="b") put(b,na);                       // a starter dropped on an empty backup spot: add him as a backup
+  else if(!nb){ put(b,na); put(a,null); }                              // move into an empty spot
+  else { put(a,nb); put(b,na); }                                       // swap
+  // a player can only start in one place: if he already started elsewhere, that spot takes the other player
+  const fix=(nm,into,other)=>{ if(into.kind!=="s") return; const o=startsAt(nm,[a.nk,b.nk]); if(o) w.ov[o.nk]=other||"-"; };
+  fix(na,b,nb); if(nb) fix(nb,a,na);
+  for(const nk of new Set([a.nk,b.nk])){ const arr=w.bk[nk]; if(arr){ if(arr[0]&&arr[0]===arr[1]) arr[1]=null; dcTrim(w,nk); } }
+  S.tmPick=""; S.dcMsg=nb?`Swapped ${na} and ${nb}.`:(a.kind==="s"&&b.kind==="b")?`Added ${na} as backup ${b.i+1} for ${lab(b.node)}.`:`Moved ${na} to ${lab(b.node)}${b.kind==="b"?" (backup "+(b.i+1)+")":""}.`; renderTeams(); }
+function wireDcDnD(){
+  document.querySelectorAll("#main [data-c]").forEach(el=>{ const id=el.dataset.c;
+    if(el.classList.contains("dcp")||el.classList.contains("fn")){ el.ondragstart=e=>{ e.dataTransfer.setData("text/plain",id); e.dataTransfer.effectAllowed="move"; S._dcDrag=id; el.classList.add("dragging"); }; el.ondragend=()=>{ el.classList.remove("dragging"); document.querySelectorAll(".dover").forEach(x=>x.classList.remove("dover")); }; }
+    if(!el.classList.contains("dcp")){
+      el.ondragover=e=>{ if(S._dcDrag){ e.preventDefault(); e.dataTransfer.dropEffect="move"; el.classList.add("dover"); } };
+      el.ondragleave=()=>el.classList.remove("dover");
+      el.ondrop=e=>{ e.preventDefault(); el.classList.remove("dover"); const src=S._dcDrag||e.dataTransfer.getData("text/plain"); S._dcDrag=null; if(src) dcDrop(src,id); };
+    }
+    if(el.classList.contains("dcc")) el.onclick=()=>{ const [nk,kind,i]=id.split("§"); S.tmPick=nk; S.tmPickMode=kind==="s"?"start":(+i===0?"b1":"b2"); renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"center",behavior:"smooth"}); },30); };
+  }); }
 function wireTeams(h){
-  $("#main").innerHTML=h; wireTeamsLoad();
+  $("#main").innerHTML=h; wireTeamsLoad(); try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
   document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;S.tmPick="";S.dcLink="";renderTeams();});
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-u]").forEach(b=>b.onclick=()=>{S.tmUnit=b.dataset.u;renderTeams();});
