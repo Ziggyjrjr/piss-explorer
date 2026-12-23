@@ -193,6 +193,15 @@ tr:hover td.primary{background:var(--accent-soft)}
 .tag.hot{background:var(--b70-bg);color:var(--b70-fg)}
 .more{display:block;margin:14px auto}
 .empty{padding:50px 20px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--fg);font-size:16px;margin-bottom:4px}.empty p{margin:0 auto 12px;max-width:460px}.empty .btnrow{justify-content:center;display:flex;gap:8px;flex-wrap:wrap}
+html[data-dens="compact"] th,html[data-dens="compact"] td{padding:3px 8px}
+html[data-dens="compact"] td.name small{line-height:1.15}
+html[data-dens="compact"] .plog{padding-top:3px;padding-bottom:3px}
+#hs-wrap{position:relative;flex:0 1 230px;min-width:150px}#hs-q{width:100%}
+#hs-res{position:absolute;left:0;top:100%;margin-top:4px;min-width:300px;max-width:92vw;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px -12px rgba(0,0,0,.35);z-index:60;overflow:hidden}
+#hs-res button{display:flex;width:100%;gap:8px;justify-content:space-between;align-items:center;text-align:left;border:0;background:none;color:var(--fg);padding:8px 12px;font:inherit;cursor:pointer;border-bottom:1px solid var(--line)}
+#hs-res button:last-child{border-bottom:0}#hs-res button.on,#hs-res button:hover{background:var(--surface2)}#hs-res small{color:var(--muted)}#hs-res .hsm{color:var(--muted);font-size:12px;justify-content:center}
+@media (max-width:640px){#hs-wrap{flex:1 1 100%;order:5}}
 /* board */
 .board{display:grid;gap:6px}
 .brow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);background:var(--surface);border-radius:9px;cursor:pointer}
@@ -404,6 +413,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
       </div></span>
     </div>
     <span class="spacer"></span>
+    <div id="hs-wrap"><input type="search" id="hs-q" placeholder="Find a player…  ( / )" aria-label="Find a player" autocomplete="off"><div id="hs-res" hidden></div></div>
     <button class="btn" id="sb-btn" aria-haspopup="dialog" aria-expanded="false" title="Sign in to save your boards and depth charts online">Sign in</button>
     <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D mode</button>
     <button class="btn" id="load">Load newer results…</button>
@@ -862,7 +872,7 @@ function renderPlayers(){
   const total=rows.length; rows=rows.slice(0,S.limit);
   $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span><span>${gbBerry(100)} Goodberry 80+</span><span>${gbBerry(75)} 70-79</span><span><i class="fsy fr">⇧</i> reached</span><span><i class="fsy ff2">⇩</i> fell</span><span><i class="fsy fa">◆</i> all-around</span><span class="olt">${tintBtn()}</span></span>`;
   wireTint();
-  if(!total){$("#main").innerHTML='<div class="empty">No players match these filters.</div>';return;}
+  if(!total){$("#main").innerHTML=emp("No players match","Try a different spelling, or remove a filter.",'<button class="btn primary" id="emp-clr">Clear all filters</button>'); const ec=$("#emp-clr"); if(ec) ec.onclick=()=>{ filterTags().forEach(t=>t.x()); S.q=""; const qi=$("#q"); if(qi) qi.value=""; S.limit=250; sync(); render(); }; return;}
   let h='<div class="tablewrap"><table><thead><tr>';
   for(const c of cols){ const on=S.sortKey===c.k; h+=`<th class="${c.num?"num":""} ${c.pri?"primary":""} ${c.hm?"hm":""}" data-k="${c.k}"${tipAttr(c.k)} ${on?`aria-sort="${S.sortDir>0?"ascending":"descending"}"`:""}><span class="lb">${c.l}</span></th>`; }
   h+="</tr></thead><tbody>";
@@ -879,7 +889,7 @@ function renderPlayers(){
 /* ---------- big board ---------- */
 const BM=[["consensus_rank","Consensus rank",1],["craps_score","CRAPS score",-1],["proj_y1","Projected rookie rating",-1],["proj_y3","Projected year-3 rating",-1],["exp_y3","Expected year 3 (incl. fall-out)",-1],["piss_score","PISS score",-1]];
 function renderBoard(){
-  if(S.cls==="all"){ $("#main").innerHTML='<div class="empty">Pick a single draft class above to build a board.</div>'; $("#meta").textContent=""; return; }
+  if(S.cls==="all"){ $("#main").innerHTML=emp("Pick one draft class","Boards rank a single class. Choose a year in the Class filter above.",""); $("#meta").textContent=""; return; }
   const dir=BM.find(b=>b[0]===S.boardMetric)[2];
   const classRows=ROWS.filter(r=>String(r.draft_year)===S.cls&&!(S.boardMetric!=="consensus_rank"&&NOPROJ.has(r.position)));
   const ranked=sortRows(classRows.map(r=>r),S.boardMetric,dir);
@@ -1275,7 +1285,7 @@ function renderMine(){
       <div><label for="nf-n">Players</label><select id="nf-n" style="width:100%">${[32,50,100,250].map(n=>`<option value="${n}" ${n===50?"selected":""}>Top ${n}</option>`).join("")}</select></div>
       <div style="display:flex;gap:8px"><button class="btn primary" id="nf-go">Create</button>${b?'<button class="btn" id="nf-x">Cancel</button>':""}</div></div>`;
   }
-  if(!b){ h+=`<div class="empty">No boards yet. Create one, start it from a ranking, or add players from the player panel.</div></div>`; $("#main").innerHTML=h; wireMineTop(); return; }
+  if(!b){ h+=emp("No boards yet","Create one above, start it from a ranking, or add players from any player's detail panel.","")+`</div>`; $("#main").innerHTML=h; wireMineTop(); return; }
   const n=b.items.filter(x=>!x.tier).length;
   h+=`<div class="bar" style="border:0;padding-top:0"><div class="group addres" style="flex:1;min-width:220px;max-width:420px;position:relative"><input type="search" id="m-add" placeholder="Add a player by name or school" aria-label="Add a player" style="width:100%"><div class="res" id="m-res" hidden></div></div>
     <button class="btn" id="m-tier">+ Tier break</button><span class="spacer"></span>
@@ -1414,6 +1424,31 @@ function mockGradePanel(M){
    <div class="note" style="margin-top:8px">How it is graded: <b>Value</b> compares where you took him with his rank (70% the model's rank, 30% the consensus board), judged by the ratio so early picks are held to a tighter standard. Taking a player right at his rank is a solid B; reaching drops the grade, getting a faller raises it.${M.myTeam?" <b>Team need</b> (40% of the grade) comes from your depth chart as it stood before the draft: High need counts most, a solid position least, and a second pick at the same position counts less. Early rounds count more in the overall grade.":""}</div></div>`;
 }
 const mockTeams=()=>S.rost?[...new Set(S.rost.map(r=>r.team))].filter(Boolean):[];
+/* ---------- header player search ---------- */
+(function(){ const q=document.getElementById("hs-q"), box=document.getElementById("hs-res"); if(!q||!box) return; let hits=[], cur=0, term="";
+  const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ");
+  function find(t){ const w=norm(t).split(/\s+/).filter(Boolean); if(!w.length) return []; const out=[];
+    for(const r of ROWS){ const n=norm(r.name), sc=norm(r.school); let ok=true,sco=0; for(const x of w){ if(n.includes(x)) sco+=n.startsWith(x)||n.includes(" "+x)?2:1; else if(sc.includes(x)) sco+=0.5; else { ok=false; break; } } if(ok) out.push([sco,r]); }
+    out.sort((a,b)=>b[0]-a[0]||(b[1].draft_year-a[1].draft_year)||((a[1].consensus_rank??9999)-(b[1].consensus_rank??9999))); return out.map(x=>x[1]); }
+  function paint(){ if(!term.trim()){ box.hidden=true; return; } hits=find(term); cur=0; const top=hits.slice(0,8);
+    box.innerHTML=top.length?top.map((r,i)=>`<button data-hi="${i}" class="${i===0?"on":""}"><span><b>${esc(r.name)}</b> <small>${esc(r.position)} · ${esc(r.school||"")}</small></span><small>${esc(r.draft_year)}</small></button>`).join("")+(hits.length>8?`<button class="hsm" data-hall="1">See all ${hits.length} in Players</button>`:""):'<button class="hsm" disabled>No player matches that</button>';
+    box.hidden=false;
+    box.querySelectorAll("[data-hi]").forEach(b=>b.onmousedown=e=>{ e.preventDefault(); pick(+b.dataset.hi); });
+    const al=box.querySelector("[data-hall]"); if(al) al.onmousedown=e=>{ e.preventDefault(); seeAll(); }; }
+  function done(){ box.hidden=true; q.value=""; term=""; q.blur(); }
+  function pick(i){ const r=hits[i]; if(!r) return; done(); openPlayer(r._i); }
+  function seeAll(){ const t=term; done(); S.view="players"; S.q=t; S.cls="all"; S.limit=250; closeDrawer(); const qi=$("#q"); if(qi) qi.value=t; sync(); render(); }
+  function mark(){ box.querySelectorAll("[data-hi]").forEach((b,i)=>b.classList.toggle("on",i===cur)); }
+  q.oninput=()=>{ term=q.value; paint(); };
+  q.onfocus=()=>{ if(q.value.trim()) paint(); };
+  q.onblur=()=>setTimeout(()=>{ box.hidden=true; },120);
+  q.onkeydown=e=>{ const n=Math.min(hits.length,8);
+    if(e.key==="ArrowDown"){ e.preventDefault(); if(n){ cur=(cur+1)%n; mark(); } }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); if(n){ cur=(cur+n-1)%n; mark(); } }
+    else if(e.key==="Enter"){ e.preventDefault(); if(n) pick(cur); else if(term.trim()) seeAll(); }
+    else if(e.key==="Escape"){ done(); } };
+  document.addEventListener("keydown",e=>{ if(e.key==="/"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")&&!(document.activeElement||{}).isContentEditable){ e.preventDefault(); q.focus(); q.select(); } });
+})();
 /* ---------- Home ---------- */
 const HOMEK="pissMyTeam.v1", LASTK="pissLast.v1";
 const VIEWNAME={players:"Players",board:"Big board",mine:"My boards",mock:"Mock draft",compare:"Compare",classes:"Classes",value:"Sleepers/busts",teams:"Teams",league:"League",deep:"Deep dive",guide:"Guide",settings:"Settings"};
@@ -1713,7 +1748,7 @@ function renderCompare(){
    <div class="panel"><h3>${P.length>=CMP_MAX?"Compare is full (3 players)":"Add a player ("+P.length+"/"+CMP_MAX+")"}</h3>
    ${P.length>=CMP_MAX?'<div class="note">Remove one with the x in its column to add another.</div>':`<input type="search" id="cm-q" placeholder="Search by name or school" aria-label="Search players to compare" value="${esc(S.cmpQ)}" style="width:100%;max-width:340px"><div class="srlist" style="margin-top:8px">${hits.map(r=>`<button class="btn" data-a="${r._i}">${esc(r.name)} <span class="dim">${esc(r.position)} · ${r.draft_year}</span></button>`).join("")}${q.length>=2&&!hits.length?'<span class="note">No matches.</span>':""}</div>`}
    <div class="note" style="margin-top:6px">You can also open any player and choose "Add to compare".</div></div>`;
-  if(!P.length){ h+='<div class="empty">Pick two or three players to put them side by side.</div></div>'; $("#main").innerHTML=h; wireCompare(); return; }
+  if(!P.length){ h+=emp("Nothing to compare yet","Search for two or three players above, or use Compare in a player's detail panel.","")+'</div>'; $("#main").innerHTML=h; wireCompare(); return; }
   const poss=new Set(P.map(r=>r.position)), same=poss.size===1;
   const R=[
    {g:"Overview"},
@@ -3037,8 +3072,8 @@ const THEMES=[
  {id:"office",name:"Office",d:"Clean gray and blue, like a spreadsheet.",sw:["#0f6cbd", "#4aa0f0", "#1b1a19", "#f3f2f1"]},
  {id:"sunset",name:"Sunset",d:"Magenta and coral over warm cream.",sw:["#be185d", "#ff6f8f", "#1b0b16", "#fbf1ee"]},
  {id:"mono",name:"Newsprint",d:"Black, white and gray.",sw:["#111111", "#f2f2f2", "#0d0d0d", "#f4f4f2"]}];
-function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false}; }catch(e){ return {team:"lions",mode:"auto",hl:true}; } }
-function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); }
+function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false,dens:o.dens==="compact"?"compact":"comfy"}; }catch(e){ return {team:"lions",mode:"auto",hl:true,dens:"comfy"}; } }
+function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); if(o.dens==="compact") el.setAttribute("data-dens","compact"); else el.removeAttribute("data-dens"); }
 function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
 applySet(getSet());
 function dndPresetSync(){ const sel=$("#f-preset"); if(!sel) return; const has=[...sel.options].some(o=>o.value==="dnd");
@@ -3052,13 +3087,16 @@ function renderSettings(){ const c=getSet();
    <h3>Color theme</h3><p class="note" style="margin:0 0 8px">The first three are your teams. The rest are just for looks. Every theme has a light and a dark version (see below).</p><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${t.sw.map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
    ${sbSettingsHtml()}
    <h3>Light or dark</h3><div class="group" style="margin-bottom:10px">${[["auto","Match my device"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="chip" data-md="${k}" aria-pressed="${k===c.mode}">${l}</button>`).join("")}</div>
+   <h3>Table spacing</h3><div class="group" style="margin-bottom:4px">${[["comfy","Comfortable"],["compact","Compact"]].map(([k,l])=>`<button class="chip" data-dn="${k}" aria-pressed="${k===c.dens}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 12px">Compact fits more rows on screen, which helps on a phone.</p>
    <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the Teams tab.</div>
    <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choice is remembered in this browser only.</div></div>`;
   document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
   sbSettingsWire();
+  document.querySelectorAll("#main [data-dn]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.dens=b.dataset.dn; saveSet(o); renderSettings(); });
   const hb=$("#st-hl"); if(hb) hb.onchange=()=>{ const o=getSet(); o.hl=hb.checked; saveSet(o); };
   document.querySelectorAll("#main [data-md]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.mode=b.dataset.md; saveSet(o); renderSettings(); }); }
+function emp(t,h,btn){ return `<div class="empty"><b>${t}</b>${h?`<p>${h}</p>`:""}${btn?`<div class="btnrow">${btn}</div>`:""}</div>`; }
 const TMK=n=>{ n=String(n||"").toLowerCase(); return /vindow|viper/.test(n)?"vipers":/bengal/.test(n)?"bengals":/maine|lion/.test(n)?"lions":"other"; };
 const TMB={vipers:"VIP",bengals:"BEN",lions:"20M"};
 function rosterOwners(){ if(!ROWS.length) return null; rosterInit(); const R=S.rost; if(!R||!R.length) return null;
@@ -3322,7 +3360,7 @@ function ddResults(){
     +ks.map(k=>{ const v=ddNum(r,k), p=ddPct(r,k); return `<td class="num ${sk===k?"primary":""}">${ddFmt(k,v)}${p!=null?`<span class="ddp">${ordn(Math.round(p))}</span>`:""}</td>`; }).join("")+"</tr>"; }
   h+="</tbody></table></div>";
   const more=rows.length>D.lim?`<button class="btn more" id="dd-more">Show ${Math.min(200,rows.length-D.lim)} more</button>`:"";
-  return {count:rows.length,html:(rows.length?h:'<div class="empty">No players match these filters. Loosen a value, switch "all of" to "any of", or pick a wider class range.</div>')+more,rows,ks,sk};
+  return {count:rows.length,html:(rows.length?h:emp("No players match","Loosen a value, switch \"all of\" to \"any of\", or pick a wider class range.",""))+more,rows,ks,sk};
 }
 function ddDescribe(){ const D=S.dd; const fs=D.flt.filter(f=>f.k&&DDK[f.k]).map(f=>`${DDK[f.k].l} ${f.mode==="pct"?"top "+Math.max(1,Math.round(100-f.v))+"%":(f.op==="<="?"≤ ":"≥ ")+f.v}`);
   return (D.pos||"All positions")+(fs.length?": "+fs.join(D.match==="any"?" or ":", "):""); }
