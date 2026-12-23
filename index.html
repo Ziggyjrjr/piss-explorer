@@ -3179,7 +3179,7 @@ function renderTeams(){
      <p>Import your league's rosters to see which players are on which team, with their projections next to them. Rosters stay in this browser only. They are not uploaded or published anywhere.</p>
      <div class="panel"><h3>Import a roster file</h3><button class="btn primary" id="tm-load">Choose roster CSV…</button><input type="file" id="tm-file" accept=".csv,text/csv" hidden><div class="note" id="tm-msg" style="margin-top:6px">The file needs these columns: <b>team, unit, name, year</b> (the draft year). Optional: slot, match_name and match_year (to point a row at a specific player when the spelling differs; put a dash in match_name to say a player is not on the board).</div></div></div>`;
     wireTeamsLoad(); return; }
-  const teams=[...new Set(R.map(x=>x.team))]; if(!S.tmTeam||!teams.includes(S.tmTeam)) S.tmTeam=teams[0];
+  const teams=[...new Set(R.map(x=>x.team))]; if(!S.tmTeam||!teams.includes(S.tmTeam)){ const mine=homeMyTeam(); S.tmTeam=teams.includes(mine)?mine:teams[0]; }
   const stats=t=>{ const rr=R.filter(x=>x.team===t&&x.m); const g=rr.map(x=>x.m.r); return {n:R.filter(x=>x.team===t).length,m:rr.length,b80:g.filter(r=>r.proj_y3>=80).length,b75:g.filter(r=>r.proj_y3>=75).length,pg:avgOf(g.map(r=>r.prospect_grade)),y3:avgOf(g.map(r=>r.proj_y3)),md:avgOf(g.map(r=>r.madden_last_ovr??r.madden_ovr))}; };
   if(!TMTABS.some(t=>t[0]===S.tmTab)) S.tmTab="snapshot";
   const tab=S.tmTab, toCheck=R.filter(x=>x.team===S.tmTeam&&(!x.m||tmUnsure(x))).length;
