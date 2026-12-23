@@ -431,6 +431,14 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
 .dcmore{margin:0 0 10px}.dcmore>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
 #main td.dcc{cursor:pointer}#main td.dcc:hover,#main td.dcc.dover,#main .fn.dover{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}#main td.dce{color:var(--muted)}.dcp{display:inline-block;cursor:grab;padding:2px 8px;border:1px dashed var(--line);border-radius:7px;background:var(--surface)}.dcp.dragging,.fn.dragging{opacity:.45}#main .fn.ed{cursor:grab}.rosbox{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}.rosbox summary{cursor:pointer;font-weight:600}.rsgrp{margin:8px 0}.rschips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.rsp{display:inline-flex;gap:5px;align-items:center}.rsp .rst{font-size:10px;color:var(--muted);border-left:1px solid var(--line);padding-left:5px}#main tr.dover td{background:var(--accent-soft)}.shb{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid var(--accent);border-radius:9px;font-size:10px;font-weight:700;color:var(--accent);vertical-align:middle;letter-spacing:.03em}#dc-rosbox.dover{outline:2px dashed var(--accent)}
+
+.infopage{max-width:1000px}.infofacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.infofacts>div{display:flex;flex-direction:column;gap:2px}.infofacts span,.infof span{font-size:12px;color:var(--muted)}.infofacts b{font-size:15px}
+.infof{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.infof input,.infof textarea{width:100%;box-sizing:border-box}
+.unigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.uni{margin:0}.uni img{width:100%;height:auto;border-radius:10px;cursor:zoom-in;display:block;background:#0b1020}.uni figcaption{font-size:13px;text-align:center;margin-top:4px}.uni figcaption input{width:70%}
+.stadwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.stadimg{width:100%;border-radius:10px;cursor:zoom-in}.stadwrap:not(:has(.stadimg)){grid-template-columns:1fr}
+.miles{margin:8px 0 0;padding-left:18px}.miles li{margin:3px 0}
+.lbox{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.lbox img{max-width:94vw;max-height:94vh;border-radius:8px}
+@media(max-width:700px){.stadwrap{grid-template-columns:1fr}}
 </style>
 
 <div class="app">
@@ -2921,7 +2929,7 @@ function needsPanel(R){
    <div class="note" style="margin-top:6px">Outlook for each starter is the average of his latest actual Madden rating and his projected year 3 rating, so a young player who is expected to improve counts for more than his current number. A group's need score blends its average outlook with its weakest starter (a hole hurts more than a low average), measured against 80. High need is a score of 8 or more, Medium is 4 to 8. Kickers and punters count half. A starter missing from your results counts as a 62, and a starter with no rating or projection (most kickers and punters) is left out of the math. Top prospects are the highest prospect grades at that position group in the class you pick, with the grade beside each name. This follows the active depth chart, so it updates when you edit or switch it.</div></div>`;
 }
 const tmUnsure=x=>x.m&&["year differs","similar spelling","last name + year"].includes(x.m.how);
-const TMTABS=[["snapshot","Snapshot"],["overview","Overview"],["compare","Compare"],["roster","Roster"],["depth","Depth chart"],["needs","Needs"]];
+const TMTABS=[["snapshot","Snapshot"],["overview","Overview"],["compare","Compare"],["roster","Roster"],["depth","Depth chart"],["needs","Needs"],["info","Team info"]];
 
 /*ROSTEREDIT*/
 /* roster edits: add / remove / move players, fix links, manual players. Saved per team, shared between managers through the shared_depth table under keys that start with RX. */
@@ -3024,6 +3032,43 @@ function rxOpenMan(i){ const r=MANR.find(m=>m._i===i); if(!r) return; S.sel=i; c
   $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail"><div class="dh"><div><h2>${esc(r.name)}</h2><div class="sub">${esc(r.position)} · ${esc(r.school||"no college listed")}${r.draft_year?" · class of "+r.draft_year:""}${r.age!=null?" · age "+r.age:""}</div><div style="margin-top:8px"><span class="stag sm">manual player</span></div></div><span class="dnav"><button class="x" id="close" aria-label="Close">×</button></span></div>
    <div class="sec"><h3>Ratings</h3><div class="kv">${kv("Madden overall",r.madden_ovr==null?"–":bigPill(r.madden_ovr))}${kv("Year 1",pv(r.proj_y1))}${kv("Year 2",pv(r.proj_y2))}${kv("Year 3",pv(r.proj_y3))}</div><div class="note" style="margin-top:8px">This player was entered by hand, so there is no prospect profile. Use Edit roster on the PSL tab to change or remove him.</div></div></aside>`;
   $("#close").onclick=closeDrawer; $("#scrim").onclick=closeDrawer; }
+
+/*TEAMINFO*/
+/* team info page: uniforms, stadium, facts and history. Stored in team_images (info|team = JSON, uni|team|id and stad|team = pictures). Managers edit, everyone reads. */
+const infoKey=t=>"info|"+String(t||"").trim(), uniKey=(t,id)=>"uni|"+String(t||"").trim()+"|"+id, stadKey=t=>"stad|"+String(t||"").trim();
+function infoGet(t){ try{ const o=JSON.parse(imgGet(infoKey(t))||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+async function infoSave(t,o){ await imgSave(infoKey(t),JSON.stringify(o)); }
+const INFOF=[["nick","Nickname / mascot"],["founded","Founded"],["colors","Team colors"],["mgr","Manager(s)"],["rivals","Rivals"],["slogan","Motto"]];
+function infoHtml(R){
+  const t=S.tmTeam, o=infoGet(t), ed=!!(SBST.mgr&&S.infoEd===t), uni=(o.uni||[]).filter(u=>imgGet(uniKey(t,u.id))), st=o.stadium||{}, sp=imgGet(stadKey(t)), k=TMK(t);
+  const titles=(()=>{ try{ return bannerTitles(t); }catch(e){ return 0; } })();
+  const fld=(key,l)=>ed?`<label class="infof"><span>${l}</span><input data-if="${key}" value="${esc((o.facts||{})[key]||"")}"></label>`:((o.facts||{})[key]?`<div><span>${l}</span><b>${esc(o.facts[key])}</b></div>`:"");
+  const facts=INFOF.map(([a,l])=>fld(a,l)).join("")+(ed?"":`<div><span>League titles</span><b>${titles}</b></div>`)+(ed?"":`<div><span>Team color</span><b><i class="rsw" style="background:${tcol(k)||"#888"};display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle"></i></b></div>`);
+  const tag=SBST.mgr?(ed?'<button class="btn primary" id="if-save">Save team info</button> <button class="btn" id="if-done">Done</button>':'<button class="btn" id="if-edit">✎ Edit team info</button>'):'';
+  const uniH=uni.length?`<div class="unigrid">${uni.map(u=>`<figure class="uni"><img src="${imgGet(uniKey(t,u.id))}" alt="${esc(u.cap||"Uniform")}" data-zoom="${esc(u.id)}" loading="lazy"><figcaption>${ed?`<input data-ucap="${esc(u.id)}" value="${esc(u.cap||"")}" placeholder="Caption (Home, Away...)"> <a href="#" data-udel="${esc(u.id)}">Remove</a>`:esc(u.cap||"")}</figcaption></figure>`).join("")}</div>`:`<div class="note">${ed?"No uniform pictures yet.":"No uniform pictures have been added yet."}</div>`;
+  const hist=(o.hist||"").trim(), ms=(o.miles||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  return `<div class="infopage"><div class="group" style="margin-bottom:8px;align-items:center"><h3 style="margin:0">${esc(t)}</h3><span style="flex:1"></span>${tag}<span class="note" id="if-msg"></span></div>
+  <div class="panel"><h3 style="margin:0 0 8px">At a glance</h3><div class="infofacts">${facts||'<div class="note">Nothing added yet.</div>'}</div></div>
+  <div class="panel"><h3 style="margin:0 0 8px">Uniforms</h3>${uniH}${ed?'<div style="margin-top:8px"><button class="btn" id="if-uadd">+ Add uniform picture</button></div>':""}</div>
+  <div class="panel"><h3 style="margin:0 0 8px">Stadium</h3><div class="stadwrap">${sp?`<img class="stadimg" src="${sp}" alt="Stadium" data-zoomS="1">`:""}<div class="stadtxt">${ed?`<label class="infof"><span>Stadium name</span><input data-is="name" value="${esc(st.name||"")}"></label><label class="infof"><span>City / location</span><input data-is="city" value="${esc(st.city||"")}"></label><label class="infof"><span>Capacity</span><input data-is="cap" value="${esc(st.cap||"")}"></label><label class="infof"><span>Opened</span><input data-is="opened" value="${esc(st.opened||"")}"></label><label class="infof"><span>Surface</span><input data-is="surface" value="${esc(st.surface||"")}"></label><label class="infof"><span>About the stadium</span><textarea data-is="desc" rows="4">${esc(st.desc||"")}</textarea></label><div><button class="btn" id="if-sadd">${sp?"Change picture":"Add picture"}</button>${sp?' <button class="btn" id="if-sdel">Remove picture</button>':""}</div>`
+    :(st.name||st.city||st.cap||st.desc?`<div class="infofacts" style="margin-bottom:6px">${[["name","Name"],["city","Location"],["cap","Capacity"],["opened","Opened"],["surface","Surface"]].filter(([a])=>st[a]).map(([a,l])=>`<div><span>${l}</span><b>${esc(st[a])}</b></div>`).join("")}</div>${st.desc?`<p style="white-space:pre-wrap;margin:0">${esc(st.desc)}</p>`:""}`:'<div class="note">No stadium information yet.</div>')}</div></div></div>
+  <div class="panel"><h3 style="margin:0 0 8px">History</h3>${ed?`<label class="infof"><span>Team history (blank line between paragraphs)</span><textarea id="if-hist" rows="8">${esc(o.hist||"")}</textarea></label><label class="infof" style="margin-top:8px"><span>Milestones, one per line (for example: 2024 - Won the first title)</span><textarea id="if-miles" rows="6">${esc(o.miles||"")}</textarea></label>`
+    :(hist||ms.length?`${hist?hist.split(/\n\s*\n/).map(p=>`<p style="white-space:pre-wrap">${esc(p)}</p>`).join(""):""}${ms.length?`<ul class="miles">${ms.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}`:'<div class="note">No history written yet.</div>')}</div></div>`;
+}
+function infoWire(){
+  const q=s=>document.querySelector(s), t=S.tmTeam, msg=m=>{ const e=q("#if-msg"); if(e) e.textContent=m; };
+  const redo=()=>{ renderTeams(); };
+  const ed=q("#if-edit"); if(ed) ed.onclick=()=>{ S.infoEd=t; redo(); };
+  const dn=q("#if-done"); if(dn) dn.onclick=()=>{ S.infoEd=null; redo(); };
+  const read=()=>{ const o=infoGet(t); o.facts={}; document.querySelectorAll("#main [data-if]").forEach(i=>{ if(i.value.trim()) o.facts[i.dataset.if]=i.value.trim(); }); o.stadium={}; document.querySelectorAll("#main [data-is]").forEach(i=>{ if(i.value.trim()) o.stadium[i.dataset.is]=i.value.trim(); });
+    const h=q("#if-hist"), m=q("#if-miles"); if(h) o.hist=h.value; if(m) o.miles=m.value; document.querySelectorAll("#main [data-ucap]").forEach(i=>{ const u=(o.uni||[]).find(x=>x.id===i.dataset.ucap); if(u) u.cap=i.value.trim(); }); return o; };
+  const sv=q("#if-save"); if(sv) sv.onclick=async()=>{ try{ msg("Saving..."); await infoSave(t,read()); msg("Saved."); }catch(e){ msg(e.message); } };
+  const ua=q("#if-uadd"); if(ua) ua.onclick=()=>imgPick(async f=>{ try{ msg("Uploading..."); const o=read(), id="u"+Date.now().toString(36); await imgSave(uniKey(t,id),await imgShrink(f,900,false)); o.uni=(o.uni||[]).concat([{id,cap:""}]); await infoSave(t,o); redo(); }catch(e){ msg(e.message); } });
+  document.querySelectorAll("#main [data-udel]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); if(!confirm("Remove this uniform picture?")) return; try{ const o=read(); const id=a.dataset.udel; o.uni=(o.uni||[]).filter(u=>u.id!==id); await imgSave(uniKey(t,id),null); await infoSave(t,o); redo(); }catch(er){ msg(er.message); } });
+  const sa=q("#if-sadd"); if(sa) sa.onclick=()=>imgPick(async f=>{ try{ msg("Uploading..."); const o=read(); await imgSave(stadKey(t),await imgShrink(f,1100,false)); await infoSave(t,o); redo(); }catch(e){ msg(e.message); } });
+  const sd=q("#if-sdel"); if(sd) sd.onclick=async()=>{ try{ const o=read(); await imgSave(stadKey(t),null); await infoSave(t,o); redo(); }catch(e){ msg(e.message); } };
+  document.querySelectorAll("#main .unigrid img, #main .stadimg").forEach(im=>im.onclick=()=>{ const d=document.createElement("div"); d.className="lbox"; d.innerHTML=`<img src="${im.src}" alt="">`; d.onclick=()=>d.remove(); document.body.appendChild(d); });
+}
 function rosterHtml(R){
   const asg=dcAssign(R,S.tmTeam), au=x=>{ const a=asg.get(x.id); return a?a.unit:x.unit; };
   let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||au(x)===S.tmUnit));
@@ -3123,8 +3168,8 @@ function renderTeams(){
   const tab=S.tmTab, toCheck=R.filter(x=>x.team===S.tmTeam&&(!x.m||tmUnsure(x))).length;
   const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}">${imgGet(imgKeyLogo(t))?teamLogo(t,24):`<span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>`}${esc(t)}</button>`).join(" ");
   const tabs=TMTABS.map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${tab===k}">${l}${k==="roster"&&toCheck?` <span class="tcount" title="${toCheck} rows to double-check">${toCheck}</span>`:""}</button>`).join(" ");
-  const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):tab==="snapshot"?snapshotHtml(R):overviewHtml(R,teams,stats);
-  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Poonoos Shoodoo Loogue</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group" style="margin:-2px 0 8px;align-items:center">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,56):""} ${logoControls(S.tmTeam)}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"?"":activeLine(R)}${body}</div>`);
+  const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):tab==="snapshot"?snapshotHtml(R):tab==="info"?infoHtml(R):overviewHtml(R,teams,stats);
+  wireTeams(`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">Poonoos Shoodoo Loogue</h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group" style="margin:-2px 0 8px;align-items:center">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,56):""} ${logoControls(S.tmTeam)}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"||tab==="info"?"":activeLine(R)}${body}</div>`);
 }
 /*DCDND*/
 /* drag and drop and click-to-pick in the starters and backups table and on the field */
@@ -3210,7 +3255,7 @@ function wireTeams(h){
   document.querySelectorAll("#main [data-bclear]").forEach(b=>b.onclick=()=>setBackup(S.tmPick,S.tmPickMode==="b2"?1:0,null));
   document.querySelectorAll("#main [data-rm]").forEach(b=>b.onclick=()=>{ S.radMetric=b.dataset.rm; try{localStorage.setItem("pissRadMetric.v1",S.radMetric);}catch(e){} renderTeams(); });
   document.querySelectorAll("#main [data-rt]").forEach(b=>b.onclick=()=>{ const t=b.dataset.rt; if(S.radOff.has(t)) S.radOff.delete(t); else S.radOff.add(t); renderTeams(); });
-  wireDC(); try{ rxWire(); }catch(e){ console.error(e); }
+  wireDC(); try{ infoWire(); }catch(e){ console.error(e); } try{ rxWire(); }catch(e){ console.error(e); }
   document.querySelectorAll("#main tr[data-xk]").forEach(tr=>tr.onclick=e=>{ if(e.target.closest("a")) return; S.tmPick="x:"+tr.dataset.xk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); });
   document.querySelectorAll("#main [data-xset]").forEach(b=>b.onclick=()=>xSet(S.tmPick.slice(2),+b.dataset.xset));
   document.querySelectorAll("#main [data-xclear]").forEach(b=>b.onclick=()=>{ dcWork(S.tmTeam).ov[S.tmPick.slice(2)]="-"; S.tmPick=""; renderTeams(); });
