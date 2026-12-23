@@ -41,7 +41,7 @@
 .thc[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .thc b{display:block;font-size:15px}.thc span.d{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .sw{display:flex;height:26px;border-radius:6px;overflow:hidden;margin-bottom:8px;border:1px solid var(--line)}.sw i{flex:1}
-.tm-vipers{--tc:#2f9e63}.tm-bengals{--tc:#f26a21}.tm-lions{--tc:#3b6db5}.tm-other{--tc:#8a8f8c}
+.tm-vipers{--tc:var(--c-vipers,#2f9e63)}.tm-bengals{--tc:var(--c-bengals,#f26a21)}.tm-lions{--tc:var(--c-lions,#3b6db5)}.tm-other{--tc:#8a8f8c}
 tr.tm td:not(.primary){background:color-mix(in srgb,var(--tc) 15%,transparent)}
 tr.tm:hover td:not(.primary){background:color-mix(in srgb,var(--tc) 26%,transparent)}
 tr.tm td:first-child{box-shadow:inset 4px 0 0 var(--tc)}
@@ -54,7 +54,7 @@ div.tm,button.tm{background:color-mix(in srgb,var(--tc) 15%,var(--surface));bord
 #main .lgw td,#main .lgw th{white-space:nowrap}#main .lgw td[style*="white-space:normal"]{white-space:normal}#main .lgw td:first-child,#main .lgw th:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}#main .lgw th:first-child{background:var(--surface2);z-index:2}#main .lgw tr.picked td:first-child{background:var(--accent-soft)}#main .lgw td small{display:block}#main .lgw td{vertical-align:middle}#main .lgw small.ms{display:none}@media(max-width:700px){#main .lgw .wh{display:none}#main .lgw td.name small.ms{display:block;white-space:normal;width:200px;color:var(--muted);margin-top:2px}}#main .lgw td.name{max-width:none;overflow:visible}
 .xgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.xgrid{grid-template-columns:1fr}}.tdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:baseline;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
 .tbadge{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.04em;line-height:15px;vertical-align:middle;color:#fff;background:var(--tc,#888)}
-.tb-vipers{background:#2f9e63}.tb-bengals{background:#f26a21}.tb-lions{background:#3b6db5}
+.tb-vipers{background:var(--c-vipers,#2f9e63);color:var(--ci-vipers,#fff)}.tb-bengals{background:var(--c-bengals,#f26a21);color:var(--ci-bengals,#fff)}.tb-lions{background:var(--c-lions,#3b6db5);color:var(--ci-lions,#fff)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:14px;line-height:1.4;
@@ -373,7 +373,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 #main .sdtbl tr.sdreal td{opacity:.78}#main .sdtbl tr.sdreal:hover td{opacity:1}#main .sdtbl tr.clk{cursor:pointer}#main .sdtbl .sdp{white-space:nowrap;font-variant-numeric:tabular-nums}
 #main .sdtbl tr.sdrd td{background:var(--surface2);font-weight:700;font-size:12px;letter-spacing:.02em;padding:5px 10px;opacity:1}
 #main .sdtbl tr.sdrow td{opacity:1;font-weight:500}#main .sdtbl tr.sdrow td:first-child{box-shadow:inset 4px 0 0 var(--sdc)}
-#main .sdtbl tr.sd-vipers{--sdc:#2f9e63}#main .sdtbl tr.sd-bengals{--sdc:#f26a21}#main .sdtbl tr.sd-lions{--sdc:#3b6db5}
+#main .sdtbl tr.sd-vipers{--sdc:var(--c-vipers,#2f9e63)}#main .sdtbl tr.sd-bengals{--sdc:var(--c-bengals,#f26a21)}#main .sdtbl tr.sd-lions{--sdc:var(--c-lions,#3b6db5)}
 #main .sdtbl tr.sdrow td{background:color-mix(in srgb,var(--sdc) 14%,var(--surface))}#main .sdtbl tr.sdrow:hover td{background:color-mix(in srgb,var(--sdc) 24%,var(--surface))}
 @media(max-width:700px){#main .sdtbl .hm{display:none}}
 
@@ -564,7 +564,7 @@ function buildFilters(yrs){
   POS.forEach(p=>{const b=document.createElement("button");b.className="chip";b.textContent=p;b.dataset.v=p;
     b.onclick=()=>{S.pos.has(p)?S.pos.delete(p):S.pos.add(p);S.limit=250;sync();render();};gp.appendChild(b);});
   const gt=$("#g-team"); gt.innerHTML="<label>Team</label>"; gt.title="Needs your roster file imported on the PSL tab. Click more than one team to show players from several teams.";
-  [["All","any",""],["Da Vindow Vipers","vipers","#2f9e63"],["The Bengalorians","bengals","#f26a21"],["20th Maine Lions","lions","#3b6db5"],["On a team","some",""],["Not on a team","none",""]].forEach(([t,v,c])=>{
+  TEAMBTN().forEach(([t,v,c])=>{
     const b=document.createElement("button"); b.className="chip"; b.dataset.v=v; b.setAttribute("aria-pressed",String(teamHas(S.team,v)));
     if(c) b.innerHTML=`<i class="tdot" style="background:${c}"></i>`+t; else b.textContent=t;
     b.onclick=()=>{S.team=teamPick(S.team,v);S.limit=250;sync();render();}; gt.appendChild(b); });
@@ -614,7 +614,7 @@ const teamHas=(cur,v)=>teamList(cur).includes(v);
 function teamPick(cur,v){ if(!TEAMKEYS.includes(v)) return v; const a=teamList(cur).filter(x=>TEAMKEYS.includes(x)), i=a.indexOf(v); if(i>=0) a.splice(i,1); else a.push(v); return a.length?TEAMKEYS.filter(k=>a.includes(k)).join(","):"any"; }
 function teamOk(r,v){ if(!dfOk(r)) return false; v=v||S.team; if(v==="any") return true; const m=rosterOwners(); if(!m) return true; const o=m.get(r._i);
   return v==="none"?!o:v==="some"?!!o:!!o&&teamList(v).includes(o.key); }
-const TEAMBTN=[["All","any",""],["Da Vindow Vipers","vipers","#2f9e63"],["The Bengalorians","bengals","#f26a21"],["20th Maine Lions","lions","#3b6db5"],["On a team","some",""],["Not on a team","none",""]];
+const TEAMBTN=()=>[["All","any",""],["Da Vindow Vipers","vipers",tcol("vipers")],["The Bengalorians","bengals",tcol("bengals")],["20th Maine Lions","lions",tcol("lions")],["On a team","some",""],["Not on a team","none",""]];
 function filtered(base){
   const q=S.q.trim().toLowerCase();
   return (base||ROWS).filter(r=>{
@@ -1475,12 +1475,12 @@ const mockTeams=()=>S.rost?[...new Set(S.rost.map(r=>r.team))].filter(Boolean):[
 /* ---------- team logos and player photos ---------- */
 const IMGS=new Map(); let IMGBUSY=false, IMGLOADED=false, IMGMSG="";
 const imgKeyLogo=t=>"logo|"+String(t||"").trim(), imgKeyPlayer=n=>"p|"+String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
-const imgGet=k=>IMGS.get(k)||"";
+let TCCH=false; const imgGet=k=>IMGS.get(k)||"";
 function teamLogo(team,px){ const d=imgGet(imgKeyLogo(team)); px=px||20; return d?`<img class="tlogo" src="${d}" alt="" width="${px}" height="${px}" style="width:${px}px;height:${px}px">`:""; }
 async function imgPull(){ try{ const q="/rest/v1/team_images?select=key,data"; const r=sbSess()?await sbAuthed(q):await sbRaw(q,{method:"GET"}); if(!r.ok){ if(!sbSess()) IMGLOADED=true; IMGMSG=r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":"Could not load pictures ("+r.status+")."; return; }
-    const rows=await r.json(), nm=new Map(rows.map(x=>[x.key,x.data])); let ch=nm.size!==IMGS.size; if(!ch) for(const [k,v] of nm) if(IMGS.get(k)!==v){ ch=true; break; }
+    const rows=await r.json(), nm=new Map(rows.map(x=>[x.key,x.data])); let ch=nm.size!==IMGS.size; if(!ch) for(const [k,v] of nm) if(IMGS.get(k)!==v){ ch=true; break; } for(const k of new Set([...nm.keys(),...IMGS.keys()])) if(/^(color|abbr)\|/.test(k)&&nm.get(k)!==IMGS.get(k)){ ch=true; TCCH=true; break; }
     IMGS.clear(); nm.forEach((v,k)=>IMGS.set(k,v)); IMGLOADED=true; IMGMSG=""; if(ch){ imgRefresh(); tnApplyAll(); } }catch(e){} }
-function imgRefresh(){ try{ if(S.sel!=null&&document.querySelector(".pph")){ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(ROWS[S.sel]); wirePhoto(ROWS[S.sel]); } if(["home","teams"].includes(S.view)&&!document.querySelector("#main input:focus,#main textarea:focus")) render(); }catch(e){} }
+function imgRefresh(){ try{ tcApply(); if(S.sel!=null&&document.querySelector(".pph")){ const h=document.querySelector(".pph"); if(h) h.outerHTML=playerPhotoHtml(ROWS[S.sel]); wirePhoto(ROWS[S.sel]); } if((TCCH||["home","teams"].includes(S.view))&&!document.querySelector("#main input:focus,#main textarea:focus")){ TCCH=false; render(); } }catch(e){} }
 function imgShrink(file,maxSide,wantAlpha){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(file), im=new Image(); im.onload=()=>{ URL.revokeObjectURL(u); let w=im.naturalWidth,h=im.naturalHeight; const sc=Math.min(1,maxSide/Math.max(w,h)); w=Math.max(1,Math.round(w*sc)); h=Math.max(1,Math.round(h*sc));
     const cv=document.createElement("canvas"); cv.width=w; cv.height=h; const c=cv.getContext("2d"); if(!wantAlpha){ c.fillStyle="#fff"; c.fillRect(0,0,w,h); } c.drawImage(im,0,0,w,h);
     let out=wantAlpha?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",.85); if(wantAlpha&&out.length>120000){ const c2=document.createElement("canvas"); c2.width=w; c2.height=h; const x=c2.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h); out=c2.toDataURL("image/jpeg",.85); }
@@ -1488,11 +1488,15 @@ function imgShrink(file,maxSide,wantAlpha){ return new Promise((res,rej)=>{ cons
 async function imgSave(key,data){ const s=sbSess(); if(!s) throw new Error("Sign in first."); if(data){ const r=await sbAuthed("/rest/v1/team_images?on_conflict=key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{key,data,updated_by:s.email||"",updated_at:new Date().toISOString()}])}); if(!r.ok) throw new Error(r.status===404?"Pictures are not set up yet. Run the sixth setup SQL.":(r.status===401||r.status===403)?"Only the managers can change pictures.":"Could not save the picture ("+r.status+")."); IMGS.set(key,data); }
   else { const r=await sbAuthed("/rest/v1/team_images?key=eq."+encodeURIComponent(key),{method:"DELETE"}); if(!r.ok) throw new Error("Could not remove the picture ("+r.status+")."); IMGS.delete(key); } }
 function imgPick(onFile){ const f=document.createElement("input"); f.type="file"; f.accept="image/*"; f.onchange=()=>{ if(f.files[0]) onFile(f.files[0]); }; f.click(); }
-function logoControls(team){ if(!SBST.mgr) return ""; const has=!!imgGet(imgKeyLogo(team)); if(S.tmEdit!==team) return `<span class="dim" style="font-size:12px"><a href="#" data-lg="edit">\u270e Edit team</a></span>`; return `<span class="dim" style="font-size:12px"><a href="#" data-lg="set">${has?"Change logo":"Add logo"}</a>${has?` · <a href="#" data-lg="del">Remove</a>`:""} · <a href="#" data-lg="name">Rename team</a> · <a href="#" data-lg="done"><b>Done</b></a></span>`; }
-function wireLogo(team,after){ document.querySelectorAll("#main [data-lg]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); const k=imgKeyLogo(team);
+function logoControls(team){ if(!SBST.mgr) return ""; const has=!!imgGet(imgKeyLogo(team)); if(S.tmEdit!==team) return `<span class="dim" style="font-size:12px"><a href="#" data-lg="edit">\u270e Edit team</a></span>`; return `<span class="dim" style="font-size:12px"><a href="#" data-lg="set">${has?"Change logo":"Add logo"}</a>${has?` · <a href="#" data-lg="del">Remove</a>`:""} · <a href="#" data-lg="name">Rename team</a>${TMK(team)!=="other"?(()=>{ const k=TMK(team); return ` · <label>Color <input type="color" id="tc-col" value="${tcol(k)}" style="vertical-align:middle;width:34px;height:22px;padding:0;border:1px solid var(--line);background:none"></label> · <a href="#" data-lg="abbr" title="The short tag on player rows">Tag: <b>${esc(tabbr(k))}</b></a>${IMGS.has("color|"+k)||IMGS.has("abbr|"+k)?` · <a href="#" data-lg="tcreset">Reset color and tag</a>`:""}`; })():""} · <a href="#" data-lg="done"><b>Done</b></a></span>`; }
+function wireLogo(team,after){ const tcc=document.getElementById("tc-col"); if(tcc&&TMK(team)!=="other"){ const k=TMK(team); tcc.oninput=()=>{ IMGS.set("color|"+k,tcc.value); tcApply(); }; tcc.onchange=async()=>{ try{ await imgSave("color|"+k,tcc.value); }catch(er){ IMGS.delete("color|"+k); tcApply(); alert(er.message); } TCCH=true; imgRefresh(); after(); }; }
+  document.querySelectorAll("#main [data-lg]").forEach(a=>a.onclick=async e=>{ e.preventDefault(); const k=imgKeyLogo(team);
   if(a.dataset.lg==="edit"){ S.tmEdit=team; after(); return; }
   if(a.dataset.lg==="done"){ S.tmEdit=null; after(); return; }
   if(a.dataset.lg==="name"){ tnRename(team,after); return; }
+  if(a.dataset.lg==="abbr"){ const k=TMK(team), cur=tabbr(k), v=window.prompt("Short tag for "+tn(team)+" on player rows (2 to 4 letters or numbers; leave empty for the default "+TMB[k]+"):",cur); if(v===null) return; const t=v.trim().toUpperCase();
+    if(t&&!/^[A-Z0-9]{2,4}$/.test(t)){ alert("Use 2 to 4 letters or numbers."); return; } try{ await imgSave("abbr|"+k,t&&t!==TMB[k]?t:null); }catch(er){ alert(er.message); } TCCH=true; imgRefresh(); after(); return; }
+  if(a.dataset.lg==="tcreset"){ const k=TMK(team); try{ await imgSave("color|"+k,null); await imgSave("abbr|"+k,null); }catch(er){ alert(er.message); } TCCH=true; imgRefresh(); after(); return; }
   if(a.dataset.lg==="del"){ try{ await imgSave(k,null); }catch(er){ alert(er.message); } after(); return; }
   imgPick(async f=>{ try{ await imgSave(k,await imgShrink(f,200,true)); }catch(er){ alert(er.message); } after(); }); }); }
 function playerPhotoHtml(r){ const d=imgGet(imgKeyPlayer(r.name)), mg=SBST.mgr; if(!d&&!mg) return '<span class="pph" hidden></span>';
@@ -2432,7 +2436,7 @@ function renderAllSleepers(){
    ${svSideBar()}
    <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select></div>
-   ${S.dnd?`<div class="dfwrap" style="margin:0 0 8px">${dfGroupsHtml()}</div>`:""}<div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the PSL tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   ${S.dnd?`<div class="dfwrap" style="margin:0 0 8px">${dfGroupsHtml()}</div>`:""}<div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the PSL tab"><label>Team</label>${TEAMBTN().map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
    <div class="svpane" data-pane="s"><h2>Sleepers</h2><div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}, ${both} with both tags.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""} The model list uses a gap of at least ${MINGAP} spots beyond his position's normal gap. The skill list uses the top ${Math.round(S.svTop*100)}% of position and a consensus rank outside the top ${S.svOut}. Change those on the two method views.</div>
    <div class="tablewrap"><table><thead><tr><th>Player</th>${showCls?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num hm">Model #</th><th class="num hm">Skill grade</th><th class="num">${S.dnd?"Character":"Year 3"}</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
    ${shown.map(x=>`<tr class="clickrow ${olCls(x.r)}" data-i="${x.r._i}"><td class="name nw">${esc(x.r.name)}${tags(x)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${showCls?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank??"–"}</td><td class="num hm">${x.m?x.m.m:"–"}</td><td class="num hm">${x.s?x.s.v.toFixed(1):"–"}</td><td class="num">${S.dnd?dch(x.r):pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="8" class="note">None with these settings.</td></tr>'}</tbody></table></div>
@@ -2460,7 +2464,7 @@ function renderSkillSleepers(){
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${Object.keys(SKM).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
    <label for="sv-out">Consensus rank</label><select id="sv-out">${[[0,"any"],[50,"outside top 50"],[100,"outside top 100"],[200,"outside top 200"]].map(o=>`<option value="${o[0]}" ${S.svOut===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>
    <label for="sv-top">Skill grade</label><select id="sv-top">${[[0.05,"top 5% of position"],[0.10,"top 10% of position"],[0.20,"top 20% of position"]].map(o=>`<option value="${o[0]}" ${S.svTop===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
-   ${S.dnd?`<div class="dfwrap" style="margin:0 0 8px">${dfGroupsHtml()}</div>`:""}<div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the PSL tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   ${S.dnd?`<div class="dfwrap" style="margin:0 0 8px">${dfGroupsHtml()}</div>`:""}<div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the PSL tab"><label>Team</label>${TEAMBTN().map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
    <div class="note" style="margin-bottom:6px">${L.length} players${L.length>shown.length?` (showing ${shown.length})`:""}.${w.length>=5?` Of the ${w.length} with a known year-3 rating, ${hit} reached 74 or higher.`:""}</div>
    <div class="tablewrap"><table><thead><tr><th>Player</th>${S.svCls==="all"?"<th>Class</th>":""}<th class="num">Cons. #</th><th class="num">Skill grade</th><th class="num">${S.dnd?"Character":"Year 3"}</th><th class="num hm">Stays</th><th class="num hm">Actual Y3</th></tr></thead><tbody>
    ${shown.map(x=>`<tr class="clickrow ${olCls(x.r)}" data-i="${x.r._i}"><td class="name">${esc(x.r.name)}${olChip(x.r)}${aaTag(x.r)}<small>${esc(x.r.position)} · ${esc(x.r.school||"")}</small></td>${S.svCls==="all"?`<td>${x.r.draft_year}</td>`:""}<td class="num">${x.r.consensus_rank}</td><td class="num">${x.o.v.toFixed(1)}<small style="display:block;color:var(--muted)">${esc(x.o.label)} · top ${Math.max(1,Math.round((1-x.o.pct)*100))}%</small></td><td class="num">${S.dnd?dch(x.r):pill(x.r.proj_y3)}</td><td class="num hm">${pc(x.r.p_stay_y3)}</td><td class="num hm">${act(x.r)??"–"}</td></tr>`).join("")||'<tr><td colspan="7" class="note">None with these settings.</td></tr>'}</tbody></table></div>
@@ -2488,7 +2492,7 @@ function renderValue(){
    <div class="ctl"><label for="sv-cls">Class</label><select id="sv-cls">${yrs.map(y=>`<option value="${y}" ${String(y)===S.svCls?"selected":""}>${y}</option>`).join("")}<option value="all" ${S.svCls==="all"?"selected":""}>All classes</option></select>
    <label for="sv-pos">Position</label><select id="sv-pos"><option value="">All</option>${POS.filter(p=>!NOPROJ.has(p)).map(p=>`<option ${S.svPos===p?"selected":""}>${p}</option>`).join("")}</select>
    <label for="sv-cap">Consensus rank within</label><select id="sv-cap">${[[100,"top 100"],[200,"top 200"],[300,"top 300"],[9999,"any rank"]].map(o=>`<option value="${o[0]}" ${S.svCap===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div>
-   ${S.dnd?`<div class="dfwrap" style="margin:0 0 8px">${dfGroupsHtml()}</div>`:""}<div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the PSL tab"><label>Team</label>${TEAMBTN.map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
+   ${S.dnd?`<div class="dfwrap" style="margin:0 0 8px">${dfGroupsHtml()}</div>`:""}<div class="group" id="sv-team" style="margin:0 0 8px" title="Needs your roster file imported on the PSL tab"><label>Team</label>${TEAMBTN().map(([t,v,c])=>`<button class="chip" data-tv="${v}" aria-pressed="${teamHas(S.svTeam,v)}">${c?`<i class="tdot" style="background:${c}"></i>`:""}${t}</button>`).join("")}</div>
    <div class="svpane" data-pane="s"><h2>Sleepers</h2>${tbl(sl,"s")}${line("Sleepers",ss)}</div>
    <div class="svpane" data-pane="b"><h2>Bust risks</h2>${tbl(bu,"b")}${line("Bust risks",bs)}</div>
    <div class="note" style="margin-top:10px">Only players at least ${MINGAP} spots away from their position's normal gap are listed. Madden rates some positions higher than the draft board does (RBs and WRs especially), so the gap is measured against what is normal for his position. The flag has been most useful at S, LB, OT and CB and has shown little signal at QB, RB and TE. Treat it as a prompt to look closer, not a verdict. For classes with actual ratings, the model was fitted on those classes, so the comparison flatters it.</div></div>`;
@@ -2790,7 +2794,7 @@ function wireDC(){
   f.onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader(); rd.onload=()=>dcImport(String(rd.result)); rd.readAsText(file); };
 }
 /* ---------- team comparison radar ---------- */
-const RADC={vipers:"#2f9e63",bengals:"#f26a21",lions:"#3b6db5",other:"#8a8f8c"};
+const RADC={get vipers(){return tcol("vipers");},get bengals(){return tcol("bengals");},get lions(){return tcol("lions");},other:"#8a8f8c"};
 function radMark(shape,x,y,c){ const f=`fill="${c}" stroke="var(--surface)" stroke-width="1.2"`;
   return shape===1?`<rect x="${(x-4).toFixed(1)}" y="${(y-4).toFixed(1)}" width="8" height="8" ${f}/>`:shape===2?`<path d="M${x.toFixed(1)} ${(y-5.5).toFixed(1)}L${(x+5.5).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y+5.5).toFixed(1)}L${(x-5.5).toFixed(1)} ${y.toFixed(1)}Z" ${f}/>`:`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" ${f}/>`; }
 function radarPanel(R){
@@ -2815,7 +2819,7 @@ function radarPanel(R){
   const lab="Radar chart of average starter "+rm[0].toLowerCase()+" by position group for "+teams.join(", ");
   return `<div class="panel"><h3>Compare teams</h3><div class="group" style="margin-bottom:6px">${chips}</div><div class="group" style="margin-bottom:8px"><span class="dim" style="font-size:12px;align-self:center">Compare on</span> ${Object.entries(RM).map(([k,v])=>`<button class="chip" data-rm="${k}" aria-pressed="${k===rk}">${v[0]}</button>`).join(" ")}</div><div class="note" style="margin:-2px 0 10px"><b>${rm[0]}.</b> ${rm[6]}</div>
    <div class="rad"><svg viewBox="0 0 420 410" role="img" aria-label="${esc(lab)}">${g}</svg>
-   <div class="rt"><div class="tablewrap"><table><thead><tr><th>Group</th>${teams.map((t,ti)=>`<th class="num" style="cursor:default" title="${esc(t)}">${esc(TMB[TMK(t)]||t.slice(0,3).toUpperCase())}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="rt"><div class="tablewrap"><table><thead><tr><th>Group</th>${teams.map((t,ti)=>`<th class="num" style="cursor:default" title="${esc(t)}">${esc(tabbr(TMK(t))||t.slice(0,3).toUpperCase())}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
    <div class="note" style="margin-top:6px">Each corner is a position group. Edge rushers and interior linemen are counted separately here, by the position listed for each player, even though either can be placed in any defensive line slot on the depth chart. A linebacker you put in an EDGE slot counts as EDGE too, which is how to show a 3-4 outside linebacker as a pass rusher. Farther out is stronger, on a scale from ${LO} to ${HI}. The value is the average ${rm[1]} of that group's starters. The shaded cell is the strongest team in each group. Each team follows its active depth chart, so picking a different chart or scheme changes the shape. Kickers and punters are left out. A missing group sits at the centre.</div></div></div></div>`;
 }
 function startersPanel(R){
@@ -3375,7 +3379,12 @@ function renderSettings(){ const c=getSet();
   document.querySelectorAll("#main [data-md]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.mode=b.dataset.md; saveSet(o); renderSettings(); }); }
 function emp(t,h,btn){ return `<div class="empty"><b>${t}</b>${h?`<p>${h}</p>`:""}${btn?`<div class="btnrow">${btn}</div>`:""}</div>`; }
 const TMK=n=>{ n=String(n||"").toLowerCase(); return /vindow|viper/.test(n)?"vipers":/bengal/.test(n)?"bengals":/maine|lion/.test(n)?"lions":"other"; };
-const TMB={vipers:"VIP",bengals:"BEN",lions:"20M"};
+const TMB={vipers:"VIP",bengals:"BEN",lions:"20M"}, TCDEF={vipers:"#2f9e63",bengals:"#f26a21",lions:"#3b6db5"};
+const tabbr=k=>{ const v=(IMGS.get("abbr|"+k)||"").trim().toUpperCase(); return v||TMB[k]||""; };
+const tcol=k=>{ const v=IMGS.get("color|"+k); return /^#[0-9a-f]{6}$/i.test(v||"")?v:(TCDEF[k]||"#8a8f8c"); };
+const tcInk=h=>{ const n=parseInt(h.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)>160?"#111":"#fff"; };
+function tcApply(){ const st=document.documentElement.style; for(const k of Object.keys(TCDEF)){ const c=tcol(k); st.setProperty("--c-"+k,c); st.setProperty("--ci-"+k,tcInk(c)); } }
+tcApply();
 function rosterOwners(){ if(!ROWS.length) return null; rosterInit(); const R=S.rost; if(!R||!R.length) return null;
   const sig=ROWS.length+"|"+(ROWS[0]&&ROWS[0].name); if(S.rostSig!==sig){ RIDX=null; for(const x of R) x.m=rosterMatch(x); S.rostSig=sig; S.rostMap=null; }
   if(!S.rostMap){ const m=new Map(); for(const x of R){ if(x.m&&!m.has(x.m.r._i)) m.set(x.m.r._i,{team:x.team,key:TMK(x.team)}); } S.rostMap=m; }
@@ -3392,8 +3401,8 @@ function markRostered(){ cmpMark(); try{ decorateHeaders(); teamNote(); shMark()
   if(!getSet().hl) return; const m=rosterOwners(); if(!m||!m.size) return;
   document.querySelectorAll("#main [data-i]").forEach(el=>{ const o=m.get(+el.dataset.i); if(!o||el.classList.contains("fn")||el.classList.contains("tm")) return;
     el.classList.add("tm","tm-"+o.key); el.title=(el.title?el.title+" · ":"")+o.team;
-    const nm=el.querySelector(".name,.nm"); if(nm&&!nm.querySelector(".tbadge")){ const bd=`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(TMB[o.key]||o.team.slice(0,3).toUpperCase())}</span>`; const sm=nm.querySelector("small"); if(sm) sm.insertAdjacentHTML("beforebegin",bd); else nm.insertAdjacentHTML("beforeend",bd); } });
-  document.querySelectorAll("#main .pn[data-o]").forEach(el=>{ const o=m.get(+el.dataset.o); if(o&&!el.querySelector(".tbadge")) el.insertAdjacentHTML("beforeend",`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(TMB[o.key]||"")}</span>`); });
+    const nm=el.querySelector(".name,.nm"); if(nm&&!nm.querySelector(".tbadge")){ const bd=`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(tabbr(o.key)||o.team.slice(0,3).toUpperCase())}</span>`; const sm=nm.querySelector("small"); if(sm) sm.insertAdjacentHTML("beforebegin",bd); else nm.insertAdjacentHTML("beforeend",bd); } });
+  document.querySelectorAll("#main .pn[data-o]").forEach(el=>{ const o=m.get(+el.dataset.o); if(o&&!el.querySelector(".tbadge")) el.insertAdjacentHTML("beforeend",`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(tabbr(o.key))}</span>`); });
   }catch(e){} }
 let mkT=0; const mkObs=new MutationObserver(()=>{ if(mkT) return; mkT=requestAnimationFrame(()=>{ mkT=0; mkObs.disconnect(); markRostered(); mkObs.observe($("#main"),{childList:true,subtree:true}); }); });
 mkObs.observe($("#main"),{childList:true,subtree:true});
