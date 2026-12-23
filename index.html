@@ -2581,6 +2581,8 @@ const mval=r=>r.madden_last_ovr??r.madden_ovr;
 const pv=v=>v==null||isNaN(v)?'<span class="dim">–</span>':pill(v);
 const avgOf=a=>{ const v=a.filter(x=>x!=null&&!isNaN(x)); return v.length?v.reduce((p,q)=>p+q,0)/v.length:null; };
 const nodeKey=x=>x.unit+"|"+String(x.slot).toUpperCase().replace(/[\s\-_]/g,"");
+const isFB=x=>x.unit==="Offense"&&/^FB/.test(String(x.slot).toUpperCase());
+const posFits=(pos,node)=>isFB(node)?(pos==="RB"||pos==="TE"):posGroup(pos)===slotGroup(node);
 const slotGroup=x=>{ const k=String(x.slot).toUpperCase().replace(/[\s\-_]/g,""); if(x.unit==="Special teams") return /^K/.test(k)?"K":"P";
   if(/^QB/.test(k)) return "QB"; if(/^(RB|FB)/.test(k)) return "RB"; if(/^TE/.test(k)) return "TE"; if(/^WR/.test(k)) return "WR";
   if(/^(LT|LG|C1?|RG|RT|G\d)$/.test(k)) return "OL"; if(/^(EDGE|DT|DL)/.test(k)) return "DL"; if(/^LB/.test(k)) return "LB"; return "DB"; };
@@ -2647,7 +2649,7 @@ function setBackup(nk,i,name){ const w=dcWork(S.tmTeam), a=(w.bk[nk]||[]).slice(
 function pickerHtml(R){
   if(!S.tmPick) return ""; if(String(S.tmPick).startsWith("x:")) return xPickerHtml(R); const team=S.tmTeam, w=dcWork(team), eff=effStarters(R,team), A=eff.find(n=>n.nk===S.tmPick); if(!A) return "";
   const g=slotGroup(A), mode=S.tmPickMode||"start", bi=mode==="b1"?0:mode==="b2"?1:-1, cur=A.m&&A.m.r, bk=w.bk[A.nk]||[];
-  let cands=R.filter(x=>x.team===team&&x.m&&x.id!==A.rid&&posGroup(x.m.r.position)===g).map(x=>({x,r:x.m.r,B:eff.find(n=>n.rid===x.id)}));
+  let cands=R.filter(x=>x.team===team&&x.m&&x.id!==A.rid&&posFits(x.m.r.position,A)).map(x=>({x,r:x.m.r,B:eff.find(n=>n.rid===x.id)}));
   if(bi<0) cands=cands.filter(c=>!c.B||slotGroup(c.B)===g);
   cands.sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
   const tabs=[["start","Starter"],["b1","Backup 1"],["b2","Backup 2"]].map(([k,l])=>`<button class="chip" data-pm="${k}" aria-pressed="${mode===k}">${l}</button>`).join(" ");
@@ -3213,7 +3215,7 @@ function dcDrop(srcId,dstId){
     const P2=id=>{ const [nk,kind,i]=String(id).split("§"); return {nk,kind,i:+i,node:eff.find(n=>n.nk===nk)}; };
     if(dstId==="ROSTER"){ const a=P2(srcId); if(a.kind==="b"&&a.node){ const arr=(w.bk[a.nk]||[]).slice(); const nm=arr[a.i]; arr[a.i]=null; w.bk[a.nk]=arr; dcTrim(w,a.nk); S.dcMsg=`Removed ${nm} from the backups.`; renderTeams(); } return; }
     const x=R[+String(srcId).split("§")[1]], b=P2(dstId); if(!x||!b.node||b.kind==="r") return; const nm=x.name, lab=n2=>dcLabel(n2.slot,n2.unit,eff);
-    if(x.m&&posGroup(x.m.r.position)!==slotGroup(b.node)){ S.dcMsg=`${nm} cannot play ${lab(b.node)}. He can only go to a slot in his own position group.`; return renderTeams(); }
+    if(x.m&&!posFits(x.m.r.position,b.node)){ S.dcMsg=`${nm} cannot play ${lab(b.node)}. He can only go to a slot in his own position group.`; return renderTeams(); }
     if(b.kind==="s"){ const prev=b.node.rid>=0&&R[b.node.rid]?R[b.node.rid].name:null; const o=eff.find(n=>n.rid===x.id&&n.nk!==b.nk); w.ov[b.nk]=nm; if(o) w.ov[o.nk]=prev||"-";
       S.dcMsg=o?`Swapped ${nm} and ${prev||"an empty slot"}.`:`${nm} now starts at ${lab(b.node)}${prev&&prev!==nm?"; "+prev+" moves to the bench":""}.`; }
     else { const arr=(w.bk[b.nk]||[]).slice(); while(arr.length<2) arr.push(null); arr[b.i]=nm; const o=1-b.i; if(arr[o]===nm) arr[o]=null; w.bk[b.nk]=arr; dcTrim(w,b.nk); S.dcMsg=`Added ${nm} as backup ${b.i+1} for ${lab(b.node)}.`; }
@@ -3221,7 +3223,7 @@ function dcDrop(srcId,dstId){
   const P=id=>{ const [nk,kind,i]=String(id).split("§"); return {nk,kind,i:+i,node:eff.find(n=>n.nk===nk)}; };
   const a=P(srcId), b=P(dstId); if(!a.node||!b.node||srcId===dstId) return;
   const nameOf=c=>c.kind==="s"?(c.node.rid>=0&&R[c.node.rid]?R[c.node.rid].name:null):((w.bk[c.nk]||[])[c.i]||null);
-  const fits=(nm,node)=>{ if(!nm) return true; const y=bm.get(nm); if(!y||!y.m) return true; return posGroup(y.m.r.position)===slotGroup(node); };
+  const fits=(nm,node)=>{ if(!nm) return true; const y=bm.get(nm); if(!y||!y.m) return true; return posFits(y.m.r.position,node); };
   const na=nameOf(a), nb=nameOf(b); if(!na) return;
   const lab=n=>dcLabel(n.slot,n.unit,eff);
   if(!fits(na,b.node)){ S.dcMsg=`${na} cannot play ${lab(b.node)}. He can only go to a slot in his own position group.`; return renderTeams(); }
