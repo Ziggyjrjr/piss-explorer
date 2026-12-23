@@ -373,6 +373,7 @@ tr.total td{border-top:2px solid var(--line,#8884);font-weight:600} tr.sub td{fo
 :root[data-team="mono"][data-theme="dark"]{--bg:#0d0d0d;--surface:#161616;--surface2:#212121;--fg:#f2f2f2;--muted:#a0a0a0;--line:#343434;--accent:#f2f2f2;--accent-fg:#0d0d0d;--accent-soft:#2c2c2c;color-scheme:dark}
 :root[data-team="mono"] h1,:root[data-team="mono"] h2,:root[data-team="mono"] h3{font-family:Georgia,"Times New Roman",serif}
 .sbpop{position:fixed;top:60px;right:12px;width:min(360px,calc(100vw - 24px));z-index:80;padding:12px;box-shadow:var(--shadow);background:var(--surface);border:1px solid var(--line);border-radius:12px}#sb-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}.sbpop input{width:100%;box-sizing:border-box}
+.dcmore{margin:0 0 10px}.dcmore>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 2px}
 </style>
 
 <div class="app">
@@ -2034,16 +2035,18 @@ let DCS=null;
 function dcStore(){ if(DCS) return DCS; DCS={teams:{}}; try{ const t=localStorage.getItem(DCK); if(t){ const o=JSON.parse(t); if(o&&o.teams&&typeof o.teams==="object") DCS=o; } }catch(e){} return DCS; }
 function dcPersist(){ try{ localStorage.setItem(DCK,JSON.stringify(DCS)); return true; }catch(e){ return false; } }
 function dcTeam(team){ const s=dcStore(); return s.teams[team]||(s.teams[team]={active:null,charts:[]}); }
-const dcEmpty=()=>({id:null,name:"Roster sheet lineup",scheme:"sheet",ov:{},bk:{}});
-const dcClone=c=>({id:c.id,name:c.name,scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov||{}),bk:JSON.parse(JSON.stringify(c.bk||{}))});
+const dcEmpty=()=>({id:null,name:"Roster sheet lineup",scheme:"sheet",ov:{},bk:{},alt:{}});
+const dcDef=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k.startsWith("Defense|")));
+const dcCp=o=>JSON.parse(JSON.stringify(o||{}));
+const dcClone=c=>({id:c.id,name:c.name,scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov||{}),bk:JSON.parse(JSON.stringify(c.bk||{})),alt:JSON.parse(JSON.stringify(c.alt||{}))});
 function dcWork(team){ S.dc=S.dc||{}; if(!S.dc[team]){ const t=dcTeam(team), c=t.charts.find(x=>x.id===t.active); S.dc[team]=c?dcClone(c):dcEmpty(); } return S.dc[team]; }
 const dcLeague=team=>(S.dcLeague&&S.dcLeague[team])||[];
 function dcLeagueLoad(text){ try{ const o=JSON.parse(text); if(!o||o.app!=="piss-depth"||!o.teams) return; const out={};
     for(const team of Object.keys(o.teams)){ const src=o.teams[team]; if(!src||!Array.isArray(src.charts)) continue;
-      out[team]=src.charts.filter(c=>c&&typeof c.name==="string"&&c.ov&&typeof c.ov==="object").map((c,i)=>({id:"L"+i,name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{})})); }
+      out[team]=src.charts.filter(c=>c&&typeof c.name==="string"&&c.ov&&typeof c.ov==="object").map((c,i)=>({id:"L"+i,name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{}),alt:c.alt&&typeof c.alt==="object"?dcCp(c.alt):{}})); }
     S.dcLeague=Object.assign(S.dcLeague||{},out); }catch(e){} }
 function dcSaved(team){ const w=dcWork(team); if(w.lg){ const l=dcLeague(team).find(x=>x.id===w.lg); if(l) return l; } const c=w.id&&dcTeam(team).charts.find(x=>x.id===w.id); return c||dcEmpty(); }
-const dcSig=c=>JSON.stringify([SCHEMES[c.scheme]?c.scheme:"sheet",Object.keys(c.ov||{}).sort().map(k=>[k,c.ov[k]]),Object.keys(c.bk||{}).sort().filter(k=>c.bk[k]&&c.bk[k].some(Boolean)).map(k=>[k,c.bk[k]])]);
+const dcSig=c=>JSON.stringify([SCHEMES[c.scheme]?c.scheme:"sheet",Object.keys(c.ov||{}).sort().map(k=>[k,c.ov[k]]),Object.keys(c.bk||{}).sort().filter(k=>c.bk[k]&&c.bk[k].some(Boolean)).map(k=>[k,c.bk[k]]),Object.keys(c.alt||{}).sort().map(k=>[k,c.alt[k]])]);
 const dcDirty=team=>{ const w=dcWork(team); return !!w.shared||dcSig(w)!==dcSig(dcSaved(team)); };
 const dcMap=(R,team)=>{ const m=new Map(); for(const x of R) if(x.team===team&&!m.has(x.name)) m.set(x.name,x); return m; };
 function dcTrim(w,nk){ const a=w.bk[nk]; if(!a) return; while(a.length&&!a[a.length-1]) a.pop(); if(!a.length) delete w.bk[nk]; }
@@ -2156,9 +2159,9 @@ function applyShare(){ const o=S.shareIn; if(!o||!S.rost||!S.rost.length) return
   S.dc=S.dc||{}; S.dc[team]={id:null,name:String(o.n||"Shared depth chart").slice(0,60),scheme:SCHEMES[o.s]?o.s:"sheet",ov,bk,shared:true};
   S.tmTeam=team; S.view="teams"; S.tmView="depth"; S.tmTab="depth"; S.tmPick=""; S.dcMsg="This is a depth chart someone shared with you. It is not saved yet. Press Save to keep a copy."; render(); }
 function dcSave(asNew){ const team=S.tmTeam, w=dcWork(team), t=dcTeam(team), inp=($("#dc-name")||{}).value||"";
-  let name=inp.trim()||(w.id?w.name:(SCHEMES[w.scheme]?SCHEMES[w.scheme].label:"My depth chart")); name=name.slice(0,60);
+  let name=inp.trim()||(w.id?w.name:(t.charts.length?(SCHEMES[w.scheme]?SCHEMES[w.scheme].label:"My depth chart"):"Depth chart")); name=name.slice(0,60);
   if(t.charts.some(c=>c.name===name&&(asNew||c.id!==w.id))) name=name+" (2)";
-  const data={name,scheme:w.scheme,ov:Object.assign({},w.ov),bk:JSON.parse(JSON.stringify(w.bk))};
+  const data={name,scheme:w.scheme,ov:Object.assign({},w.ov),bk:JSON.parse(JSON.stringify(w.bk)),alt:dcCp(w.alt)};
   if(w.id&&!asNew){ const c=t.charts.find(c=>c.id===w.id); if(c) Object.assign(c,data); else t.charts.push(Object.assign({id:w.id},data)); }
   else { w.id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5); t.charts.push(Object.assign({id:w.id},data)); }
   w.name=name; delete w.shared; delete w.lg; t.active=w.id; S.dcMsg=dcPersist()?`Saved “${name}”.`:"Could not save: this browser is blocking storage. Use Export to keep your charts."; renderTeams(); }
@@ -2171,7 +2174,7 @@ function dcImport(text){ let o; try{ o=JSON.parse(text); }catch(e){ S.dcMsg="Tha
   let add=0, rep=0; const s=dcStore();
   for(const team of Object.keys(o.teams)){ const src=o.teams[team]; if(!src||!Array.isArray(src.charts)) continue; const t=dcTeam(team);
     for(const c of src.charts){ if(!c||typeof c.name!=="string"||typeof c.ov!=="object") continue;
-      const data={name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{})};
+      const data={name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{}),alt:c.alt&&typeof c.alt==="object"?dcCp(c.alt):{}};
       const ex=t.charts.find(x=>x.name===data.name); if(ex){ Object.assign(ex,data); rep++; if(S.dc&&S.dc[team]&&S.dc[team].id===ex.id) delete S.dc[team]; }
       else { let id=String(c.id||"c"+Date.now().toString(36)+add); while(t.charts.some(x=>x.id===id)) id+="x"; t.charts.push(Object.assign({id},data)); add++; } } }
   S.dcMsg=(add||rep)?`Imported ${add} new and ${rep} updated depth chart${add+rep>1?"s":""}.`+(dcPersist()?"":" Could not save them in this browser."):"No depth charts were found in that file."; renderTeams(); }
@@ -2186,22 +2189,27 @@ function dcBar(R){
   const opts=dcOpts(team,w);
   const sch='<option value="sheet">As on your sheet</option>'+Object.keys(SCHEMES).map(k=>`<option value="${k}" ${w.scheme===k?"selected":""}>${esc(SCHEMES[k].label)}</option>`).join("");
   const msg=S.dcMsg||""; S.dcMsg="";
-  return `<div class="panel" id="dc-panel"><h3>Depth charts${dirty?' <span class="dcflag">Unsaved changes</span>':""}</h3>
-   <div class="dcrow"><label>Chart<select id="dc-sel" aria-label="Saved depth chart">${opts}</select></label><label>Defensive scheme<select id="dc-scheme" aria-label="Defensive scheme">${sch}</select></label>
-    <label>Name<input type="text" id="dc-name" placeholder="Name this depth chart" value="${esc(w.id||w.shared||w.lg?w.name:"")}" maxlength="60"></label>
+  const top=`<div class="panel" style="padding:10px 12px;margin-bottom:8px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><b>${dirty?'<span class="dcflag">Unsaved changes</span>':"Depth chart"}</b><span class="dim">${dirty?"Click Done editing to save them, or:":"Your changes are saved when you click Done editing."}</span><label style="margin-left:auto">Defensive scheme <select id="dc-scheme" aria-label="Defensive scheme">${sch}</select></label>${dirty?'<button class="btn primary" id="dc-save2">Save now</button><button class="btn" id="dc-disc2">Discard changes</button>':""}</div><div class="note" style="margin-top:6px">Each defensive scheme keeps its own lineup inside this one chart. Switching schemes saves the one you were on and brings back the other. Offense and special teams are the same in every scheme.</div>${msg?`<div class="note" style="margin-top:4px">${esc(msg)}</div>`:""}</div>`;
+  return top+`<details class="dcmore" ${S.dcMore?"open":""}><summary>More options: other saved versions, sharing, export and import</summary><div class="panel" id="dc-panel"><h3>Depth charts${dirty?' <span class="dcflag">Unsaved changes</span>':""}</h3>
+   <div class="dcrow"><label>Chart<select id="dc-sel" aria-label="Saved depth chart">${opts}</select></label><label>Name<input type="text" id="dc-name" placeholder="Name this depth chart" value="${esc(w.id||w.shared||w.lg?w.name:"")}" maxlength="60"></label>
     <button class="btn primary" id="dc-save" ${!dirty&&w.id?"disabled":""}>Save</button>${w.id?'<button class="btn" id="dc-saveas">Save as new</button>':""}${dirty?'<button class="btn" id="dc-discard">Discard changes</button>':""}${w.id?`<button class="btn" id="dc-del">${S.dcDel===w.id?"Click again to delete":"Delete"}</button>`:""}</div>
    <div class="dcrow"><button class="btn" id="dc-share">Copy share link</button><button class="btn" id="dc-expt">Export this team</button><button class="btn" id="dc-exp">Export all</button><button class="btn" id="dc-imp">Import…</button><input type="file" id="dc-file" accept=".json,application/json" hidden></div>
    ${S.dcLink?`<div class="dcrow"><input type="text" id="dc-link" readonly value="${esc(S.dcLink)}" aria-label="Share link"></div>`:""}
    <div class="note" id="dc-msg" role="status">${esc(msg)}</div>
-   <div class="note" style="margin-top:4px">The chart you pick here sets the starters used in the ratings and Team needs for this team. Charts you save are kept in this browser only. Charts under "Shared with the league" come from depth chart files on the site (one per team, such as depth_vipers.json) and can be copied with Save. Export, Import and the share link move them between devices or to a friend. A friend needs the same roster file loaded to see them. Switching the scheme refills the defense from your roster (your sheet's starters first, then the best match by position); you can then edit any slot.</div></div>`;
+   <div class="note" style="margin-top:4px">The chart you pick here sets the starters used in the ratings and Team needs for this team. Charts you save are kept in this browser only. Charts under "Shared with the league" come from depth chart files on the site (one per team, such as depth_vipers.json) and can be copied with Save. Export, Import and the share link move them between devices or to a friend. A friend needs the same roster file loaded to see them. Switching the scheme refills the defense from your roster (your sheet's starters first, then the best match by position); you can then edit any slot.</div></div></details>`;
 }
 function wireDC(){
   const team=S.tmTeam, R=S.rost, w=dcWork(team), q=id=>document.getElementById(id);
+  { const s2=q("dc-save2"); if(s2) s2.onclick=()=>dcSave(false); const d2=q("dc-disc2"); if(d2) d2.onclick=()=>{ const b=q("dc-discard"); if(b) b.click(); }; const dm=document.querySelector("details.dcmore"); if(dm) dm.ontoggle=()=>{ S.dcMore=dm.open; }; }
   const qs=q("dc-qsel"); if(qs) qs.onchange=e=>dcSelect(e.target.value);
   const sel=q("dc-sel"); if(!sel) return;
   const guard=()=>{ if(dcDirty(team)){ S.dcMsg="Save or discard your changes first."; renderTeams(); return true; } return false; };
   sel.onchange=e=>dcSelect(e.target.value);
-  q("dc-scheme").onchange=e=>{ w.scheme=e.target.value; schemeFill(R,team,w); S.tmPick=""; renderTeams(); };
+  q("dc-scheme").onchange=e=>{ const nw=e.target.value, old=w.scheme; if(nw===old) return; w.alt=w.alt||{};
+    w.alt[old]={ov:dcDef(w.ov),bk:dcCp(dcDef(w.bk))};
+    for(const k of Object.keys(w.ov)) if(k.startsWith("Defense|")) delete w.ov[k]; for(const k of Object.keys(w.bk)) if(k.startsWith("Defense|")) delete w.bk[k];
+    w.scheme=nw; const a=w.alt[nw]; if(a){ Object.assign(w.ov,a.ov||{}); Object.assign(w.bk,dcCp(a.bk)); delete w.alt[nw]; } else schemeFill(R,team,w);
+    S.tmPick=""; dcSave(false); };
   q("dc-save").onclick=()=>dcSave(false);
   const sa=q("dc-saveas"); if(sa) sa.onclick=()=>dcSave(true);
   const dd=q("dc-discard"); if(dd) dd.onclick=()=>{ delete S.dc[team]; S.tmPick=""; renderTeams(); };
@@ -2402,7 +2410,7 @@ function wireTeams(h){
   document.querySelectorAll("#main .chip[data-u]").forEach(b=>b.onclick=()=>{S.tmUnit=b.dataset.u;renderTeams();});
   document.querySelectorAll("#main tr[data-i], #main .fn[data-i]").forEach(tr=>tr.onclick=()=>{ if(S.tmEdit&&tr.classList.contains("fn")) return; openPlayer(+tr.dataset.i); });
   document.querySelectorAll("#main .fn[data-nk]").forEach(n=>{ if(S.tmEdit) n.onclick=()=>{ S.tmPick=n.dataset.nk; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"nearest",behavior:"smooth"}); },30); }; });
-  const te=$("#tm-edit"); if(te) te.onclick=()=>{ S.tmEdit=!S.tmEdit; S.tmPick=""; renderTeams(); };
+  const te=$("#tm-edit"); if(te) te.onclick=()=>{ if(S.tmEdit&&S.tmTab==="depth"&&dcDirty(S.tmTeam)){ S.tmEdit=false; S.tmPick=""; dcSave(false); return; } S.tmEdit=!S.tmEdit; S.tmPick=""; renderTeams(); };
   const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ Object.assign(dcWork(S.tmTeam),{scheme:"sheet",ov:{},bk:{}}); S.tmPick=""; renderTeams(); };
   const ab=$("#tm-autobk"); if(ab) ab.onclick=()=>{ autoBackups(S.rost,S.tmTeam); renderTeams(); };
   const cbk=$("#tm-clrbk"); if(cbk) cbk.onclick=()=>{ dcWork(S.tmTeam).bk={}; renderTeams(); };
