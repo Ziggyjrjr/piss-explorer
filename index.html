@@ -494,6 +494,13 @@ td.num,.pill,.craps,.stat b,.rk{font-variant-numeric:tabular-nums}
 .lgc{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);border-left:5px solid var(--lc);background:linear-gradient(100deg,color-mix(in srgb,var(--lc) 14%,var(--surface)),var(--surface));cursor:pointer;text-align:left;color:inherit;font:inherit}.lgc:hover{border-color:var(--lc);transform:translateY(-1px)}
 .lgc-l{flex:none;width:64px;height:64px;display:flex;align-items:center;justify-content:center}.lgc-b{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:900;font-size:20px}.lgc-t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.lgc-t>b{font-family:var(--font-display);font-size:20px;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lgc-s{font-size:12px;color:var(--muted)}.lgc-s b{color:var(--fg)}.lgc-tr{display:flex;align-items:center;gap:4px;font-size:18px}
 .avt{border-radius:50%;object-fit:cover;vertical-align:middle;flex:none}.avi{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800}.avrow{display:flex;align-items:center;gap:8px}.avrow small{display:block}
+
+.ldlbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.ldlb{border:1px solid var(--line);border-top:4px solid var(--lc);border-radius:12px;background:var(--surface);padding:12px 14px}
+.ldlb-h{font-family:var(--font-display);font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--muted);margin-bottom:8px}
+.ldlb-top{display:flex;align-items:center;gap:10px;cursor:pointer}.ldlb-top .ldt{flex:1;min-width:0;display:flex;flex-direction:column}.ldlb-top .ldt b{font-size:16px}
+.ldlb-v{font-family:var(--font-display);font-weight:900;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.ldlb-l{margin:8px 0 0;padding:0 0 0 22px;font-size:13px}.ldlb-l li{padding:3px 0;border-top:1px solid var(--line);cursor:pointer}.ldlb-l li>span{display:inline}.ldlb-l li b{float:right;font-variant-numeric:tabular-nums}
 </style>
 
 <div class="app">
@@ -3694,7 +3701,7 @@ function leagueInit(){
   try{ const el=document.getElementById("league-data"), t=el&&el.textContent.trim(); if(t){ S.league=JSON.parse(t); return; } }catch(e){}
   fetch("league_data.json").then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.seasons){ S.league=j; if(S.view==="league") renderLeague(); } }).catch(()=>{});
 }
-const LGTABS=[["seasons","Seasons"],["stats","Stats"],["awards","Awards"],["drafts","Draft history"]];
+const LGTABS=[["seasons","Seasons"],["leaders","Leaders"],["stats","Stats"],["awards","Awards"],["drafts","Draft history"]];
 const LGCATS=["PASSING","RUSHING","RECEIVING","BLOCKING","DEFENSE","KICKING","PUNTING","KICK RETURN","PUNT RETURN"];
 const LGSORT={PASSING:"YARDS",RUSHING:"YARDS",RECEIVING:"YARDS",BLOCKING:"DP",DEFENSE:"TAK",KICKING:"FGM",PUNTING:"PUNTS","KICK RETURN":"YARDS","PUNT RETURN":"YARDS"};
 const lgCatName=c=>({"KICK RETURN":"Kick return","PUNT RETURN":"Punt return"})[c]||c[0]+c.slice(1).toLowerCase();
@@ -3737,6 +3744,26 @@ function lgSeasons(L){
    <h2>${y} season</h2><div class="group" style="margin-bottom:8px">${chips}</div>${rtab}
    ${tabl(s.annual,`${y} awards and rankings`,"Where the league's players finished in the yearly award voting.")}
    ${tabl(s.weekly,`${y} weekly awards`,"")}`;
+}
+const LDRS=[["Passing yards","PASSING","YARDS"],["Passing touchdowns","PASSING","TD"],["Rushing yards","RUSHING","YARDS"],["Receiving yards","RECEIVING","YARDS"],["Receptions","RECEIVING","REC"],["Tackles","DEFENSE","TAK"],["Sacks","DEFENSE","SACK"],["Interceptions","DEFENSE","INT"],["Field goals made","KICKING","FGM"]];
+function lgRow(n){ if(!S.lgMap) lgPlayer(n); const m=S.lgMap.get(nameKey(String(n).split(",")[0])); return m&&m.length===1?m[0]:null; }
+function lgAv(n){ const p=imgGet(imgKeyPlayer(n)); return p?`<img class="ldph" src="${p}" alt="">`:`<span class="ldph ldi">${esc(String(n||"?").split(" ").map(w=>w[0]).slice(0,2).join(""))}</span>`; }
+function lgLeaders(L){
+  const mode=S.lgLm==="best"?"best":"career", src=mode==="best"?L.best:L.career;
+  const mchips=[["career","Career"],["best","Single season"]].map(([k,l])=>`<button class="chip" data-llm="${k}" aria-pressed="${mode===k}">${l}</button>`).join(" ");
+  // rating leaders across the three rosters
+  let rat="";
+  try{ const R=S.rost; if(R&&R.length){ const rows=R.filter(x=>x.m).map(x=>({r:x.m.r,t:x.team})); if(rows.length){
+    const best=(f,pool)=>pool.reduce((a,x)=>{ const v=f(x.r); return v!=null&&!isNaN(v)&&(a==null||v>f(a.r))?x:a; },null);
+    const yr=Math.max(...rows.map(x=>+x.r.draft_year||0)), young=rows.filter(x=>(+x.r.draft_year||0)>=yr-1);
+    const cards=[["Top rated",best(r=>mval(r),rows),r=>mval(r),"Madden"],["Rising star",best(r=>r.proj_y3,young.length?young:rows),r=>r.proj_y3,"Year 3"],["Top prospect",best(r=>r.prospect_grade,rows),r=>r.prospect_grade,"Grade"]].filter(c=>c[1]);
+    rat=`<h2>Best on the three rosters</h2><div class="ldgrid">${cards.map(([l,x,f,u])=>`<div class="ldcard" ${x.r._i>=0?`data-ldi="${x.r._i}"`:""}>${lgAv(x.r.name)}<div class="ldt"><span class="dim">${l}</span><b>${esc(x.r.name)}</b><span class="dim">${lgDot(x.t)}${esc(lgSh(x.t))} \u00b7 ${esc(x.r.position)}</span></div><div class="ldv">${u==="Grade"?gradeChip(f(x.r)):bigPill(f(x.r))}<span class="dim">${u}</span></div></div>`).join("")}</div>`; } } }catch(e){}
+  const cards=LDRS.map(([label,cat,col])=>{ const b=src[cat]; if(!b) return ""; const ci=b.cols.indexOf(col), si=b.cols.indexOf("SEASON"), ti=b.cols.indexOf("TEAM"); if(ci<0) return "";
+    const rows=b.rows.filter(r=>typeof r[ci]==="number"&&r[ci]>0).sort((a,c)=>c[ci]-a[ci]).slice(0,5); if(!rows.length) return "";
+    const top=rows[0], fmt=v=>Number.isInteger(v)?v.toLocaleString():v.toFixed(1), rr=lgRow(top[0]);
+    return `<div class="ldlb" style="--lc:${RADC[TMK(top[ti])]||RADC.other}"><div class="ldlb-h">${esc(label)}</div><div class="ldlb-top" ${rr?`data-ldi="${rr._i}"`:""}>${lgAv(top[0])}<div class="ldt"><b>${esc(top[0])}</b><span class="dim">${lgDot(top[ti])}${esc(lgSh(top[ti]))}${si>=0?" \u00b7 "+top[si]:""}</span></div><div class="ldlb-v">${fmt(top[ci])}</div></div>
+     <ol class="ldlb-l" start="2">${rows.slice(1).map(r=>{ const q=lgRow(r[0]); return `<li ${q?`data-ldi="${q._i}"`:""}><span>${esc(r[0])} <small class="dim">${lgSh(r[ti])}${si>=0?" "+r[si]:""}</small></span><b>${fmt(r[ci])}</b></li>`; }).join("")}</ol></div>`; }).join("");
+  return `${rat}<h2>League stat leaders</h2><div class="group" style="margin-bottom:8px">${mchips}</div><p class="note">${mode==="best"?"The best single seasons across all the years in the sheet.":"Totals across all the seasons in the sheet."} Click a player to open their detail panel.</p><div class="ldlbgrid">${cards}</div>`;
 }
 function lgStats(L){
   const yrs=Object.keys(L.seasons).sort(), srcs=yrs.concat(["best","career"]); if(!srcs.includes(S.lgSrc)) S.lgSrc=yrs[yrs.length-1];
@@ -4003,10 +4030,12 @@ function renderLeague(){
   const L=S.league; if(!LGTABS.some(t=>t[0]===S.lgTab)) S.lgTab="seasons";
   if(!L){ $("#main").innerHTML='<div class="guide" style="max-width:1000px"><h2 style="margin-top:6px">League</h2><div class="empty">The league data has not loaded. This tab reads <b>league_data.json</b>, which sits next to the page.</div></div>'; return; }
   const tab=S.lgTab, tabs=LGTABS.map(([k,l])=>`<button class="chip" data-lgt="${k}" aria-pressed="${tab===k}">${l}</button>`).join(" ");
-  const body=tab==="stats"?lgStats(L):tab==="awards"?lgAwards(L):tab==="drafts"?lgDrafts():lgSeasons(L);
+  const body=tab==="leaders"?lgLeaders(L):tab==="stats"?lgStats(L):tab==="awards"?lgAwards(L):tab==="drafts"?lgDrafts():lgSeasons(L);
   $("#main").innerHTML=`<div class="guide" style="max-width:1050px"><h2 style="margin-top:6px">League</h2><p class="note">History of the shadow league from your sheet: season records, stats for the league's players, and the yearly awards.</p><div class="group tmtabs" style="margin:6px 0 10px">${tabs}</div>${body}</div>`;
   const q=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn), keep=()=>{ renderLeague(); };
   q("[data-lgt]",b=>b.onclick=()=>{ S.lgTab=b.dataset.lgt; try{localStorage.setItem("pissLeagueTab.v1",S.lgTab);}catch(e){} keep(); window.scrollTo({top:0}); });
+  q("[data-llm]",b=>b.onclick=()=>{ S.lgLm=b.dataset.llm; keep(); });
+  q("[data-ldi]",e=>e.onclick=()=>openPlayer(+e.dataset.ldi));
   q("[data-ly]",b=>b.onclick=()=>{ S.lgYear=b.dataset.ly; keep(); });
   q("[data-ls]",b=>b.onclick=()=>{ S.lgSrc=b.dataset.ls; S.lgSort=null; S.lgAll=null; keep(); });
   q("[data-lcat]",b=>b.onclick=()=>{ S.lgCat=b.dataset.lcat; S.lgSort=null; S.lgAll=null; keep(); });
