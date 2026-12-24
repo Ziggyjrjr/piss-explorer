@@ -519,7 +519,7 @@ td.num,.pill,.craps,.stat b,.rk{font-variant-numeric:tabular-nums}
 
 .sec.coll>h3{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}.sec.coll>h3::after{content:"\25BE";margin-left:auto;font-size:12px}.sec.coll.shut>h3{margin-bottom:0}.sec.coll.shut>h3::after{content:"\25B8"}.sec.shut>.secb{display:none}.sec.coll>h3:hover{color:var(--fg)}
 .secbar{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}.secbar .btn{padding:3px 10px;font-size:12px}
-</style>
+.rc-body{color:var(--fg)!important;opacity:.8}</style>
 
 <div class="app">
   <header class="top">
@@ -1998,7 +1998,7 @@ function rmBoardHtml(st,row){ rmViewSync(S.rm); const idx=st.picks.length, o=st.
     const ctx=myPick&&p.cr<9999?`Consensus #${p.cr} \u00b7 you pick at #${myPick}`:"";
     const hasN=!!((n&&(n.t||(n.g||[]).length))||oth), tags=n&&n.g&&n.g.length?" \u00b7 "+n.g.map(esc).join(", "):"", pv1=n&&n.t?esc(n.t.slice(0,48)+(n.t.length>48?"\u2026":"")):"";
     const nb=hasN?`<details class="rc-n2" data-cn="${esc(k)}" ${cOpen.has(k)?"open":""}><summary>\u270e Notes${tags}${pv1?` <span class="dim">${pv1}</span>`:""}</summary>${n&&n.t?`<div style="white-space:pre-wrap;margin:4px 0">${esc(n.t)}</div>`:""}${oth?oth.map(x=>`<div class="dim" style="margin-top:3px"><b>${esc(x.who)}</b> ${(x.g||[]).map(esc).join(", ")}${x.t?": "+esc(x.t):""}</div>`).join(""):""}</details>`:"";
-    return `<div class="rcard ${(()=>{ try{ return olCls(r); }catch(e){ return ""; } })()}" data-i="${r._i}"><div class="rc-h"><button type="button" class="tgs ${on?"on":""}" data-tg="${esc(k)}" aria-label="Toggle target">${on?"\u2605":"\u2606"}</button>${avtr(r,40)}<div class="rc-nm nm"><b>${esc(r.name)}</b>${flagSyms(r)}<small>${esc(r.position)} \u00b7 ${esc(r.school||"")}</small></div><div class="rc-rk"><b>${r.consensus_rank??"\u2013"}</b><small>rank</small></div></div>
+    return `<div class="rcard ${(()=>{ try{ return olCls(r); }catch(e){ return ""; } })()}" data-i="${r._i}"><div class="rc-h"><button type="button" class="tgs ${on?"on":""}" data-tg="${esc(k)}" aria-label="Toggle target">${on?"\u2605":"\u2606"}</button>${avtr(r,40)}<div class="rc-nm nm"><b>${esc(r.name)}</b>${flagSyms(r)}<small>${esc(r.position)} \u00b7 ${esc(r.school||"")}</small>${(()=>{ const t=[r.height?esc(r.height):"",r.wt!=null&&r.wt!==""?esc(r.wt)+" lb":"",r.age_at_draft!=null&&r.age_at_draft!==""?"age "+esc(Math.round(r.age_at_draft*10)/10):""].filter(Boolean); return t.length?`<small class="rc-body">${t.join(" \u00b7 ")}</small>`:""; })()}</div><div class="rc-rk"><b>${r.consensus_rank??"\u2013"}</b><small>rank</small></div></div>
      <div class="rc-s"><div><span>Grade</span>${r.prospect_grade==null?"\u2013":gradeChip(r.prospect_grade)}</div><div><span>Rookie</span>${S.dnd?"\u2013":pv(r.proj_y1)}</div><div><span>${S.dnd?"Character":"Year 3"}</span>${S.dnd?dch(r):pv(r.proj_y3)}</div><div><span>Model</span><b>${p.mr<9999?"#"+p.mr:"\u2013"}</b></div></div>
      <div class="rc-t">${nl==="High"||nl==="Medium"?`<span class="stag ${nl==="High"?"sb":"sm"}">${nl} need: ${esc(needPos(r.position))}</span>`:""}${olM(r)}${r.sleeper?'<span class="tag hot">PFF sleeper</span>':""} ${gtxt}</div>
      <div class="rc-f"><span class="dim">${ctx}</span>${can?`<button class="btn primary" data-rd="${r._i}">Draft</button>`:""}</div>${nb}</div>`; };
