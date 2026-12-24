@@ -454,7 +454,9 @@ html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not(
 td.num,.pill,.craps,.stat b,.rk{font-variant-numeric:tabular-nums}
 @media(max-width:1500px){html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) header.top h1 small{display:none}}
 @media(max-width:700px){html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) h1{font-size:28px}html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) .guide h2,html:not([data-dnd="on"]):not([data-team="royal"]):not([data-team="roman"]):not([data-team="future"]):not([data-team="office"]):not([data-team="mono"]) #main>h2{font-size:27px}}
-.pslh{display:flex!important;align-items:center;gap:16px;flex-wrap:wrap}.psllogo{height:170px;width:auto;margin:-4px 0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}@media(max-width:700px){.psllogo{height:112px}}
+.pslh{display:flex!important;align-items:center;gap:16px;flex-wrap:wrap}.psllogo{height:260px;width:auto;margin:-4px 0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}@media(max-width:700px){.psllogo{height:150px}}
+.tmhead{display:flex;align-items:center;gap:20px;margin:6px 0 14px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.tmhead .tlogo{width:150px!important;height:150px!important;object-fit:contain;flex:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.3))}.tmhead-n{font-family:var(--font-display);font-weight:900;font-size:40px;letter-spacing:.03em;text-transform:uppercase;line-height:1}.tmhead-c{margin-top:8px}
+@media(max-width:700px){.tmhead{gap:12px;padding:10px 12px}.tmhead .tlogo{width:92px!important;height:92px!important}.tmhead-n{font-size:26px}}
 </style>
 
 <div class="app">
@@ -3189,7 +3191,7 @@ function renderTeams(){
   const chips=teams.map(t=>`<button class="chip" data-tt="${esc(t)}" aria-pressed="${t===S.tmTeam}">${imgGet(imgKeyLogo(t))?teamLogo(t,24):`<span class="rsw" style="background:${RADC[TMK(t)]||RADC.other}"></span>`}${esc(t)}</button>`).join(" ");
   const tabs=TMTABS.map(([k,l])=>`<button class="chip" data-tab="${k}" aria-pressed="${tab===k}">${l}${k==="roster"&&toCheck?` <span class="tcount" title="${toCheck} rows to double-check">${toCheck}</span>`:""}</button>`).join(" ");
   const body=tab==="compare"?radarPanel(R):tab==="roster"?rosterHtml(R):tab==="depth"?dcBar(R)+depthHtml(R):tab==="needs"?needsPanel(R):tab==="snapshot"?snapshotHtml(R):tab==="info"?infoHtml(R):overviewHtml(R,teams,stats);
-  wireTeams(`<div class="guide" style="max-width:1050px"><h2 class="pslh" style="margin-top:6px">Poonoos Shoodoo Loogue<img class="psllogo" src="${PSL_LOGO}" alt="PSL logo"></h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="group" style="margin:-2px 0 8px;align-items:center">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,56):""} ${logoControls(S.tmTeam)}</div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"||tab==="info"?"":activeLine(R)}${body}</div>`);
+  wireTeams(`<div class="guide" style="max-width:1050px"><h2 class="pslh" style="margin-top:6px">Poonoos Shoodoo Loogue<img class="psllogo" src="${PSL_LOGO}" alt="PSL logo"></h2><div class="group" style="margin-bottom:8px">${chips}</div><div class="tmhead">${imgGet(imgKeyLogo(S.tmTeam))?teamLogo(S.tmTeam,150):""}<div class="tmhead-t"><div class="tmhead-n">${esc(S.tmTeam)}</div><div class="tmhead-c">${logoControls(S.tmTeam)}</div></div></div><div class="group tmtabs" style="margin-bottom:10px">${tabs}</div>${tab==="depth"||tab==="snapshot"||tab==="info"?"":activeLine(R)}${body}</div>`);
 }
 /*DCDND*/
 /* drag and drop and click-to-pick in the starters and backups table and on the field */
