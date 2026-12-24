@@ -1355,7 +1355,7 @@ function secCollapse(r){ const dr=document.querySelector("#layer .drawer"); if(!
     if(x.id==="nt-sec"&&noteOf(r)) h.insertAdjacentHTML("beforeend",' <small style="text-transform:none;letter-spacing:0;font-weight:400">\u00b7 has a note</small>');
     const tg=()=>{ const shut=!x.classList.contains("shut"); apply(x,shut); st[k]=!shut; save(); };
     h.addEventListener("click",tg); h.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tg(); } }); });
-  if(secs.length){ const bar=document.createElement("div"); bar.className="secbar"; bar.innerHTML='<button class="btn" data-secall="open">Expand all</button> <button class="btn" data-secall="shut">Collapse all</button>'; secs[0].before(bar);
+  if(secs.length){ const bar=document.createElement("div"); bar.className="secbar"; bar.innerHTML='<button class="btn" data-secall="open">Expand all</button> <button class="btn" data-secall="shut">Collapse all</button>'; secs[0].before(bar); ["Scores","Sleeper and bust flags","Strengths and weaknesses","Draft and body"].map(t=>secs.find(x=>keyOf(x)===t)).filter(Boolean).reverse().forEach(x=>bar.after(x));
     bar.querySelectorAll("[data-secall]").forEach(b=>b.onclick=()=>{ const shut=b.dataset.secall==="shut"; secs.forEach(x=>{ apply(x,shut); st[keyOf(x)]=!shut; }); save(); }); } }
 function openPlayer(i){
   if(i<0) return rxOpenMan(i);
