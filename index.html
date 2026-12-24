@@ -516,6 +516,9 @@ td.num,.pill,.craps,.stat b,.rk{font-variant-numeric:tabular-nums}
 .rc-n2{font-size:12px;border-top:1px dashed var(--line);padding-top:6px}.rc-n2 summary{cursor:pointer;color:var(--muted);list-style:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-n2[open] summary{white-space:normal}
 
 @media(min-width:900px){.rcgrid.rows{grid-template-columns:1fr;gap:6px}.rcgrid.rows .rcard{display:grid;grid-template-columns:minmax(230px,1.3fr) minmax(230px,1fr) minmax(150px,.8fr) auto;align-items:center;gap:6px 14px;padding:8px 12px}.rcgrid.rows .rc-n2{grid-column:1/-1}.rcgrid.rows .rc-f{flex-direction:column;align-items:flex-end}}
+
+.sec.coll>h3{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}.sec.coll>h3::after{content:"\25BE";margin-left:auto;font-size:12px}.sec.coll.shut>h3{margin-bottom:0}.sec.coll.shut>h3::after{content:"\25B8"}.sec.shut>.secb{display:none}.sec.coll>h3:hover{color:var(--fg)}
+.secbar{display:flex;gap:6px;justify-content:flex-end;margin-top:14px}.secbar .btn{padding:3px 10px;font-size:12px}
 </style>
 
 <div class="app">
@@ -1341,6 +1344,19 @@ window.PISSDBG={raceZ:raceZ,act:r=>dndActual(r),ol:olFor,fl:flagsFor,rows:()=>RO
 const SCHLV={P4:"Power 4 / Notre Dame",G5:"Group of 5",FCS:"FCS",Small:"Small college / other"};
 function pnList(i){ const ids=[...document.querySelectorAll("#main tr[data-i]")].map(t=>+t.dataset.i).filter((v,k,a)=>a.indexOf(v)===k); if(ids.includes(i)) S.navList=ids; const L=S.navList||[]; const k=L.indexOf(i); return k<0?{p:-1,n:-1}:{p:k>0?L[k-1]:-1,n:k<L.length-1?L[k+1]:-1}; }
 function playerHash(r){ return "#p="+encodeURIComponent(r.name+"|"+r.draft_year); }
+const SECK="pissSecOpen.v1", SECDEF=[/^Scores$/,/^Sleeper and bust flags$/,/^Strengths and weaknesses$/,/^Draft and body$/,/^Comparable/];
+function secCollapse(r){ const dr=document.querySelector("#layer .drawer"); if(!dr) return; let st={}; try{ st=JSON.parse(localStorage.getItem(SECK)||"{}")||{}; }catch(e){}
+  const save=()=>{ try{ localStorage.setItem(SECK,JSON.stringify(st)); }catch(e){} };
+  const secs=[...dr.querySelectorAll(".sec")].filter(x=>x.firstElementChild&&x.firstElementChild.tagName==="H3");
+  const keyOf=x=>{ const h=x.firstElementChild, t=(h.childNodes[0]&&h.childNodes[0].textContent||h.textContent).trim(); return /^Comparable/.test(t)?"Comparable":t; };
+  const apply=(x,shut)=>{ x.classList.toggle("shut",shut); x.firstElementChild.setAttribute("aria-expanded",String(!shut)); };
+  secs.forEach(x=>{ const h=x.firstElementChild, k=keyOf(x), body=document.createElement("div"); body.className="secb"; while(h.nextSibling) body.appendChild(h.nextSibling); x.appendChild(body); x.classList.add("coll");
+    h.tabIndex=0; h.setAttribute("role","button"); const dflt=SECDEF.some(re=>re.test(k)); apply(x,k in st?!st[k]:!dflt);
+    if(x.id==="nt-sec"&&noteOf(r)) h.insertAdjacentHTML("beforeend",' <small style="text-transform:none;letter-spacing:0;font-weight:400">\u00b7 has a note</small>');
+    const tg=()=>{ const shut=!x.classList.contains("shut"); apply(x,shut); st[k]=!shut; save(); };
+    h.addEventListener("click",tg); h.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); tg(); } }); });
+  if(secs.length){ const bar=document.createElement("div"); bar.className="secbar"; bar.innerHTML='<button class="btn" data-secall="open">Expand all</button> <button class="btn" data-secall="shut">Collapse all</button>'; secs[0].before(bar);
+    bar.querySelectorAll("[data-secall]").forEach(b=>b.onclick=()=>{ const shut=b.dataset.secall==="shut"; secs.forEach(x=>{ apply(x,shut); st[keyOf(x)]=!shut; }); save(); }); } }
 function openPlayer(i){
   if(i<0) return rxOpenMan(i);
   S.sel=i; const r=ROWS[i]; const cp=comps(r); const pn=pnList(i);
@@ -1370,6 +1386,7 @@ function openPlayer(i){
      <div style="margin-top:8px">${cp.length?cp.map(c=>`<div class="comp" data-i="${c.o._i}"><div><b>${esc(c.o.name)}</b> <span class="dim">${c.o.draft_year} · #${c.o.consensus_rank??"–"} · ${esc(c.o.school||"")}</span></div><div class="sim" title="Similarity">${c.sim}%</div><div class="o">${outcome(c.o)}</div></div>`).join(""):'<div class="note">Not enough data to find comps.</div>'}</div>
      <div class="note" style="margin-top:6px">${S.compMode==="rank"?"Similarity uses draft rank, PFF grade, CRAPS score, RAS, weight and 40 time, compared within the same position.":"Similarity uses PFF position grade, weight, 40 time, height, RAS, vertical, broad jump, key metric, age, and grade trend, compared within the same position. Draft rank is not used, so comps can come from very different draft spots, and the average result is a weaker forecast than the projection."}</div></div>`;
   $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail">${h}</aside>`;
+  try{ secCollapse(r); }catch(e){}
   document.querySelectorAll("[data-dpt]").forEach(b=>b.onclick=()=>{ S.dtab=b.dataset.dpt; openPlayer(i); });
   { const go=j=>{ if(j<0) return; openPlayer(j); const tr=document.querySelector('#main tr[data-i="'+j+'"]'); if(tr&&tr.scrollIntoView) tr.scrollIntoView({block:"nearest"}); };
     $("#dv-prev").onclick=()=>go(pn.p); $("#dv-next").onclick=()=>go(pn.n);
