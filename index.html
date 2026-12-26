@@ -540,6 +540,7 @@ td.num,.pill,.craps,.stat b,.rk{font-variant-numeric:tabular-nums}
       <button id="v-teams" aria-pressed="false">PSL</button>
       <button id="v-league" aria-pressed="false">League</button>
       <button id="v-banners" aria-pressed="false">Banners</button>
+      <button id="v-leagues" aria-pressed="false">My leagues</button>
       <span class="morewrap"><button id="nav-more" aria-haspopup="true" aria-expanded="false" aria-pressed="false">More &#9662;</button>
       <div class="navmenu" id="nav-menu" role="menu" hidden>
       <button id="v-compare" aria-pressed="false">Compare</button>
@@ -691,7 +692,7 @@ function sync(){
   document.querySelectorAll("#g-class .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.cls)));
   document.querySelectorAll("#g-team .chip").forEach(b=>b.setAttribute("aria-pressed",String(teamHas(S.team,b.dataset.v))));
   document.querySelectorAll("#g-pos .chip").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===""?S.pos.size===0:S.pos.has(b.dataset.v))));
-  for(const v of ["home","banners","notes","players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
+  for(const v of ["home","banners","leagues","notes","players","board","mine","mock","compare","classes","value","teams","league","deep","guide","settings"]) $("#v-"+v).setAttribute("aria-pressed",String(S.view===v));
   { const mv=["compare","notes","classes","value","guide","settings"], nm=$("#nav-more"); if(nm){ const on=mv.includes(S.view); nm.setAttribute("aria-pressed",String(on)); nm.innerHTML=(on?$("#v-"+S.view).textContent:"More")+" &#9662;"; } }
   try{ navPaint(); }catch(e){}
   const filt=S.view==="players"||S.view==="board";
@@ -1386,6 +1387,7 @@ function openPlayer(i){
      <div style="margin-top:8px">${cp.length?cp.map(c=>`<div class="comp" data-i="${c.o._i}"><div><b>${esc(c.o.name)}</b> <span class="dim">${c.o.draft_year} · #${c.o.consensus_rank??"–"} · ${esc(c.o.school||"")}</span></div><div class="sim" title="Similarity">${c.sim}%</div><div class="o">${outcome(c.o)}</div></div>`).join(""):'<div class="note">Not enough data to find comps.</div>'}</div>
      <div class="note" style="margin-top:6px">${S.compMode==="rank"?"Similarity uses draft rank, PFF grade, CRAPS score, RAS, weight and 40 time, compared within the same position.":"Similarity uses PFF position grade, weight, 40 time, height, RAS, vertical, broad jump, key metric, age, and grade trend, compared within the same position. Draft rank is not used, so comps can come from very different draft spots, and the average result is a weaker forecast than the projection."}</div></div>`;
   $("#layer").innerHTML=`<div class="scrim" id="scrim"></div><aside class="drawer" role="dialog" aria-label="Player detail">${h}</aside>`;
+  try{ lgqDrawer(r); }catch(e){}
   try{ secCollapse(r); }catch(e){}
   document.querySelectorAll("[data-dpt]").forEach(b=>b.onclick=()=>{ S.dtab=b.dataset.dpt; openPlayer(i); });
   { const go=j=>{ if(j<0) return; openPlayer(j); const tr=document.querySelector('#main tr[data-i="'+j+'"]'); if(tr&&tr.scrollIntoView) tr.scrollIntoView({block:"nearest"}); };
@@ -1761,7 +1763,7 @@ const TROPHY_IMG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAG0AAACqCAYAAACn
 const trophyImg=h=>`<img src="${TROPHY_IMG}" alt="" aria-hidden="true" style="height:${h||52}px;width:auto;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">`;
 function bannerTitles(team){ return bannerData().filter(b=>b.team===team).length; }
 /* ---------- sections and sub-pages ---------- */
-const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"],["banners","Banners"]]]];
+const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"],["banners","Banners"],["leagues","My leagues"]]]];
 const SUBK="pissSub.v1";
 function secOf(v){ for(const [k,,L] of SECS){ if(k===v||L.some(x=>x[0]===v)) return k; } return ""; }
 function subLast(){ try{ return JSON.parse(localStorage.getItem(SUBK)||"{}")||{}; }catch(e){ return {}; } }
@@ -4180,7 +4182,61 @@ function addTopScroll(){
   try{ new MutationObserver(go).observe(document.getElementById("main"),{childList:true,subtree:true}); }catch(e){}
   window.addEventListener("resize",go); setTimeout(go,500); })();
 const SCRMEM={}; let SCRPV=""; window.addEventListener("scroll",()=>{ if(SCRPV&&!S._navTop) SCRMEM[SCRPV]=window.scrollY; },{passive:true});
-function render(){ S.rm=(S.view==="mock"&&S.mockMode!=="room")?S.rmL:S.rmS; const viewChanged=SCRPV!==S.view; SCRPV=S.view; if(viewChanged) S._restore=SCRMEM[S.view]||0; if(S.dnd) dndEnsure(); sync(); ({home:renderHome,banners:renderBanners,notes:renderNotes,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} if(viewChanged){ const y=S._restore||0; requestAnimationFrame(()=>window.scrollTo(0,y)); } }
+
+/* ===== Private leagues (Supabase step 8) ===== */
+const LGQ_ACT="pissActiveLeague.v1";
+S.LG={mine:[],teams:[],rosters:[],loaded:false,busy:false,msg:"",active:null};
+function sbUid(){ const s=sbSess(); if(!s) return null; if(s.uid) return s.uid; try{ return JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub; }catch(e){ return null; } }
+async function lgqApi(path,opt){ const r=await sbAuthed("/rest/v1/"+path,opt); const t=await r.text(); let j=null; try{ j=t?JSON.parse(t):null; }catch(e){} if(!r.ok) throw new Error((j&&(j.message||j.hint||j.error))||("Request failed ("+r.status+")")); return j; }
+async function lgqLoad(){ const uid=sbUid(); if(!sbSess()||!uid){ S.LG.mine=[]; S.LG.teams=[]; S.LG.rosters=[]; S.LG.loaded=true; return; }
+  const m=await lgqApi("league_members?select=league_id,team_name,team_color,role,leagues(name,invite_code,max_members,roster_limit)&user_id=eq."+uid+"&order=joined_at");
+  S.LG.mine=m||[]; let a=null; try{ a=localStorage.getItem(LGQ_ACT); }catch(e){}
+  if(!S.LG.mine.some(x=>x.league_id===a)) a=S.LG.mine[0]?S.LG.mine[0].league_id:null; S.LG.active=a;
+  await lgqLoadLeague(); S.LG.loaded=true; }
+async function lgqLoadLeague(){ const a=S.LG.active; if(!a){ S.LG.teams=[]; S.LG.rosters=[]; return; }
+  const [t,r]=await Promise.all([lgqApi("league_members?select=user_id,team_name,team_color,role&league_id=eq."+a),lgqApi("league_rosters?select=player_key,user_id&league_id=eq."+a+"&limit=5000")]);
+  S.LG.teams=t||[]; S.LG.rosters=r||[]; }
+function lgqSync(){ const u=sbUid(); if(S.LG.uid!==u) S.LG={mine:[],teams:[],rosters:[],loaded:false,busy:false,msg:"",active:null,uid:u}; }
+function lgqEnsure(){ lgqSync(); if(S.LG.loaded||S.LG.busy) return Promise.resolve(); S.LG.busy=true; return lgqLoad().catch(e=>{ S.LG.msg=e.message; S.LG.loaded=true; }).finally(()=>{ S.LG.busy=false; }); }
+function lgqMyTeam(){ const uid=sbUid(); return S.LG.teams.find(t=>t.user_id===uid)||null; }
+function lgqOwnerOf(key){ const x=S.LG.rosters.find(r=>r.player_key===key); return x?S.LG.teams.find(t=>t.user_id===x.user_id)||{team_name:"another team",user_id:x.user_id}:null; }
+function lgqCur(){ return S.LG.mine.find(x=>x.league_id===S.LG.active)||null; }
+async function lgqAdd(r){ const key=r.name+"|"+r.draft_year; await lgqApi("league_rosters",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify([{league_id:S.LG.active,player_key:key,user_id:sbUid()}])}); await lgqLoadLeague(); }
+async function lgqDrop(key){ await lgqApi("league_rosters?league_id=eq."+S.LG.active+"&player_key=eq."+encodeURIComponent(key),{method:"DELETE",headers:{Prefer:"return=minimal"}}); await lgqLoadLeague(); }
+function lgqDrawer(r){ if(!sbSess()) return; lgqSync(); const dr=document.querySelector("#layer .drawer"), anchor=dr&&dr.querySelector(".addsec"); if(!anchor) return;
+  const box=document.createElement("div"); box.className="lgqbox"; anchor.after(box);
+  const paint=()=>{ const cur=lgqCur(); if(!cur){ box.innerHTML=S.LG.loaded&&!S.LG.mine.length?"":""; box.style.display=S.LG.mine.length?"":"none"; return; } box.style.display="";
+    const key=r.name+"|"+r.draft_year, own=lgqOwnerOf(key), uid=sbUid(), mine=own&&own.user_id===uid;
+    box.innerHTML=`<div class="addrow"><span class="dim" style="font-size:12px">${esc(cur.leagues.name)} \u00b7 ${esc(cur.team_name)}</span> ${mine?'<button class="btn" id="lgq-do" data-a="drop">Remove from my team</button>':own?'<span class="tag">On '+esc(own.team_name)+'</span>':'<button class="btn primary" id="lgq-do" data-a="add">Add to my team</button>'}<span class="note" id="lgq-m"></span></div>`;
+    const b=box.querySelector("#lgq-do"); if(b) b.onclick=async()=>{ b.disabled=true; try{ if(b.dataset.a==="add") await lgqAdd(r); else await lgqDrop(key); }catch(e){ box.querySelector("#lgq-m").textContent=e.message; b.disabled=false; return; } paint(); }; };
+  if(S.LG.loaded) paint(); else lgqEnsure().then(paint); }
+function renderLeagues(){ const sess=sbSess(); lgqSync(); const hd=`<h2 class="pslh" style="margin-top:6px">My leagues<img class="psllogo" src="${PSL_LOGO}" alt="PSL logo"></h2>`;
+  if(!sess){ $("#main").innerHTML=`<div class="guide" style="max-width:900px">${hd}<p>Private leagues let you build your own shadow team from the players on this site, away from the original three teams. Sign in (top right) with the account you were invited with, then come back here to create a league or join one with an invite code.</p></div>`; return; }
+  if(!S.LG.loaded){ $("#main").innerHTML=`<div class="guide" style="max-width:900px">${hd}<p class="note">Loading your leagues\u2026</p></div>`; lgqEnsure().then(()=>{ if(S.view==="leagues") renderLeagues(); }); return; }
+  const cur=lgqCur(), uid=sbUid(), cnt={}; S.LG.rosters.forEach(x=>{ cnt[x.user_id]=(cnt[x.user_id]||0)+1; });
+  const mineRows=S.LG.rosters.filter(x=>x.user_id===uid).map(x=>({k:x.player_key,r:KEYIDX[x.player_key]})), order=["QB","RB","WR","TE","OT","IOL","EDGE","DL","LB","CB","S","K","P"];
+  mineRows.sort((a,b)=>{ const i=order.indexOf(a.r&&a.r.position),j=order.indexOf(b.r&&b.r.position); return (i<0?99:i)-(j<0?99:j)||((b.r&&b.r.proj_y3)||0)-((a.r&&a.r.proj_y3)||0); });
+  const frm=(id,title,btn,withName)=>`<div class="panel" style="margin-top:12px"><h3>${title}</h3><div class="addrow" style="flex-wrap:wrap;gap:6px">${withName==="code"?`<input id="${id}-code" placeholder="Invite code" style="max-width:150px" autocomplete="off">`:`<input id="${id}-name" placeholder="League name" style="max-width:200px" maxlength="60">`}<input id="${id}-team" placeholder="Your team name" style="max-width:200px" maxlength="40"><input id="${id}-col" type="color" value="#1d3557" title="Team color" style="width:44px;padding:0"><button class="btn primary" id="${id}-go">${btn}</button></div></div>`;
+  $("#main").innerHTML=`<div class="guide" style="max-width:1000px">${hd}${S.LG.msg?`<div class="note" style="color:#b0452e">${esc(S.LG.msg)}</div>`:""}
+   ${S.LG.mine.length?`<div class="group" style="margin:8px 0">${S.LG.mine.map(x=>`<button class="chip" data-lgq="${x.league_id}" aria-pressed="${x.league_id===S.LG.active}">${esc(x.leagues.name)}</button>`).join(" ")}</div>`:'<p class="note">You are not in a league yet. Create one (managers only) or join with an invite code.</p>'}
+   ${cur?`<div class="panel"><h3>${esc(cur.leagues.name)}</h3><div class="addrow" style="flex-wrap:wrap;gap:8px"><span>Your team: <b>${esc(cur.team_name)}</b> <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${esc(cur.team_color)};vertical-align:-1px"></span></span><span class="dim" style="margin-left:14px">Invite code: <b id="lgq-code" style="color:var(--fg);user-select:all">${esc(cur.leagues.invite_code)}</b></span><button class="btn" id="lgq-copy">Copy</button>${cur.role==="owner"?'<button class="btn" id="lgq-newcode">New code</button>':""}<button class="btn" id="lgq-leave">Leave league</button></div>
+     <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Team</th><th class="num">Players</th><th>Role</th><th></th></tr></thead><tbody>${S.LG.teams.map(t=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(t.team_color)};margin-right:6px"></span>${esc(t.team_name)}${t.user_id===uid?' <small class="dim">(you)</small>':""}</td><td class="num">${cnt[t.user_id]||0} / ${cur.leagues.roster_limit}</td><td>${esc(t.role)}</td><td>${cur.role==="owner"&&t.user_id!==uid?`<button class="btn" data-lgrm="${t.user_id}">Remove</button>`:""}</td></tr>`).join("")}</tbody></table></div></div>
+     <div class="panel" style="margin-top:12px"><h3>My team: ${esc(cur.team_name)} (${mineRows.length})</h3>${mineRows.length?`<div class="tablewrap"><table><thead><tr><th>Player</th><th>Pos</th><th>Class</th><th class="num">Year 3</th><th></th></tr></thead><tbody>${mineRows.map(x=>x.r?`<tr data-i="${x.r._i}"><td class="name">${esc(x.r.name)}<small>${esc(x.r.school||"")}</small></td><td>${esc(x.r.position)}</td><td>${x.r.draft_year}</td><td class="num">${pv(x.r.proj_y3)}</td><td><button class="btn" data-lgdrop="${esc(x.k)}">Remove</button></td></tr>`:`<tr><td>${esc(x.k.split("|")[0])}</td><td colspan="3" class="dim">not in the player data</td><td><button class="btn" data-lgdrop="${esc(x.k)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="note">No players yet. Open any player on the Players tab and press "Add to my team".</p>'}</div>`:""}
+   ${SBST.mgr?frm("lgc","Create a league","Create","name"):""}${frm("lgj","Join a league","Join","code")}</div>`;
+  const q2=(sel,fn)=>document.querySelectorAll("#main "+sel).forEach(fn), say=m=>{ S.LG.msg=m||""; };
+  const act=async f=>{ try{ say(""); await f(); }catch(e){ say(e.message); } renderLeagues(); };
+  q2("[data-lgq]",b=>b.onclick=()=>act(async()=>{ S.LG.active=b.dataset.lgq; try{ localStorage.setItem(LGQ_ACT,S.LG.active); }catch(e){} await lgqLoadLeague(); }));
+  q2("[data-lgdrop]",b=>b.onclick=e=>{ e.stopPropagation(); act(()=>lgqDrop(b.dataset.lgdrop)); });
+  q2("tbody tr[data-i]",tr=>tr.onclick=()=>openPlayer(+tr.dataset.i));
+  q2("[data-lgrm]",b=>b.onclick=()=>{ if(!confirm("Remove this team and its players from the league?")) return; act(async()=>{ await lgqApi("league_members?league_id=eq."+S.LG.active+"&user_id=eq."+b.dataset.lgrm,{method:"DELETE",headers:{Prefer:"return=minimal"}}); await lgqLoadLeague(); }); });
+  const cp=$("#lgq-copy"); if(cp) cp.onclick=()=>{ try{ navigator.clipboard.writeText(cur.leagues.invite_code); cp.textContent="Copied"; }catch(e){} };
+  const nc=$("#lgq-newcode"); if(nc) nc.onclick=()=>{ if(!confirm("The old invite code will stop working. Continue?")) return; act(async()=>{ await lgqApi("rpc/new_invite_code",{method:"POST",body:JSON.stringify({p_league:S.LG.active})}); await lgqLoad(); }); };
+  const lv=$("#lgq-leave"); if(lv) lv.onclick=()=>{ if(!confirm("Leave this league? Your team and its players will be removed.")) return; act(async()=>{ await lgqApi("league_members?league_id=eq."+S.LG.active+"&user_id=eq."+uid,{method:"DELETE",headers:{Prefer:"return=minimal"}}); S.LG.active=null; await lgqLoad(); }); };
+  const gc=$("#lgc-go"); if(gc) gc.onclick=()=>act(async()=>{ const n=$("#lgc-name").value.trim(), t=$("#lgc-team").value.trim(); if(n.length<2||t.length<2) throw new Error("Give the league and your team a name (2+ letters)."); const j=await lgqApi("rpc/create_league",{method:"POST",body:JSON.stringify({p_name:n,p_team:t,p_color:$("#lgc-col").value})}); const id=j&&j[0]&&j[0].league_id; if(id){ try{ localStorage.setItem(LGQ_ACT,id); }catch(e){} } await lgqLoad(); });
+  const gj=$("#lgj-go"); if(gj) gj.onclick=()=>act(async()=>{ const c=$("#lgj-code").value.trim(), t=$("#lgj-team").value.trim(); if(!c) throw new Error("Enter the invite code."); if(t.length<2) throw new Error("Give your team a name (2+ letters)."); const id=await lgqApi("rpc/join_league",{method:"POST",body:JSON.stringify({p_code:c,p_team:t,p_color:$("#lgj-col").value})}); if(id){ try{ localStorage.setItem(LGQ_ACT,id); }catch(e){} } await lgqLoad(); });
+}
+
+function render(){ S.rm=(S.view==="mock"&&S.mockMode!=="room")?S.rmL:S.rmS; const viewChanged=SCRPV!==S.view; SCRPV=S.view; if(viewChanged) S._restore=SCRMEM[S.view]||0; if(S.dnd) dndEnsure(); sync(); ({home:renderHome,banners:renderBanners,notes:renderNotes,players:renderPlayers,board:renderBoard,mine:renderMine,mock:renderMock,compare:renderCompare,classes:renderClasses,value:renderValue,teams:renderTeams,league:renderLeague,leagues:renderLeagues,deep:renderDeep,guide:renderGuide,settings:renderSettings})[S.view](); markRostered(); try{ homeRemember(); }catch(e){} if(viewChanged){ const y=S._restore||0; requestAnimationFrame(()=>window.scrollTo(0,y)); } }
 (function(){ const nm=$("#nav-more"), mn=$("#nav-menu"); const close=()=>{ mn.hidden=true; nm.setAttribute("aria-expanded","false"); };
   nm.onclick=e=>{ e.stopPropagation(); if(!mn.hidden) return close(); const r=nm.getBoundingClientRect(); mn.hidden=false; mn.style.top=(r.bottom+4)+"px"; const w=mn.offsetWidth; mn.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; nm.setAttribute("aria-expanded","true"); };
   mn.addEventListener("click",close); document.addEventListener("click",e=>{ if(!mn.hidden&&!mn.contains(e.target)) close(); }); document.addEventListener("keydown",e=>{ if(e.key==="Escape") close(); }); window.addEventListener("resize",close); })();
@@ -4198,6 +4254,7 @@ $("#v-classes").onclick=()=>{S.view="classes";closeDrawer();render();};
 $("#v-value").onclick=()=>{S.view="value";closeDrawer();render();};
 $("#v-teams").onclick=()=>{S.view="teams";closeDrawer();render();};
 $("#v-banners").onclick=()=>{S.view="banners";closeDrawer();render();};
+$("#v-leagues").onclick=()=>{S.view="leagues";closeDrawer();render();};
 $("#v-league").onclick=()=>{S.view="league";closeDrawer();render();};
 $("#v-deep").onclick=()=>{S.view="deep";closeDrawer();render();};
 $("#v-guide").onclick=()=>{S.view="guide";closeDrawer();render();};
