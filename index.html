@@ -533,6 +533,7 @@ body.lgm.lgro #tm-edit,body.lgm.lgro #tm-undo,body.lgm.lgro #tm-redo,body.lgm.lg
       <button id="s-players" aria-pressed="false">Players</button>
       <button id="s-draft" aria-pressed="false">Draft</button>
       <button id="s-psl" aria-pressed="false">PSL</button>
+      <button id="s-lg" aria-pressed="false">Leagues</button>
     </div>
     <div class="tabs" id="oldtabs" aria-hidden="true">
       <button id="v-home" aria-pressed="false">Home</button>
@@ -1767,9 +1768,9 @@ const TROPHY_IMG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAG0AAACqCAYAAACn
 const trophyImg=h=>`<img src="${TROPHY_IMG}" alt="" aria-hidden="true" style="height:${h||52}px;width:auto;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">`;
 function bannerTitles(team){ return bannerData().filter(b=>b.team===team).length; }
 /* ---------- sections and sub-pages ---------- */
-const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"],["banners","Banners"],["leagues","My leagues"]]]];
+const SECS=[["home","Home",[]],["players","Players",[["players","Browse"],["deep","Deep dive"],["compare","Compare"],["classes","Classes"],["value","Sleepers/busts"]]],["draft","Draft",[["board","Big board"],["mine","My boards"],["mock","Mock draft"],["notes","Notes"]]],["psl","PSL",[["teams","Teams"],["league","League"],["banners","Banners"]]],["lg","Leagues",[["leagues","My leagues"]]]];
 const SUBK="pissSub.v1";
-function secOf(v){ for(const [k,,L] of SECS){ if(k===v||L.some(x=>x[0]===v)) return k; } return ""; }
+function secOf(v){ if(S.lgMode&&v==="teams") return "lg"; for(const [k,,L] of SECS){ if(k===v||L.some(x=>x[0]===v)) return k; } return ""; }
 function subLast(){ try{ return JSON.parse(localStorage.getItem(SUBK)||"{}")||{}; }catch(e){ return {}; } }
 function navGo(view){ const b=document.getElementById("v-"+view); if(b) b.click(); }
 function navPaint(){ const cur=secOf(S.view);
