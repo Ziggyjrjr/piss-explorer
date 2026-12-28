@@ -3147,7 +3147,7 @@ const rxNum=v=>{ if(v===""||v==null) return null; const n=+v; return isNaN(n)?nu
 function rxMan(sp){ const o=rxNum(sp.ovr); const r={name:sp.name,position:sp.pos||"WR",school:sp.school||"",draft_year:rxNum(sp.year),age:rxNum(sp.age),madden_ovr:o,madden_last_ovr:null,proj_y1:rxNum(sp.p1),proj_y2:rxNum(sp.p2),proj_y3:rxNum(sp.p3),prospect_grade:null,consensus_rank:null,manual:true,_i:-(MANR.length+2)}; MANR.push(r); return r; }
 const ST_LIM={A:53,P:17}, ST_NAME={A:"Active roster",P:"Practice squad",R:"Reserve"};
 const e_st=(e,k)=>(e&&e.st&&e.st[k])||undefined;
-const rxSt=x=>x.st||(x.unit==="Practice squad"?"P":"A"), rxStKey=x=>x.aid||x.pk||x.name;
+const rxSt=x=>x.st||"R", rxStKey=x=>x.aid||x.pk||x.name;
 function rxApply(base){
   MANR=[]; const E=rxGet(), out=[];
   for(const b of base){ const e=E[b.team]; if(e&&(e.rem||[]).includes(b.name)) continue; const x=Object.assign({},b,{man:undefined});
