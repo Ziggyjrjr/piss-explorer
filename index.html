@@ -2993,6 +2993,30 @@ function rkTable(R,g){ const m=rkModel(R,S.tmTeam,null,g), E=!!S.tmEdit, rows=m.
     return `<tr class="${E?"rkrow":""}" ${E?`data-c="${id}" ${r.name?'draggable="true" title="Drag to reorder"':""}`:""}><td><b>${lab(r)}</b></td>${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
   const add=E?`<tr class="rkrow" data-c="rk§${g}§${rows.length}"><td class="dim">${g}${rows.length+1}</td><td class="rkc dce" data-rk="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td><td></td>${S.dnd?"":"<td></td>"}<td></td><td></td></tr>`:"";
   return `<h3 style="margin:12px 0 4px">${RKN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th>${E?"<th></th>":""}</tr></thead><tbody>${body}${add}</tbody></table></div>`; }
+/* ---------- per-spot depth lists for OL, EDGE, LB, S: each starting spot has its own starter and backups ---------- */
+const SLG=["OL","EDGE","LB","S"], SLN={OL:"Offensive line",EDGE:"Edge rushers",LB:"Linebackers",S:"Safeties"};
+const slN=x=>String(x).toUpperCase().replace(/[\s\-_]/g,"");
+function slotModel(R,team,w,g){ w=w||dcWork(team); const eff=effStarters(R,team,w), xs=xAssign(R,team,w), bm=dcMap(R,team);
+  let st=eff.filter(n=>dgOf(n.slot)===g); if(g==="OL") st=st.slice().sort((p,q)=>(OLORD[slN(p.slot)]??9)-(OLORD[slN(q.slot)]??9));
+  const lists=st.map(n=>({n,label:dcLabel(n.slot,n.unit,eff),rows:[]})), extras=[];
+  const mapX=x=>{ const k=slN(x.slot); if(g==="OL"&&/^C\d*$/.test(k)) return lists.find(l=>/^C\d*$/.test(slN(l.n.slot))); if(g==="S"&&k==="S3") return lists[0]; if(g==="S"&&k==="S4") return lists[1]; return null; };
+  xs.filter(x=>dgOf(x.slot)===g).forEach(x=>{ const l=mapX(x); if(l) l.nx=(l.nx||[]).concat([x]); else extras.push(x); });
+  lists.forEach(l=>{ const n=l.n, seen=new Set(); const add=(o,name,y)=>{ if(name){ if(seen.has(name)) return; seen.add(name); } l.rows.push(Object.assign(o,{name:name||null,y:y||null,r:y&&y.m?y.m.r:null})); };
+    add({kind:"s",nk:n.nk,i:0},n.rid>=0&&R[n.rid]?R[n.rid].name:null,n.rid>=0?R[n.rid]:null);
+    (l.nx||[]).forEach(x=>add({kind:"x",nk:x.nk,i:0,auto:x.src==="auto",x},x.y?x.y.name:null,x.y));
+    const b=w.bk[n.nk]||[]; for(let i=0;i<2;i++){ const nm=b[i]&&b[i]!==n.name?b[i]:null; if(nm||S.tmEdit) add({kind:"b",nk:n.nk,i},nm,nm?bm.get(nm):null); } });
+  return {lists,extras}; }
+function slotTable(R,g){ const m=slotModel(R,S.tmTeam,null,g), E=!!S.tmEdit; if(!m.lists.length&&!m.extras.length) return "";
+  const nums=r=>S.dnd?`<td class="num">${r?dch(r):"–"}</td>`:`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td><td class="num hm">${r?pv(r.proj_y3):"–"}</td>`;
+  const pc=(r,name)=>r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>');
+  const ec=(id,r,name)=>name||r?`<td class="dcc" data-c="${id}"><span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<small class="dim">${esc(r.position)}</small>`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`;
+  const body=m.lists.map(l=>{ let k=0; return `<tr class="grp"><td colspan="6" style="background:var(--surface-2,#0001);font-weight:700;padding:6px 10px">${esc(l.label)}</td></tr>`+l.rows.map(r=>{ const filled=!!r.name; if(filled) k++;
+      const lab=filled?(k===1?`<b>${esc(l.label)}</b>`:esc(l.label)+" · "+k):'<span class="dim">–</span>', role=r.kind==="s"?"Starter":"Backup";
+      if(r.kind==="x") return `<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+r.nk?"picked":""}" ${E?`data-xk="${esc(r.nk)}" data-c="${esc(r.nk)}§x§0"`:""}><td>${lab}</td><td>${r.r?(E?`<span class="dcp" draggable="true" data-c="${esc(r.nk)}§x§0">${esc(r.r.name)}</span> <small class="dim">${esc(r.r.position)}</small>`:pc(r.r)):'<span class="dim">nobody available</span>'}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(r.r)}<td class="hm dim">${role}</td></tr>`;
+      const id=esc(r.nk)+"§"+r.kind+"§"+r.i;
+      return `<tr><td>${lab}</td>${E?ec(id,r.r,r.name):`<td>${pc(r.r,r.name)}</td>`}${nums(r.r)}<td class="hm dim">${role}</td></tr>`; }).join(""); }).join("");
+  const ex=m.extras.length?`<tr class="grp"><td colspan="6" style="background:var(--surface-2,#0001);font-weight:700;padding:6px 10px">Extra depth (not tied to one spot)</td></tr>`+m.extras.map(x=>`<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+x.nk?"picked":""}" ${E?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td>${esc(x.label)}</td><td>${x.r?(E?`<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(x.r.name)}</span> <small class="dim">${esc(x.r.position)}</small>`:pc(x.r)):'<span class="dim">'+(x.empty?"empty":"nobody available")+"</span>"}${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(x.r)}<td class="hm dim">Backup</td></tr>`).join(""):"";
+  return `<h3 style="margin:12px 0 4px">${SLN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th></tr></thead><tbody>${body}${ex}</tbody></table></div>`; }
 function dvLoad(){ if(S.dvOk) return; S.dvOk=1; try{ const o=JSON.parse(localStorage.getItem(DVK)||"{}"); S.tmDV=o.v||"field"; S.tmDP=o.p||""; }catch(e){ S.tmDV="field"; S.tmDP=""; } }
 function dvSave(){ try{ localStorage.setItem(DVK,JSON.stringify({v:S.tmDV,p:S.tmDP})); }catch(e){} }
 function listHtml(R){
@@ -3013,7 +3037,7 @@ function listHtml(R){
     const nm={QB:"Quarterbacks",RB:"Running backs",FB:"Fullbacks",WR:"Wide receivers",TE:"Tight ends",OL:"Offensive line",EDGE:"Edge rushers",DT:"Defensive tackles",LB:"Linebackers",CB:"Cornerbacks",S:"Safeties",K:"Kickers",P:"Punters"}[k]||k;
     return `<h3 style="margin:12px 0 4px">${nm}</h3><div class="tablewrap"><table><thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`; };
   const keys=(sel?sel[2]:DVG.flatMap(g=>g[2])).filter(k=>G[k]);
-  return chips+(keys.map(k=>RKG[k]?rkTable(R,k):tbl(k)).join("")||'<div class="note">Nobody on the depth chart for this position.</div>')+`<div class="note" style="margin-top:6px">Like Madden, QB, RB, TE, WR, CB and DT are one ordered list: first is 1, second is 2. The other spots keep their slot names, with everyone behind the starters numbered next up first, then backups. Players on the roster but not on the depth chart are numbered on the Roster tab.${E?" Click a cell to choose a player, or drag a name onto another cell to move or swap him.":""}</div>`; }
+  return chips+(keys.map(k=>RKG[k]?rkTable(R,k):SLG.includes(k)?slotTable(R,k):tbl(k)).join("")||'<div class="note">Nobody on the depth chart for this position.</div>')+`<div class="note" style="margin-top:6px">Like Madden, QB, RB, TE, WR, CB and DT are one ordered list: first is 1, second is 2. The other spots keep their slot names, with everyone behind the starters numbered next up first, then backups. Players on the roster but not on the depth chart are numbered on the Roster tab.${E?" Click a cell to choose a player, or drag a name onto another cell to move or swap him.":""}</div>`; }
 function depthHtml(R){
   const list=effStarters(R,S.tmTeam); S._eff=list;
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px;--tc:${tcol(TMK(S.tmTeam))||"#888"}">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
@@ -3409,10 +3433,14 @@ function rosterHtml(R){
   const dl={}; { const gs={}; asg.forEach((a,id)=>{ if(!R[id]||R[id].team!==S.tmTeam) return; const g=gOf(a.slot); (gs[g]||(gs[g]={n:0,list:[]})); if(a.role===0) gs[g].n++; else gs[g].list.push({id,a}); });
     const rkL={}; for(const g of Object.keys(RKG)){ const m=rkModel(R,S.tmTeam,null,g); m.rows.forEach(r=>{ if(r.y){ dl[r.y.id]=g+(r.idx+1); rkL[r.y.id]=r.kind; } });
       gs[g]=gs[g]||{n:0,list:[]}; gs[g].n=m.rows.length; gs[g].list=[]; gs[g].k=0; }
+    for(const g of SLG){ const m=slotModel(R,S.tmTeam,null,g), done=new Set(); asg.forEach((a,id)=>{ if(a.role===0) done.add(id); });
+      m.lists.forEach(l=>{ let k=1; l.rows.forEach(r=>{ if(!r.name||!r.y) return; k++; if(r.kind==="s"||done.has(r.y.id)) return; done.add(r.y.id); dl[r.y.id]=l.label+" · "+(k-1+0); }); });
+      m.extras.forEach(x=>{ if(x.y&&!done.has(x.y.id)){ done.add(x.y.id); dl[x.y.id]=x.label; } });
+      gs[g]=gs[g]||{n:0,list:[]}; gs[g].list=[]; gs[g].n=0; gs[g].k=0; }
     S._rkL=rkL;
     const PG={OT:"OL",IOL:"OL",DL:"DT"}, bench=[]; R.forEach(x=>{ if(x.team===S.tmTeam&&x.m&&!asg.has(x.id)){ const p=x.m.r.position, g=PG[p]||p; bench.push({id:x.id,g,v:mval(x.m.r)??x.m.r.proj_y3??0}); } });
     for(const g of Object.keys(gs)) gs[g].list.sort((p,q)=>p.a.role-q.a.role||p.a.ord-q.a.ord).forEach((o,i)=>{ dl[o.id]=g+(gs[g].n+i+1); gs[g].k=(gs[g].k||0)+1; });
-    bench.sort((a,b)=>b.v-a.v).forEach(o=>{ const g=gs[o.g]||(gs[o.g]={n:0,list:[],k:0}); g.k=(g.k||0)+1; dl[o.id]=o.g+(g.n+g.k); }); }
+    bench.sort((a,b)=>b.v-a.v).forEach(o=>{ if(SLG.includes(o.g)){ dl[o.id]=o.g+" bench"; return; } const g=gs[o.g]||(gs[o.g]={n:0,list:[],k:0}); g.k=(g.k||0)+1; dl[o.id]=o.g+(g.n+g.k); }); }
   const posOf=x=>x.m?x.m.r.position:"";
   let rows=team.filter(x=>(!S.tmSt||rxSt(x)===S.tmSt)&&(!grp||grp[2].includes(posOf(x))));
   const UO=TM_UNITS.slice(1), rk=x=>{ const a=asg.get(x.id), r=a?a.role:3; return [UO.indexOf(au(x)),r,r>=1?(pi(x)+1)*100+(parseInt((String(dl[x.id]||"").match(/\d+$/)||[0])[0])||0):a.ord]; };
