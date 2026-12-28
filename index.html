@@ -3147,7 +3147,7 @@ const rxNum=v=>{ if(v===""||v==null) return null; const n=+v; return isNaN(n)?nu
 function rxMan(sp){ const o=rxNum(sp.ovr); const r={name:sp.name,position:sp.pos||"WR",school:sp.school||"",draft_year:rxNum(sp.year),age:rxNum(sp.age),madden_ovr:o,madden_last_ovr:null,proj_y1:rxNum(sp.p1),proj_y2:rxNum(sp.p2),proj_y3:rxNum(sp.p3),prospect_grade:null,consensus_rank:null,manual:true,_i:-(MANR.length+2)}; MANR.push(r); return r; }
 const ST_LIM={A:53,P:17}, ST_NAME={A:"Active roster",P:"Practice squad",R:"Reserve"};
 const e_st=(e,k)=>(e&&e.st&&e.st[k])||undefined;
-const rxSt=x=>x.st||"R", rxStKey=x=>x.aid||x.pk||x.name;
+const rxSt=x=>x.st||(x.unit==="Practice squad"?"P":"A"), rxStKey=x=>x.aid||x.pk||x.name;
 function rxApply(base){
   MANR=[]; const E=rxGet(), out=[];
   for(const b of base){ const e=E[b.team]; if(e&&(e.rem||[]).includes(b.name)) continue; const x=Object.assign({},b,{man:undefined});
@@ -3304,11 +3304,14 @@ function stAuto(team){ const rows=S.rost.filter(x=>x.team===team).map(x=>({x,v:x
   const set={}; rows.forEach((o,i)=>{ set[rxStKey(o.x)]=i<ST_LIM.A?"A":i<ST_LIM.A+ST_LIM.P?"P":"R"; });
   if(S.lgMode){ const t=S.lgMode.map[team]; if(!t||t.user_id!==sbUid()) return; const m=S.lgMode.stAll[t.user_id]={}; rows.forEach(o=>{ m[o.x.pk]=set[rxStKey(o.x)]; o.x.st=m[o.x.pk]; }); dcTeam(team).st=m; dcPersist(); return; }
   rxEdit(team,e=>{ e.st=set; }); }
+function stUnset(team){ const rows=S.rost.filter(x=>x.team===team&&!x.st); if(!rows.length) return 0;
+  if(S.lgMode){ const t=S.lgMode.map[team]; if(!t||t.user_id!==sbUid()) return 0; const m=S.lgMode.stAll[t.user_id]=S.lgMode.stAll[t.user_id]||{}; rows.forEach(x=>{ m[x.pk]="R"; x.st="R"; }); dcTeam(team).st=m; dcPersist(); return rows.length; }
+  rxEdit(team,e=>{ e.st=e.st||{}; rows.forEach(x=>{ e.st[rxStKey(x)]="R"; }); }); return rows.length; }
 function stCell(x){ const s0=rxSt(x); if(!SBST.mgr) return `<span class="stag sm ${s0==="P"?"":"dim"}" title="${ST_NAME[s0]}">${s0==="A"?"Active":s0==="P"?"PS":"Reserve"}</span>`;
   return `<select data-st="${x.id}" aria-label="Roster status for ${esc(x.name)}" style="max-width:112px">${["A","P","R"].map(k=>`<option value="${k}" ${k===s0?"selected":""}>${ST_NAME[k]}</option>`).join("")}</select>`; }
 function stBar(R){ const all=R.filter(x=>x.team===S.tmTeam), c={A:0,P:0,R:0}; all.forEach(x=>c[rxSt(x)]++); const cur=S.tmSt||"";
   const chip=(k,l,n,lim)=>`<button class="chip" data-tst="${k}" aria-pressed="${cur===k}" ${lim&&n>lim?`style="color:#b3261e;font-weight:700" title="Over the NFL limit of ${lim}"`:""}>${l} ${n}${lim?"/"+lim:""}</button>`;
-  return `<div class="group" style="margin-bottom:8px;align-items:center"><span class="dim" style="font-size:12px">Roster status:</span>${chip("","All",all.length,0)}${chip("A","Active",c.A,ST_LIM.A)}${chip("P","Practice squad",c.P,ST_LIM.P)}${chip("R","Reserve",c.R,0)}${SBST.mgr?'<span style="flex:1"></span><button class="btn" id="st-auto" title="Top 53 by rating become Active, the next 17 Practice squad, the rest Reserve">Auto-fill by rating</button>':""}</div>`; }
+  return `<div class="group" style="margin-bottom:8px;align-items:center"><span class="dim" style="font-size:12px">Roster status:</span>${chip("","All",all.length,0)}${chip("A","Active",c.A,ST_LIM.A)}${chip("P","Practice squad",c.P,ST_LIM.P)}${chip("R","Reserve",c.R,0)}${SBST.mgr?'<span style="flex:1"></span><button class="btn" id="st-unset" title="Marks every player who has no status yet as Reserve. Players you already set stay as they are.">Reserve all unassigned</button> <button class="btn" id="st-auto" title="Top 53 by rating become Active, the next 17 Practice squad, the rest Reserve">Auto-fill by rating</button>':""}</div>`; }
 function rosterHtml(R){
   const asg=dcAssign(R,S.tmTeam), au=x=>{ const a=asg.get(x.id); return a?a.unit:x.unit; };
   let rows=R.filter(x=>x.team===S.tmTeam&&(S.tmUnit==="All"||au(x)===S.tmUnit)&&(!S.tmSt||rxSt(x)===S.tmSt));
@@ -3484,6 +3487,7 @@ function wireTeams(h){
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-tst]").forEach(b=>b.onclick=()=>{S.tmSt=b.dataset.tst;renderTeams();});
   document.querySelectorAll("#main select[data-st]").forEach(sel=>sel.onchange=e=>{ e.stopPropagation(); const x=S.rost[+sel.dataset.st]; if(!x) return; stSet(x,sel.value); renderTeams(); });
+  const su=document.getElementById("st-unset"); if(su) su.onclick=()=>{ if(su.dataset.arm!=="1"){ su.dataset.arm="1"; su.textContent="Sure?"; setTimeout(()=>{ if(su.isConnected){ su.dataset.arm=""; su.textContent="Reserve all unassigned"; } },3500); return; } stUnset(S.tmTeam); renderTeams(); };
   const sa=document.getElementById("st-auto"); if(sa) sa.onclick=()=>{ if(sa.dataset.arm!=="1"){ sa.dataset.arm="1"; sa.textContent="Sure? This resets every status"; setTimeout(()=>{ if(sa.isConnected){ sa.dataset.arm=""; sa.textContent="Auto-fill by rating"; } },3500); return; } stAuto(S.tmTeam); renderTeams(); };
   document.querySelectorAll("#main .chip[data-u]").forEach(b=>b.onclick=()=>{S.tmUnit=b.dataset.u;renderTeams();});
   document.querySelectorAll("#main tr[data-i], #main .fn[data-i]").forEach(tr=>tr.onclick=()=>{ if(S.tmEdit&&tr.classList.contains("fn")) return; openPlayer(+tr.dataset.i); });
