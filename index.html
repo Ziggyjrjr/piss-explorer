@@ -2839,7 +2839,7 @@ function doSwap(nk,candId){ const team=S.tmTeam, R=S.rost, w=dcWork(team), eff=e
 function setBackup(nk,i,name){ const w=dcWork(S.tmTeam), a=(w.bk[nk]||[]).slice(); while(a.length<2) a.push(null);
   a[i]=name; if(name&&a[1-i]===name) a[1-i]=null; w.bk[nk]=a; dcTrim(w,nk); S.tmPick=""; renderTeams(); }
 function pickerHtml(R){
-  if(!S.tmPick) return ""; if(String(S.tmPick).startsWith("x:")) return xPickerHtml(R); const team=S.tmTeam, w=dcWork(team), eff=effStarters(R,team), A=eff.find(n=>n.nk===S.tmPick); if(!A) return "";
+  if(!S.tmPick) return ""; if(String(S.tmPick).startsWith("rk:")) return rkPickerHtml(R); if(String(S.tmPick).startsWith("x:")) return xPickerHtml(R); const team=S.tmTeam, w=dcWork(team), eff=effStarters(R,team), A=eff.find(n=>n.nk===S.tmPick); if(!A) return "";
   const g=slotGroup(A), mode=S.tmPickMode||"start", bi=mode==="b1"?0:mode==="b2"?1:-1, cur=A.m&&A.m.r, bk=w.bk[A.nk]||[];
   let cands=R.filter(x=>x.team===team&&x.m&&x.id!==A.rid&&posFits(x.m.r.position,A)).map(x=>({x,r:x.m.r,B:eff.find(n=>n.rid===x.id)}));
   if(bi<0) cands=cands.filter(c=>!c.B||slotGroup(c.B)===g);
@@ -2947,6 +2947,51 @@ function rosterPanel(R){
     return `<div class="rsgrp"><b>${esc(GROUPNAME[g]||g)}</b> <small class="dim">${l.length}</small><div class="rschips">${l.map(c=>{ const st=c.B?"Starts "+dcLabel(c.B.slot,c.B.unit,eff):(bk.get(c.r.name)||"");
       return `<span class="dcp rsp" draggable="true" data-c="r§${c.x.id}§0" title="${esc(c.r.name)}">${esc(c.r.name)} <small class="dim">${esc(c.r.position)}</small>${!S.dnd&&mval(c.r)!=null?" "+pill(mval(c.r)):""}${st?`<small class="rst">${esc(st)}</small>`:""}</span>`; }).join("")}</div></div>`; }).join("");
   return `<details class="rosbox" id="dc-rosbox" ${S.rosOpen===false?"":"open"}><summary>Roster (${L.length} players): drag a name onto a slot above</summary><div id="dc-roster">${body||'<div class="note">No players with data on this roster.</div>'}<div class="note" style="margin-top:6px">Drop a player on a starter or backup cell, on a player card on the field, or on a row in Special roles or Next up. Drop a backup or a role name back here to remove him.</div></div></details>`; }
+/* ---------- Madden-style ranked lists (QB, RB, TE, WR, CB, DT): one ordered list, the order is the rank ---------- */
+const RKG={QB:["QB"],RB:["RB"],TE:["TE"],WR:["WR"],CB:["CB","S"],DT:["DL","EDGE"]}, RKN={QB:"Quarterbacks",RB:"Running backs",TE:"Tight ends",WR:"Wide receivers",CB:"Cornerbacks",DT:"Defensive tackles"};
+function rkModel(R,team,w,g){ w=w||dcWork(team); const eff=effStarters(R,team,w), xs=xAssign(R,team,w), bm=dcMap(R,team);
+  const st=eff.filter(n=>dgOf(n.slot)===g), nx=xs.filter(x=>dgOf(x.slot)===g), rows=[], seen=new Set();
+  const push=(o,name,y)=>{ if(name&&seen.has(name)){ name=null; y=null; } if(name) seen.add(name); rows.push(Object.assign(o,{idx:rows.length,name:name||null,y:y||null,r:y&&y.m?y.m.r:null})); };
+  st.forEach(n=>push({kind:"s",nk:n.nk,i:0,tag:String(dcLabel(n.slot,n.unit,eff))},n.rid>=0&&R[n.rid]?R[n.rid].name:null,n.rid>=0?R[n.rid]:null));
+  nx.forEach(x=>push({kind:"x",nk:x.nk,i:0,tag:"",auto:x.src==="auto"},x.y?x.y.name:null,x.y));
+  const N=st.length, M=nx.length;
+  for(let i=0;i<2;i++) st.forEach(n=>{ const nm=(w.bk[n.nk]||[])[i]; if(nm&&nm!==n.name){ const y=bm.get(nm); if(!seen.has(nm)) push({kind:"b",nk:n.nk,i,tag:""},nm,y||null); } });
+  while(rows.length&&!rows[rows.length-1].name) rows.pop();
+  return {g,st,nx,N,M,rows,bm}; }
+function rkWrite(R,team,g,names){ const w=dcWork(team), m=rkModel(R,team,w,g), N=m.N, M=m.M;
+  m.st.forEach((n,i)=>{ w.ov[n.nk]=names[i]||"-"; });
+  m.nx.forEach((x,j)=>{ w.ov[x.nk]=names[N+j]||"-"; });
+  m.st.forEach(n=>{ w.bk[n.nk]=[null,null]; });
+  let lost=0; for(let t=N+M;t<names.length;t++){ const nm=names[t]; if(!nm) continue; const k=t-N-M, i=Math.floor(k/Math.max(1,N)), si=k%Math.max(1,N); if(i>1||!m.st[si]){ lost++; continue; } w.bk[m.st[si].nk][i]=nm; }
+  m.st.forEach(n=>dcTrim(w,n.nk)); S.tmPick=""; if(lost) S.dcMsg="This list holds up to "+(N+M+2*N)+" players, so "+lost+" were left off."; renderTeams(); }
+function rkNames(R,team,g){ const m=rkModel(R,team,null,g); return m.rows.map(r=>r.name); }
+function rkTrim(L){ while(L.length&&!L[L.length-1]) L.pop(); return L; }
+function rkSetAt(R,g,idx,name){ const L=rkNames(R,S.tmTeam,g); while(L.length<idx) L.push(null); const j=L.indexOf(name); if(j>=0&&j!==idx){ const old=L[idx]||null; L[idx]=name; L[j]=old; } else L[idx]=name; rkWrite(R,S.tmTeam,g,rkTrim(L)); }
+function rkMoveBy(R,g,idx,d){ const L=rkNames(R,S.tmTeam,g), k=idx+d; if(k<0||k>=L.length) return; const t=L[idx]; L[idx]=L[k]; L[k]=t; rkWrite(R,S.tmTeam,g,rkTrim(L)); }
+function rkRemove(R,g,idx){ const L=rkNames(R,S.tmTeam,g); L.splice(idx,1); rkWrite(R,S.tmTeam,g,rkTrim(L)); }
+function rkFits(R,g,id){ const x=R[id]; return !!(x&&x.m&&RKG[g].includes(x.m.r.position)); }
+function rkDrop(srcId,dstId){ const R=S.rost, team=S.tmTeam, P=id=>{ const a=String(id).split("§"); return a[0]==="rk"?{g:a[1],i:+a[2]}:null; };
+  const a=P(srcId), b=P(dstId);
+  if(dstId==="ROSTER"){ if(a) rkRemove(R,a.g,a.i); return; }
+  if(!b) return;
+  if(a){ if(a.g!==b.g){ S.dcMsg="A player can only move within his own position list."; return renderTeams(); } const L=rkNames(R,team,a.g); while(L.length<=b.i) L.push(null); const t=L[a.i]; L[a.i]=L[b.i]; L[b.i]=t; return rkWrite(R,team,a.g,rkTrim(L)); }
+  if(String(srcId).startsWith("r§")){ const x=R[+String(srcId).split("§")[1]]; if(!x) return; if(!rkFits(R,b.g,x.id)){ S.dcMsg=x.name+" cannot be listed at "+b.g+"."; return renderTeams(); } S.dcMsg=x.name+" is now "+b.g+(b.i+1)+"."; return rkSetAt(R,b.g,b.i,x.name); }
+  S.dcMsg="Drag a player from the roster box, or reorder with the arrows."; renderTeams(); }
+function rkPickerHtml(R){ const [,g,is]=String(S.tmPick).split(":"), idx=+is, m=rkModel(R,S.tmTeam,null,g), cur=m.rows[idx], team=S.tmTeam;
+  const where=new Map(m.rows.filter(r=>r.y).map(r=>[r.y.id,g+(r.idx+1)]));
+  const cands=R.filter(x=>x.team===team&&x.m&&RKG[g].includes(x.m.r.position)).map(x=>({x,r:x.m.r,at:where.get(x.id)})).sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+  return `<div class="panel pick"><div class="group" style="margin-bottom:6px"><button class="btn" id="tm-pickx">Cancel</button>${cur&&cur.name?' <button class="btn" data-rkclr="1">Remove from the list</button>':""}</div><div class="note" style="margin-bottom:6px"><b>${g}${idx+1}</b>: ${cur&&cur.r?esc(cur.r.name):"empty"}. Choose who is ${g}${idx+1}. If he is already on the list the two swap.</div>
+  <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)}</small></td><td class="hm dim">${c.at||"Not listed"}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${cur&&cur.y&&cur.y.id===c.x.id?'<span class="dim">Current</span>':`<button class="btn primary" data-rkset="${c.x.id}">${c.at?"Swap":"Use"}</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No players at this position on the roster.</td></tr>'}</tbody></table></div></div>`; }
+function rkTable(R,g){ const m=rkModel(R,S.tmTeam,null,g), E=!!S.tmEdit, rows=m.rows;
+  const nums=r=>S.dnd?`<td class="num">${r?dch(r):"–"}</td>`:`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td><td class="num hm">${r?pv(r.proj_y3):"–"}</td>`;
+  const lab=r=>g+(r.idx+1)+(r.tag&&r.kind==="s"&&r.tag.toUpperCase().replace(/[\s\-_]/g,"")!==(g+(r.idx+1))?` <small class="dim">· ${esc(r.tag)}</small>`:"");
+  const role=r=>r.kind==="s"?"Starter":r.kind==="x"?"Next up":"Backup";
+  const body=rows.map(r=>{ const id="rk§"+g+"§"+r.idx, nm=r.r?esc(r.r.name):(r.name?esc(r.name)+' <small class="nodata">no data</small>':""), pos=r.r?` <small class="dim">${esc(r.r.position)}</small>`:"";
+    const cell=E?(r.name?`<td class="rkc" data-c="${id}"><span class="dcp" draggable="true" data-c="${id}">${nm}</span>${pos}</td>`:`<td class="rkc dce" data-c="${id}"><span class="dim">+ Add</span></td>`):`<td>${r&&r.r?`<a href="#" class="tgt" data-pi="${r.r._i}">${nm}</a>${pos}`:(r.name?nm:'<span class="dim">'+(r.kind==="x"?"nobody available":"empty")+"</span>")}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>`;
+    const mv=E&&r.name?`<td style="white-space:nowrap"><button class="btn" data-rkmv="${g}§${r.idx}§-1" ${r.idx?"":"disabled"} aria-label="Move up">▲</button> <button class="btn" data-rkmv="${g}§${r.idx}§1" ${r.idx<rows.length-1?"":"disabled"} aria-label="Move down">▼</button> <button class="btn" data-rkrm="${g}§${r.idx}" aria-label="Remove">✕</button></td>`:(E?"<td></td>":"");
+    return `<tr><td><b>${lab(r)}</b></td>${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
+  const add=E?`<tr><td class="dim">${g}${rows.length+1}</td><td class="rkc dce" data-c="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td><td></td>${S.dnd?"":"<td></td>"}<td></td><td></td></tr>`:"";
+  return `<h3 style="margin:12px 0 4px">${RKN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th>${E?"<th></th>":""}</tr></thead><tbody>${body}${add}</tbody></table></div>`; }
 function dvLoad(){ if(S.dvOk) return; S.dvOk=1; try{ const o=JSON.parse(localStorage.getItem(DVK)||"{}"); S.tmDV=o.v||"field"; S.tmDP=o.p||""; }catch(e){ S.tmDV="field"; S.tmDP=""; } }
 function dvSave(){ try{ localStorage.setItem(DVK,JSON.stringify({v:S.tmDV,p:S.tmDP})); }catch(e){} }
 function listHtml(R){
@@ -2967,7 +3012,7 @@ function listHtml(R){
     const nm={QB:"Quarterbacks",RB:"Running backs",FB:"Fullbacks",WR:"Wide receivers",TE:"Tight ends",OL:"Offensive line",EDGE:"Edge rushers",DT:"Defensive tackles",LB:"Linebackers",CB:"Cornerbacks",S:"Safeties",K:"Kickers",P:"Punters"}[k]||k;
     return `<h3 style="margin:12px 0 4px">${nm}</h3><div class="tablewrap"><table><thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`; };
   const keys=(sel?sel[2]:DVG.flatMap(g=>g[2])).filter(k=>G[k]);
-  return chips+(keys.map(tbl).join("")||'<div class="note">Nobody on the depth chart for this position.</div>')+`<div class="note" style="margin-top:6px">Starters keep their slot names. Everyone behind them is numbered in order: next up first, then backups. Players on the roster but not on the depth chart are numbered on the Roster tab.${E?" Click a cell to choose a player, or drag a name onto another cell to move or swap him.":""}</div>`; }
+  return chips+(keys.map(k=>RKG[k]?rkTable(R,k):tbl(k)).join("")||'<div class="note">Nobody on the depth chart for this position.</div>')+`<div class="note" style="margin-top:6px">Like Madden, QB, RB, TE, WR, CB and DT are one ordered list: first is 1, second is 2. The other spots keep their slot names, with everyone behind the starters numbered next up first, then backups. Players on the roster but not on the depth chart are numbered on the Roster tab.${E?" Click a cell to choose a player, or drag a name onto another cell to move or swap him.":""}</div>`; }
 function depthHtml(R){
   const list=effStarters(R,S.tmTeam); S._eff=list;
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px;--tc:${tcol(TMK(S.tmTeam))||"#888"}">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
@@ -3361,6 +3406,9 @@ function rosterHtml(R){
   const team=R.filter(x=>x.team===S.tmTeam), grp=PGRP.find(g=>g[0]===S.tmPos);
   const gOf=dgOf;
   const dl={}; { const gs={}; asg.forEach((a,id)=>{ if(!R[id]||R[id].team!==S.tmTeam) return; const g=gOf(a.slot); (gs[g]||(gs[g]={n:0,list:[]})); if(a.role===0) gs[g].n++; else gs[g].list.push({id,a}); });
+    const rkL={}; for(const g of Object.keys(RKG)){ const m=rkModel(R,S.tmTeam,null,g); m.rows.forEach(r=>{ if(r.y){ dl[r.y.id]=g+(r.idx+1); rkL[r.y.id]=r.kind; } });
+      gs[g]=gs[g]||{n:0,list:[]}; gs[g].n=m.rows.length; gs[g].list=[]; gs[g].k=0; }
+    S._rkL=rkL;
     const PG={OT:"OL",IOL:"OL",DL:"DT"}, bench=[]; R.forEach(x=>{ if(x.team===S.tmTeam&&x.m&&!asg.has(x.id)){ const p=x.m.r.position, g=PG[p]||p; bench.push({id:x.id,g,v:mval(x.m.r)??x.m.r.proj_y3??0}); } });
     for(const g of Object.keys(gs)) gs[g].list.sort((p,q)=>p.a.role-q.a.role||p.a.ord-q.a.ord).forEach((o,i)=>{ dl[o.id]=g+(gs[g].n+i+1); gs[g].k=(gs[g].k||0)+1; });
     bench.sort((a,b)=>b.v-a.v).forEach(o=>{ const g=gs[o.g]||(gs[o.g]={n:0,list:[],k:0}); g.k=(g.k||0)+1; dl[o.id]=o.g+(g.n+g.k); }); }
@@ -3374,6 +3422,7 @@ function rosterHtml(R){
     if(sk.k!=="dc"){ const a=p.v,b=q.v; if(a==null&&b!=null) return 1; if(b==null&&a!=null) return -1; if(a!=null&&b!=null&&a!==b) return (a<b?-1:1)*sk.d; }
     return p.k[0]-q.k[0]||p.k[1]-q.k[1]||p.k[2]-q.k[2]||p.i-q.i; }).map(o=>o.x);
   const slotOf=x=>{ const a=asg.get(x.id); if(!a) return dl[x.id]?`<span class="dim" title="Not on the depth chart yet. Numbered by rating within his position.">${esc(dl[x.id])}</span>`:'<span class="dim" title="Not in the active depth chart">Bench</span>';
+    if(S._rkL&&S._rkL[x.id]&&dl[x.id]) return S._rkL[x.id]==="s"?`<b title="Starter at ${esc(a.slot)}">${esc(dl[x.id])}</b>`:S._rkL[x.id]==="x"?`<span title="Next up">${esc(dl[x.id])}</span>`:`<span class="dim" title="Backup">${esc(dl[x.id])}</span>`;
     return a.role===0?`<b>${esc(a.slot)}</b>`:a.role===1?`<span title="Next up at ${esc(a.slot)}">${esc(dl[x.id]||a.slot)}</span>`:`<span class="dim" title="Backup ${a.b} behind the ${esc(a.slot)} starter">${esc(dl[x.id]||a.slot)}</span>`; };
   const unsure=tmUnsure;
   const nrev=rows.filter(x=>!x.m||unsure(x)).length, ED=!!S.rxOn, cb=ED&&(!S.lgMode||SBST.mgr);
@@ -3501,6 +3550,7 @@ function xDrop(srcId,dstId){
   w.ov[d.nk]=nm; S.tmPick="";
   S.dcMsg=how==="Swapped"?`Swapped ${nm} and ${prev?prev.name:"an empty slot"}.`:how==="Moved"?`Moved ${nm} to ${d.label}.`:`${nm} is now ${d.label}.`; renderTeams(); }
 function dcDrop(srcId,dstId){
+  if(String(srcId).startsWith("rk§")||String(dstId).startsWith("rk§")) return rkDrop(srcId,dstId);
   if(/§x§/.test(srcId)||/§x§/.test(dstId)) return xDrop(srcId,dstId);
   const team=S.tmTeam, R=S.rost, w=dcWork(team), eff=effStarters(R,team), bm=dcMap(R,team);
   if(String(srcId).startsWith("r§")||dstId==="ROSTER"){
@@ -3553,6 +3603,11 @@ function wireTeams(h){
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-tst]").forEach(b=>b.onclick=()=>{S.tmSt=b.dataset.tst;renderTeams();});
   const M=document.getElementById("main"), q2=(a,f)=>M.querySelectorAll(a).forEach(f);
+  q2(".rkc",c=>c.onclick=()=>{ const [,g,i]=c.dataset.c.split("§"); S.tmPick="rk:"+g+":"+i; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"center",behavior:"smooth"}); },30); });
+  q2("[data-rkset]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); const x=S.rost[+b.dataset.rkset]; if(x) rkSetAt(S.rost,g,+i,x.name); });
+  q2("[data-rkclr]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); rkRemove(S.rost,g,+i); });
+  q2("[data-rkmv]",b=>b.onclick=()=>{ const [g,i,d]=b.dataset.rkmv.split("§"); rkMoveBy(S.rost,g,+i,+d); });
+  q2("[data-rkrm]",b=>b.onclick=()=>{ const [g,i]=b.dataset.rkrm.split("§"); rkRemove(S.rost,g,+i); });
   q2("[data-dv]",b=>b.onclick=()=>{ S.tmDV=b.dataset.dv; S.tmPick=""; dvSave(); renderTeams(); });
   q2("[data-dpos]",b=>b.onclick=()=>{ S.tmDP=b.dataset.dpos; dvSave(); renderTeams(); });
   q2("[data-tpos]",b=>b.onclick=()=>{ S.tmPos=b.dataset.tpos; rvSave(); renderTeams(); });
