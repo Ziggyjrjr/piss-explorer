@@ -530,7 +530,7 @@ body.lgm #rx-toggle{display:inline-flex!important}
 body.lgm #main .tbadge{display:none}
 body.lgm.lgro #rx-toggle{display:none!important}
 .rkrow[draggable]{cursor:grab;user-select:none;-webkit-user-select:none}.rkrow[draggable] button{cursor:pointer}.rkrow.dover{outline:2px solid var(--accent,#2a6);outline-offset:-2px}.rkrow.dragging{opacity:.5}.rkn{display:inline-block;padding:2px 8px;border:1px dashed var(--line,#8886);border-radius:6px}
-.xgrid>div{min-width:0}.xcol{display:grid;grid-template-columns:1fr;gap:6px}.xcol>div{min-width:0}.xcol td.dcc[draggable]{cursor:grab}.xcol .mvc{white-space:nowrap;text-align:right;width:1%}.xcol .mvc .btn{padding:2px 8px;min-width:0}
+.xgrid>div{min-width:0}.spsel{font:inherit;padding:3px 6px;border-radius:8px;border:1px solid var(--line,#ccc);background:inherit;color:inherit;max-width:130px}.xcol{display:grid;grid-template-columns:1fr;gap:6px}.xcol>div{min-width:0}.xcol td.dcc[draggable]{cursor:grab}.xcol .mvc{white-space:nowrap;text-align:right;width:1%}.xcol .mvc .btn{padding:2px 8px;min-width:0}
 </style>
 
 <div class="app">
@@ -2789,22 +2789,24 @@ let DCS=null;
 function dcStore(){ if(DCS) return DCS; DCS={teams:{}}; try{ const t=localStorage.getItem(DCK); if(t){ const o=JSON.parse(t); if(o&&o.teams&&typeof o.teams==="object") DCS=o; } }catch(e){} return DCS; }
 function dcPersist(){ try{ localStorage.setItem(DCK,JSON.stringify(DCS)); return true; }catch(e){ return false; } }
 function dcTeam(team){ const s=dcStore(); return s.teams[team]||(s.teams[team]={active:null,charts:[]}); }
-const dcEmpty=()=>({id:null,name:"Roster sheet lineup",scheme:"sheet",ov:{},bk:{},alt:{}});
+const dcEmpty=()=>({id:null,name:"Roster sheet lineup",scheme:"sheet",ov:{},bk:{},alt:{},sp:{}});
 const dcDef=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>k.startsWith("Defense|")));
 const dcCp=o=>JSON.parse(JSON.stringify(o||{}));
-const dcClone=c=>({id:c.id,name:c.name,scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov||{}),bk:JSON.parse(JSON.stringify(c.bk||{})),alt:JSON.parse(JSON.stringify(c.alt||{}))});
-function dcSnap(w){ return JSON.stringify({scheme:w.scheme,ov:w.ov,bk:w.bk,alt:w.alt}); }
+const SPOPT={WR:["X","Y","Z","Slot"],TE:["Inline","Move","Slot"],CB:["Outside","Slot"]};
+const spClean=o=>{ const r={}; if(o&&typeof o==="object") Object.keys(o).slice(0,200).forEach(k=>{ if(typeof k==="string"&&k.length<60&&typeof o[k]==="string"&&o[k].length<12) r[k]=o[k]; }); return r; };
+const dcClone=c=>({id:c.id,name:c.name,scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov||{}),bk:JSON.parse(JSON.stringify(c.bk||{})),alt:JSON.parse(JSON.stringify(c.alt||{})),sp:Object.assign({},c.sp||{})});
+function dcSnap(w){ return JSON.stringify({scheme:w.scheme,ov:w.ov,bk:w.bk,alt:w.alt,sp:w.sp||{}}); }
 function dcHist(team){ const w=dcWork(team), snap=dcSnap(w); S.dcH=S.dcH||{}; const h=S.dcH[team]||(S.dcH[team]={u:[],r:[],cur:snap}); if(h.cur!==snap){ h.u.push(h.cur); if(h.u.length>80) h.u.shift(); h.r=[]; h.cur=snap; } return h; }
-function dcUndoRedo(dir){ const team=S.tmTeam, h=dcHist(team), from=dir<0?h.u:h.r, to=dir<0?h.r:h.u; if(!from.length) return; { const lg=S._prom||[], top=lg[lg.length-1]; if(dir<0&&top&&top.team===team&&top.snap===h.cur){ lg.pop(); top.items.forEach(it=>{ const x=S.rost[it.id]; if(x) stSet(x,it.prev); }); } } const w=dcWork(team); to.push(h.cur); const o=JSON.parse(from.pop()); w.scheme=o.scheme; w.ov=o.ov||{}; w.bk=o.bk||{}; w.alt=o.alt||{}; h.cur=dcSnap(w); S.tmPick=""; renderTeams(); }
+function dcUndoRedo(dir){ const team=S.tmTeam, h=dcHist(team), from=dir<0?h.u:h.r, to=dir<0?h.r:h.u; if(!from.length) return; { const lg=S._prom||[], top=lg[lg.length-1]; if(dir<0&&top&&top.team===team&&top.snap===h.cur){ lg.pop(); top.items.forEach(it=>{ const x=S.rost[it.id]; if(x) stSet(x,it.prev); }); } } const w=dcWork(team); to.push(h.cur); const o=JSON.parse(from.pop()); w.scheme=o.scheme; w.ov=o.ov||{}; w.bk=o.bk||{}; w.alt=o.alt||{}; w.sp=o.sp||{}; h.cur=dcSnap(w); S.tmPick=""; renderTeams(); }
 addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey||!S||S.view!=="teams"||!S.tmEdit||S.tmTab!=="depth") return; const t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT") return; const k=e.key.toLowerCase(); if(k==="z"){ e.preventDefault(); dcUndoRedo(e.shiftKey?1:-1); } else if(k==="y"){ e.preventDefault(); dcUndoRedo(1); } });
 function dcWork(team){ S.dc=S.dc||{}; if(!S.dc[team]){ const t=dcTeam(team), c=t.charts.find(x=>x.id===t.active); S.dc[team]=c?dcClone(c):dcEmpty(); } return S.dc[team]; }
 const dcLeague=team=>(S.dcLeague&&S.dcLeague[team])||[];
 function dcLeagueLoad(text){ try{ const o=JSON.parse(text); if(!o||o.app!=="piss-depth"||!o.teams) return; const out={};
     for(const team of Object.keys(o.teams)){ const src=o.teams[team]; if(!src||!Array.isArray(src.charts)) continue;
-      out[team]=src.charts.filter(c=>c&&typeof c.name==="string"&&c.ov&&typeof c.ov==="object").map((c,i)=>({id:"L"+i,name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{}),alt:c.alt&&typeof c.alt==="object"?dcCp(c.alt):{}})); }
+      out[team]=src.charts.filter(c=>c&&typeof c.name==="string"&&c.ov&&typeof c.ov==="object").map((c,i)=>({id:"L"+i,name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{}),alt:c.alt&&typeof c.alt==="object"?dcCp(c.alt):{},sp:spClean(c.sp)})); }
     S.dcLeague=Object.assign(S.dcLeague||{},out); }catch(e){} }
 function dcSaved(team){ const w=dcWork(team); if(w.lg){ const l=dcLeague(team).find(x=>x.id===w.lg); if(l) return l; } const c=w.id&&dcTeam(team).charts.find(x=>x.id===w.id); return c||dcEmpty(); }
-const dcSig=c=>JSON.stringify([SCHEMES[c.scheme]?c.scheme:"sheet",Object.keys(c.ov||{}).sort().map(k=>[k,c.ov[k]]),Object.keys(c.bk||{}).sort().filter(k=>c.bk[k]&&c.bk[k].some(Boolean)).map(k=>[k,c.bk[k]]),Object.keys(c.alt||{}).sort().map(k=>[k,c.alt[k]])]);
+const dcSig=c=>JSON.stringify([SCHEMES[c.scheme]?c.scheme:"sheet",Object.keys(c.ov||{}).sort().map(k=>[k,c.ov[k]]),Object.keys(c.bk||{}).sort().filter(k=>c.bk[k]&&c.bk[k].some(Boolean)).map(k=>[k,c.bk[k]]),Object.keys(c.alt||{}).sort().map(k=>[k,c.alt[k]]),Object.keys(c.sp||{}).sort().map(k=>[k,c.sp[k]])]);
 const dcDirty=team=>{ const w=dcWork(team); return !!w.shared||dcSig(w)!==dcSig(dcSaved(team)); };
 const dcMap=(R,team)=>{ const m=new Map(); for(const x of R) if(x.team===team&&!m.has(x.name)) m.set(x.name,x); return m; };
 function dcTrim(w,nk){ const a=w.bk[nk]; if(!a) return; while(a.length&&!a[a.length-1]) a.pop(); if(!a.length) delete w.bk[nk]; }
@@ -2988,11 +2990,12 @@ function rkTable(R,g){ const m=rkModel(R,S.tmTeam,null,g), E=!!S.tmEdit, rows=m.
   const nums=r=>S.dnd?`<td class="num">${r?dch(r):"–"}</td>`:`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td><td class="num hm">${r?pv(r.proj_y3):"–"}</td>`;
   const lab=r=>g+(r.idx+1);
   const spot=r=>{ let t=String(r.tag||"").trim(); if(!t) return ""; t=t.replace(/^(WR|TE|RB|QB|DT|CB)[\s\-_]*/i,""); if(/^\d*$/.test(t)) return ""; if(/^(SL|SLOT)$/i.test(t)||/^\d*\s*slot$/i.test(t)) return "Slot"; return t.toUpperCase()===t&&t.length<=2?t:t; };
-  const role=r=>r.kind==="s"?"Starter":"Backup";
+  const role=r=>r.kind==="s"?"Starter":"Backup", W=dcWork(S.tmTeam), spOv=r=>r.name&&W.sp?W.sp[r.name]:undefined, spShow=r=>{ const o=spOv(r); return o?(o==="-"?"":o):spot(r); };
+  const spCell=r=>{ const op=SPOPT[g]; if(!E||!r.name||!op) return `<td class="dim">${esc(spShow(r))}</td>`; const o=spOv(r), a=spot(r); return `<td><select class="spsel" data-sp="${esc(r.name)}" aria-label="Spot for ${esc(r.name)}"><option value="">Auto${a?" ("+esc(a)+")":""}</option>${op.map(v=>`<option ${o===v?"selected":""}>${v}</option>`).join("")}<option value="-" ${o==="-"?"selected":""}>None</option></select></td>`; };
   const body=rows.map(r=>{ const id="rk§"+g+"§"+r.idx, nm=r.r?esc(r.r.name):(r.name?esc(r.name)+' <small class="nodata">no data</small>':""), pos=r.r?` <small class="dim">${esc(r.r.position)}</small>`:"";
     const cell=E?(r.name?`<td class="rkc" data-rk="${id}"><span class="rkn">${nm}</span>${pos}</td>`:`<td class="rkc dce" data-rk="${id}"><span class="dim">+ Add</span></td>`):`<td>${r&&r.r?`<a href="#" class="tgt" data-pi="${r.r._i}">${nm}</a>${pos}`:(r.name?nm:'<span class="dim">'+(r.kind==="x"?"nobody available":"empty")+"</span>")}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>`;
     const mv=E&&r.name?`<td style="white-space:nowrap"><button class="btn" data-rkmv="${g}§${r.idx}§-1" ${r.idx?"":"disabled"} aria-label="Move up">▲</button> <button class="btn" data-rkmv="${g}§${r.idx}§1" ${r.idx<rows.length-1?"":"disabled"} aria-label="Move down">▼</button> <button class="btn" data-rkrm="${g}§${r.idx}" aria-label="Remove">✕</button></td>`:(E?"<td></td>":"");
-    return `<tr class="${E?"rkrow":""}" ${E?`data-c="${id}" ${r.name?'draggable="true" title="Drag to reorder"':""}`:""}><td><b>${lab(r)}</b></td><td class="dim">${esc(spot(r))}</td>${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
+    return `<tr class="${E?"rkrow":""}" ${E?`data-c="${id}" ${r.name?'draggable="true" title="Drag to reorder"':""}`:""}><td><b>${lab(r)}</b></td>${spCell(r)}${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
   const add=E?`<tr class="rkrow" data-c="rk§${g}§${rows.length}"><td class="dim">${g}${rows.length+1}</td><td></td><td class="rkc dce" data-rk="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td><td></td>${S.dnd?"":"<td></td>"}<td></td><td></td></tr>`:"";
   return `<h3 style="margin:12px 0 4px">${RKN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Rank</th><th title="The job on your roster sheet, like X, Z or Slot">Spot</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th>${E?"<th></th>":""}</tr></thead><tbody>${body}${add}</tbody></table></div>`; }
 /* ---------- per-spot depth lists for OL, EDGE, LB, S: each starting spot has its own starter and backups ---------- */
@@ -3087,7 +3090,7 @@ function applyShare(){ const o=S.shareIn; if(!o||!S.rost||!S.rost.length) return
 function dcSave(asNew){ const team=S.tmTeam, w=dcWork(team), t=dcTeam(team), inp=($("#dc-name")||{}).value||"";
   let name=inp.trim()||(w.id?w.name:(t.charts.length?(SCHEMES[w.scheme]?SCHEMES[w.scheme].label:"My depth chart"):"Depth chart")); name=name.slice(0,60);
   if(t.charts.some(c=>c.name===name&&(asNew||c.id!==w.id))) name=name+" (2)";
-  const data={name,scheme:w.scheme,ov:Object.assign({},w.ov),bk:JSON.parse(JSON.stringify(w.bk)),alt:dcCp(w.alt)};
+  const data={name,scheme:w.scheme,ov:Object.assign({},w.ov),bk:JSON.parse(JSON.stringify(w.bk)),alt:dcCp(w.alt),sp:Object.assign({},w.sp||{})};
   if(w.id&&!asNew){ const c=t.charts.find(c=>c.id===w.id); if(c) Object.assign(c,data); else t.charts.push(Object.assign({id:w.id},data)); }
   else { w.id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5); t.charts.push(Object.assign({id:w.id},data)); }
   w.name=name; delete w.shared; delete w.lg; t.active=w.id; S.dcMsg=dcPersist()?`Saved “${name}”.`:"Could not save: this browser is blocking storage. Use Export to keep your charts."; renderTeams(); }
@@ -3100,7 +3103,7 @@ function dcImport(text){ let o; try{ o=JSON.parse(text); }catch(e){ S.dcMsg="Tha
   let add=0, rep=0; const s=dcStore();
   for(const team of Object.keys(o.teams)){ const src=o.teams[team]; if(!src||!Array.isArray(src.charts)) continue; const t=dcTeam(team);
     for(const c of src.charts){ if(!c||typeof c.name!=="string"||typeof c.ov!=="object") continue;
-      const data={name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{}),alt:c.alt&&typeof c.alt==="object"?dcCp(c.alt):{}};
+      const data={name:c.name.slice(0,60),scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov),bk:Object.assign({},c.bk||{}),alt:c.alt&&typeof c.alt==="object"?dcCp(c.alt):{},sp:spClean(c.sp)};
       const ex=t.charts.find(x=>x.name===data.name); if(ex){ Object.assign(ex,data); rep++; if(S.dc&&S.dc[team]&&S.dc[team].id===ex.id) delete S.dc[team]; }
       else { let id=String(c.id||"c"+Date.now().toString(36)+add); while(t.charts.some(x=>x.id===id)) id+="x"; t.charts.push(Object.assign({id},data)); add++; } } }
   S.dcMsg=(add||rep)?`Imported ${add} new and ${rep} updated depth chart${add+rep>1?"s":""}.`+(dcPersist()?"":" Could not save them in this browser."):"No depth charts were found in that file."; renderTeams(); }
@@ -3108,7 +3111,7 @@ function dcOpts(team,w){ const t=dcTeam(team), lg=dcLeague(team);
   return '<option value="">Roster sheet lineup</option>'+(t.charts.length?`<optgroup label="Saved in this browser">${t.charts.map(c=>`<option value="${esc(c.id)}" ${c.id===w.id&&!w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:"")
     +(lg.length?`<optgroup label="Shared with the league">${lg.map(c=>`<option value="L:${esc(c.id)}" ${c.id===w.lg?"selected":""}>${esc(c.name)}</option>`).join("")}</optgroup>`:""); }
 function dcSelect(val){ const team=S.tmTeam; if(dcDirty(team)){ S.dcMsg="Save or discard your changes first."; return renderTeams(); }
-  if(String(val).startsWith("L:")){ const c=dcLeague(team).find(x=>"L:"+x.id===val); if(c){ S.dc[team]={id:null,name:c.name,scheme:c.scheme,ov:Object.assign({},c.ov),bk:JSON.parse(JSON.stringify(c.bk)),lg:c.id}; S.tmPick=""; S.dcLink=""; S.dcMsg="This chart comes from the league's shared file. You can edit it, then press Save to keep your own copy."; renderTeams(); } return; }
+  if(String(val).startsWith("L:")){ const c=dcLeague(team).find(x=>"L:"+x.id===val); if(c){ S.dc[team]={id:null,name:c.name,scheme:c.scheme,ov:Object.assign({},c.ov),bk:JSON.parse(JSON.stringify(c.bk)),lg:c.id,sp:Object.assign({},c.sp||{})}; S.tmPick=""; S.dcLink=""; S.dcMsg="This chart comes from the league's shared file. You can edit it, then press Save to keep your own copy."; renderTeams(); } return; }
   const t=dcTeam(team); t.active=val||null; dcPersist(); delete S.dc[team]; S.tmPick=""; S.dcLink=""; renderTeams(); }
 function dcBar(R){
   const team=S.tmTeam, t=dcTeam(team), w=dcWork(team), dirty=dcDirty(team);
@@ -3660,6 +3663,7 @@ function wireTeams(h){
   q2("[data-rkset]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); const x=S.rost[+b.dataset.rkset]; if(x) rkSetAt(S.rost,g,+i,x.name); });
   q2("[data-rkclr]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); rkRemove(S.rost,g,+i); });
   q2("[data-rkmv]",b=>b.onclick=()=>{ const [g,i,d]=b.dataset.rkmv.split("§"); rkMoveBy(S.rost,g,+i,+d); });
+  q2("select[data-sp]",sel=>{ sel.onclick=e=>e.stopPropagation(); sel.onchange=()=>{ const w=dcWork(S.tmTeam); w.sp=w.sp||{}; if(sel.value) w.sp[sel.dataset.sp]=sel.value; else delete w.sp[sel.dataset.sp]; renderTeams(); }; });
   q2("[data-sw]",b=>b.onclick=e=>{ e.stopPropagation(); const [a,c]=b.dataset.sw.split("@@"); if(a&&c) dcDrop(a,c); });
   q2("[data-rkrm]",b=>b.onclick=()=>{ const [g,i]=b.dataset.rkrm.split("§"); rkRemove(S.rost,g,+i); });
   const sca=document.getElementById("st-chart-act"); if(sca) sca.onclick=()=>{ [...chartIds(S.rost,S.tmTeam)].forEach(i=>{ const x=S.rost[i]; if(x&&rxSt(x)!=="A") stSet(x,"A"); }); renderTeams(); };
@@ -3681,7 +3685,7 @@ function wireTeams(h){
   const te=$("#tm-edit"); if(te) te.onclick=()=>{ if(S.tmEdit&&S.tmTab==="depth"&&dcDirty(S.tmTeam)){ S.tmEdit=false; S.tmPick=""; dcSave(false); return; } S.tmEdit=!S.tmEdit; S.tmPick=""; renderTeams(); };
   const un=$("#tm-undo"); if(un) un.onclick=()=>dcUndoRedo(-1); const rd=$("#tm-redo"); if(rd) rd.onclick=()=>dcUndoRedo(1);
   const im=$("#tm-img"); if(im) im.onclick=()=>{ dcImage().catch(()=>{ S.dcMsg="Could not make the image."; }); };
-  const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ Object.assign(dcWork(S.tmTeam),{scheme:"sheet",ov:{},bk:{}}); S.tmPick=""; renderTeams(); };
+  const tr_=$("#tm-reset"); if(tr_) tr_.onclick=()=>{ Object.assign(dcWork(S.tmTeam),{scheme:"sheet",ov:{},bk:{},sp:{}}); S.tmPick=""; renderTeams(); };
   const ab=$("#tm-autobk"); if(ab) ab.onclick=()=>{ autoBackups(S.rost,S.tmTeam); renderTeams(); };
   const cbk=$("#tm-clrbk"); if(cbk) cbk.onclick=()=>{ dcWork(S.tmTeam).bk={}; renderTeams(); };
   document.querySelectorAll("#main [data-pm]").forEach(b=>b.onclick=()=>{ S.tmPickMode=b.dataset.pm; renderTeams(); });
