@@ -587,6 +587,52 @@ body.lgm.lgro #rx-toggle{display:none!important}
  .tablewrap th.num[title^="Grade"]{max-width:64px}
  .tablewrap td .tgt,.tablewrap td .dcp{word-break:normal;overflow-wrap:normal;hyphens:none}
 }
+
+/* Players tab on phones */
+.symtog,#sf-tog{display:none}
+@media(max-width:640px){
+ #g-opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ #f-toggle{order:1}
+ #sf-tog{display:inline-flex;order:2}
+ #presetwrap{display:block!important;order:3;flex:1 1 100%;min-width:0}
+ #presetwrap .ofg{display:block}
+ #presetwrap .ofg>label{display:none}
+ #presetwrap .group{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ #presetwrap .group::-webkit-scrollbar{display:none}
+ #presetwrap .group .chip{flex:none}
+ #sf-wrap{display:none!important;order:4;flex:1 1 100%}
+ body.sfo #sf-wrap{display:block!important}
+ #sf-wrap .ofg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ #meta .symleg{display:none;margin:6px 0 0!important;line-height:1.9}
+ #meta.legopen .symleg{display:flex;flex-wrap:wrap;gap:4px 12px}
+ .symtog{display:inline-block;margin-left:8px;padding:2px 10px;font-size:12px}
+ /* rows */
+ #main td.name{max-width:none;min-width:0;font-size:14px;line-height:1.2}
+ #main td.name .tag{display:none}
+ #main table td:first-child,#main table th:first-child{padding-left:4px;padding-right:2px}
+ #main td.num,#main th.num{padding-left:3px;padding-right:3px}
+ #main td.name small{display:block;margin-top:2px}
+ #main td .sw{display:block;margin:3px 0 0;width:max-content}
+ #main th.num{white-space:normal;line-height:1.1}
+}
+
+/* footer, home */
+.foot{margin:28px 0 8px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center}
+.linkbtn{background:none;border:0;color:var(--accent,#d4af37);cursor:pointer;font:inherit;text-decoration:underline;padding:2px}
+@media(max-width:640px){
+ .homeh .psllogo{height:84px!important}.homeh{gap:12px!important;font-size:26px}
+ .lgc{padding:10px 12px;gap:10px}.lgc-l{width:54px;height:54px}
+ .lgc-t>b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;font-size:17px!important;line-height:1.1}
+}
+
+/* bottom tab bar on phones */
+@media(max-width:640px){
+ header.top #secnav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:80;margin:0;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--surface);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;gap:4px;box-shadow:0 -6px 18px -10px rgba(0,0,0,.5)}
+ header.top #secnav button{flex:1 1 0;min-width:0;padding:10px 2px!important;font-size:13px;min-height:44px;border-radius:10px}
+ header.top #secnav button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent,#d4af37) 18%,transparent);color:var(--accent,#d4af37);box-shadow:inset 0 2px 0 var(--accent,#d4af37)}
+ .foot{margin-bottom:calc(76px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+}
 </style>
 
 <div class="app">
@@ -646,6 +692,7 @@ body.lgm.lgro #rx-toggle{display:none!important}
   </div>
   <div class="meta" id="meta" aria-live="polite"></div>
   <main id="main"><div class="empty">Loading results…</div></main>
+  <footer class="foot" id="foot"></footer>
 </div>
 <div id="layer"></div>
 
@@ -759,7 +806,7 @@ function buildFilters(yrs){
   go.innerHTML=`<button class="btn" id="f-toggle" aria-expanded="false" title="Show or hide the class, position, team, band and draft filters">Filters <span id="f-cnt"></span>&#9662;</button><span class="ofg"><label>Band (Y3)</label><select id="f-band" aria-label="Year 3 band"><option value="any">Any</option><option value="80+">80+</option><option value="75-79">75-79</option><option value="70-74">70-74</option><option value="<70">&lt;70</option></select></span>
    <span class="ofg"><label>Draft</label><select id="f-status" aria-label="Draft status"><option value="any">Any</option><option value="drafted">Drafted</option><option value="undrafted">Undrafted</option><option value="">Not yet drafted</option></select></span>
    <span id="presetwrap" style="display:contents"><span class="ofg"><label>View</label><span class="group" role="group" aria-label="Column set">${[["proj","Overview"],["score","Score breakdown"],["madden","Madden results"],["gb","Goodberry"]].map(([k,l])=>`<button class="chip" data-ps="${k}" aria-pressed="${S.preset===k}">${l}</button>`).join(" ")}</span><button class="chip" id="p-det" aria-pressed="false" title="Show the year-by-year projections, likely range, band confidence, tier, trajectory and Goodberry columns on the Overview">More detail</button><select id="f-preset" hidden aria-hidden="true"><option value="proj">Overview</option><option value="score">Score breakdown</option><option value="madden">Madden results</option><option value="gb">Goodberry</option></select></span></span>`;
-  { const sw=document.createElement("span"); sw.id="sf-wrap"; go.appendChild(sw); sfPlayersPaint(); }
+  { const tg=document.createElement("button"); tg.className="btn"; tg.id="sf-tog"; tg.type="button"; tg.textContent="Saved views \u25BE"; tg.onclick=()=>document.body.classList.toggle("sfo"); go.appendChild(tg); const sw=document.createElement("span"); sw.id="sf-wrap"; go.appendChild(sw); sfPlayersPaint(); }
   { const b1=$("#bar1"); b1.appendChild($("#f-band").closest(".ofg")); b1.appendChild($("#f-status").closest(".ofg"));
     try{ S.fOpen=localStorage.getItem("pissFiltOpen.v1")==="1"; }catch(e){ S.fOpen=false; }
     $("#f-toggle").onclick=()=>{ S.fOpen=!S.fOpen; try{ localStorage.setItem("pissFiltOpen.v1",S.fOpen?"1":"0"); }catch(e){} sync(); }; }
@@ -1102,7 +1149,7 @@ function renderPlayers(){
   { const d=$("#p-det"); if(d){ d.style.display=S.preset==="proj"?"":"none"; d.setAttribute("aria-pressed",String(detailOn())); d.onclick=()=>{ S.detail=!detailOn(); try{ localStorage.setItem("pissDetail.v1",S.detail?"1":"0"); }catch(e){} render(); }; } }
   const fr0=filtered(); const cols=(COLS[S.preset]||COLS.proj).filter(c=>(!c.ed||fr0.some(r=>r[c.k]!=null))&&!(c.det&&S.preset==='proj'&&!detailOn())); let rows=sortRows(fr0,S.sortKey,S.sortDir);
   const total=rows.length; rows=rows.slice(0,S.limit);
-  $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span><span>${gbBerry(100)} Goodberry 80+</span><span>${gbBerry(75)} 70-79</span><span><i class="fsy fr">⇧</i> reached</span><span><i class="fsy ff2">⇩</i> fell</span><span><i class="fsy fa">◆</i> all-around</span><span class="olt">${tintBtn()}</span></span>`;
+  $("#meta").innerHTML=`${total.toLocaleString()} players`+(total>S.limit?` (showing ${S.limit})`:"")+` <button class="chip symtog" type="button" aria-expanded="false" title="Show what the icons mean">Icon key ?</button><span class="symleg" style="margin-left:10px"><span><i class="fsy fm">▲</i> model sleeper</span><span><i class="fsy fs2">★</i> elite skill</span><span><i class="fsy fb">▼</i> model bust risk</span><span><i class="fsy fl">⚠</i> low production</span><span>${gbBerry(100)} Goodberry 80+</span><span>${gbBerry(75)} 70-79</span><span><i class="fsy fr">⇧</i> reached</span><span><i class="fsy ff2">⇩</i> fell</span><span><i class="fsy fa">◆</i> all-around</span><span class="olt">${tintBtn()}</span></span>`;
   wireTint();
   if(!total){$("#main").innerHTML=emp("No players match","Try a different spelling, or remove a filter.",'<button class="btn primary" id="emp-clr">Clear all filters</button>'); const ec=$("#emp-clr"); if(ec) ec.onclick=()=>{ filterTags().forEach(t=>t.x()); S.q=""; const qi=$("#q"); if(qi) qi.value=""; S.limit=250; sync(); render(); }; return;}
   let h='<div class="tablewrap"><table><thead><tr>';
@@ -1911,7 +1958,7 @@ function renderHome(){
   const last=homeLast(), b=curBoard(), tabL=last&&last.view==="teams"?((TMTABS.find(t=>t[0]===last.tab)||[])[1]||""):last&&last.view==="league"?((LGTABS.find(t=>t[0]===last.tab)||[])[1]||""):"";
   const tiles=[["players","Players","Search, filter and sort every prospect"],["deep","Deep dive","Stack filters on any stat"],["board","Big board","Rank a class your way"],["mine","My boards","Your own lists and notes"],["notes","Notes","Your notes on prospects"],["mock","Mock draft","Solo, or live with the managers"],["teams","PSL","Rosters, depth charts, needs"],["league","League","Seasons, stats, draft history"]];
   const s=sbSess(), nm=s?String(s.email||"").split("@")[0]:"";
-  $("#main").innerHTML=`<div class="guide" style="max-width:1200px"><h2 class="pslh" style="margin-top:6px">${nm?"Welcome back, "+esc(nm):"Welcome"}<img class="psllogo" src="${PSL_LOGO}" alt="PSL logo"></h2>
+  $("#main").innerHTML=`<div class="guide" style="max-width:1200px"><h2 class="pslh homeh" style="margin-top:6px">${nm?"Welcome back, "+esc(nm):"Welcome"}<img class="psllogo" src="${PSL_LOGO}" alt="PSL logo"></h2>
    ${homeTeamCard()}
    ${homeLeagueStrip()}
    <div class="hgrid">${homeRoomsCard()}<div class="panel"><h3 style="margin-top:0">Your boards</h3>${b?`<div><b>${esc(b.name)}</b> <small class="dim">${b.items.length} player${b.items.length===1?"":"s"}</small></div><div class="btnrow"><button class="btn" data-hg="mine">Open my boards</button></div>`:'<p class="note">You have no boards yet. Add players to a board from any player\'s detail panel.</p><div class="btnrow"><button class="btn" data-hg="mine">Make a board</button></div>'}</div>${last?`<div class="panel"><h3 style="margin-top:0">Pick up where you left off</h3><p class="note" style="margin-top:0">${esc(VIEWNAME[last.view])}${tabL?" \u00b7 "+esc(tabL):""}</p><div class="btnrow"><button class="btn primary" id="h-last">Continue</button></div></div>`:""}</div>
@@ -3743,6 +3790,8 @@ function wireDcDnD(){
   const rb=document.getElementById("dc-rosbox"); if(rb){ rb.ondragover=e=>{ if(S._dcDrag&&!String(S._dcDrag).startsWith("r§")){ e.preventDefault(); rb.classList.add("dover"); } }; rb.ondragleave=()=>rb.classList.remove("dover"); rb.ondrop=e=>{ e.preventDefault(); rb.classList.remove("dover"); const src=S._dcDrag; S._dcDrag=null; if(src&&!String(src).startsWith("r§")) dcDrop(src,"ROSTER"); }; }
   const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
 function toast(msg){ if(!msg) return; let t=document.getElementById("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.setAttribute("aria-live","polite"); t.onclick=()=>t.classList.remove("on"); document.body.appendChild(t); } t.textContent=msg; void t.offsetWidth; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),Math.min(10000,2600+String(msg).length*45)); }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".symtog"); if(!b) return; const m=b.closest("#meta"); const on=!m.classList.contains("legopen"); m.classList.toggle("legopen",on); b.setAttribute("aria-expanded",String(on)); });
+function footPaint(n){ const f=document.getElementById("foot"); if(!f) return; let d=""; try{ if(S.dataDate){ const t=new Date(S.dataDate); if(!isNaN(t)) d=t.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); } }catch(e){} f.innerHTML=`<span>${d?"Results updated "+d+" \u00b7 ":""}${(n||0).toLocaleString()} players</span> <button type="button" class="linkbtn" id="foot-rl">Refresh data</button>`; const b=document.getElementById("foot-rl"); if(b) b.onclick=()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l=>Promise.all(l.map(x=>x.update()))).finally(()=>location.reload()); else location.reload(); }catch(e){ location.reload(); } }; }
 function stkInit(){ document.querySelectorAll("#main .tablewrap").forEach(w=>{ const t=w.querySelector(":scope>table.rostbl"); if(t&&t.tHead) w.classList.add("stk"); }); }
 function wireTeams(h){
   $("#main").innerHTML=h; try{ stkInit(); }catch(e){} wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
@@ -4635,9 +4684,9 @@ $("#file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new 
     catch(err){ $("#main").innerHTML='<div class="empty">That file does not look like piss_results.csv.</div>'; } };
   rd.readAsText(f); e.target.value=""; };
 S.shareIn=shareParse(); leagueInit(); sdInit(); sbInit();
-fetch("piss_results.csv",{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.text(); })
+fetch("piss_results.csv",{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); try{ S.dataDate=r.headers.get("last-modified")||""; }catch(e){} return r.text(); })
   .then(t=>{ const rows=toRows(t); Promise.all(["depth_charts.json","depth_vipers.json","depth_bengals.json","depth_lions.json"].map(f=>fetch(f).then(r=>r.ok?r.text():null).catch(()=>null))).then(a=>{ S.dcLeague={}; a.forEach(t=>{ if(t) dcLeagueLoad(t); }); if(S.view==="teams"&&S.rost&&!S.tmEdit) render(); });
-    prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; rosterInit(); if(S.shareIn){ if(S.rost) { applyShare(); } else S.view="teams"; } if(!S.shareIn||!S.rost) render();
+    prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; footPaint(rows.length); rosterInit(); if(S.shareIn){ if(S.rost) { applyShare(); } else S.view="teams"; } if(!S.shareIn||!S.rost) render();
     fetch("rosters.csv",{cache:"no-cache"}).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; rosterInit(); if(S.rost&&S.rost.length) return; try{ S.rost=rosterLoad(t); S.rostShared=true; if(S.shareIn) applyShare(); else render(); }catch(e){} }).catch(()=>{}); })
   .catch(()=>{ $("#main").innerHTML='<div class="empty">Could not load the built-in results. Use “Load newer results…” and choose your piss_results.csv.</div>'; });
 })();
