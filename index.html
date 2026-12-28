@@ -529,6 +529,7 @@ button.sti{cursor:pointer;border-color:currentColor}
 body.lgm #rx-toggle{display:inline-flex!important}
 body.lgm #main .tbadge{display:none}
 body.lgm.lgro #rx-toggle{display:none!important}
+.rkrow[draggable]{cursor:grab;user-select:none;-webkit-user-select:none}.rkrow[draggable] button{cursor:pointer}.rkrow.dover{outline:2px solid var(--accent,#2a6);outline-offset:-2px}.rkrow.dragging{opacity:.5}.rkn{display:inline-block;padding:2px 8px;border:1px dashed var(--line,#8886);border-radius:6px}
 </style>
 
 <div class="app">
@@ -2987,10 +2988,10 @@ function rkTable(R,g){ const m=rkModel(R,S.tmTeam,null,g), E=!!S.tmEdit, rows=m.
   const lab=r=>g+(r.idx+1)+(r.tag&&r.kind==="s"&&r.tag.toUpperCase().replace(/[\s\-_]/g,"")!==(g+(r.idx+1))?` <small class="dim">· ${esc(r.tag)}</small>`:"");
   const role=r=>r.kind==="s"?"Starter":"Backup";
   const body=rows.map(r=>{ const id="rk§"+g+"§"+r.idx, nm=r.r?esc(r.r.name):(r.name?esc(r.name)+' <small class="nodata">no data</small>':""), pos=r.r?` <small class="dim">${esc(r.r.position)}</small>`:"";
-    const cell=E?(r.name?`<td class="rkc" data-c="${id}"><span class="dcp" draggable="true" data-c="${id}">${nm}</span>${pos}</td>`:`<td class="rkc dce" data-c="${id}"><span class="dim">+ Add</span></td>`):`<td>${r&&r.r?`<a href="#" class="tgt" data-pi="${r.r._i}">${nm}</a>${pos}`:(r.name?nm:'<span class="dim">'+(r.kind==="x"?"nobody available":"empty")+"</span>")}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>`;
+    const cell=E?(r.name?`<td class="rkc" data-rk="${id}"><span class="rkn">${nm}</span>${pos}</td>`:`<td class="rkc dce" data-rk="${id}"><span class="dim">+ Add</span></td>`):`<td>${r&&r.r?`<a href="#" class="tgt" data-pi="${r.r._i}">${nm}</a>${pos}`:(r.name?nm:'<span class="dim">'+(r.kind==="x"?"nobody available":"empty")+"</span>")}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>`;
     const mv=E&&r.name?`<td style="white-space:nowrap"><button class="btn" data-rkmv="${g}§${r.idx}§-1" ${r.idx?"":"disabled"} aria-label="Move up">▲</button> <button class="btn" data-rkmv="${g}§${r.idx}§1" ${r.idx<rows.length-1?"":"disabled"} aria-label="Move down">▼</button> <button class="btn" data-rkrm="${g}§${r.idx}" aria-label="Remove">✕</button></td>`:(E?"<td></td>":"");
-    return `<tr><td><b>${lab(r)}</b></td>${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
-  const add=E?`<tr><td class="dim">${g}${rows.length+1}</td><td class="rkc dce" data-c="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td><td></td>${S.dnd?"":"<td></td>"}<td></td><td></td></tr>`:"";
+    return `<tr class="${E?"rkrow":""}" ${E?`data-c="${id}" ${r.name?'draggable="true" title="Drag to reorder"':""}`:""}><td><b>${lab(r)}</b></td>${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
+  const add=E?`<tr class="rkrow" data-c="rk§${g}§${rows.length}"><td class="dim">${g}${rows.length+1}</td><td class="rkc dce" data-rk="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td><td></td>${S.dnd?"":"<td></td>"}<td></td><td></td></tr>`:"";
   return `<h3 style="margin:12px 0 4px">${RKN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th>${E?"<th></th>":""}</tr></thead><tbody>${body}${add}</tbody></table></div>`; }
 function dvLoad(){ if(S.dvOk) return; S.dvOk=1; try{ const o=JSON.parse(localStorage.getItem(DVK)||"{}"); S.tmDV=o.v||"field"; S.tmDP=o.p||""; }catch(e){ S.tmDV="field"; S.tmDP=""; } }
 function dvSave(){ try{ localStorage.setItem(DVK,JSON.stringify({v:S.tmDV,p:S.tmDP})); }catch(e){} }
@@ -3603,7 +3604,8 @@ function wireTeams(h){
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-tst]").forEach(b=>b.onclick=()=>{S.tmSt=b.dataset.tst;renderTeams();});
   const M=document.getElementById("main"), q2=(a,f)=>M.querySelectorAll(a).forEach(f);
-  q2(".rkc",c=>c.onclick=()=>{ const [,g,i]=c.dataset.c.split("§"); S.tmPick="rk:"+g+":"+i; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"center",behavior:"smooth"}); },30); });
+  q2("tr.rkrow[draggable]",tr=>{ tr.ondragstart=e=>{ if(e.target.closest&&e.target.closest("button")) return; e.dataTransfer.setData("text/plain",tr.dataset.c); e.dataTransfer.effectAllowed="move"; S._dcDrag=tr.dataset.c; tr.classList.add("dragging"); }; tr.ondragend=()=>{ S._dcDrag=null; tr.classList.remove("dragging"); document.querySelectorAll(".dover").forEach(x=>x.classList.remove("dover")); }; });
+  q2(".rkc",c=>c.onclick=()=>{ const [,g,i]=c.dataset.rk.split("§"); S.tmPick="rk:"+g+":"+i; renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"center",behavior:"smooth"}); },30); });
   q2("[data-rkset]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); const x=S.rost[+b.dataset.rkset]; if(x) rkSetAt(S.rost,g,+i,x.name); });
   q2("[data-rkclr]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); rkRemove(S.rost,g,+i); });
   q2("[data-rkmv]",b=>b.onclick=()=>{ const [g,i,d]=b.dataset.rkmv.split("§"); rkMoveBy(S.rost,g,+i,+d); });
