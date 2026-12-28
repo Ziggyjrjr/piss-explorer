@@ -530,6 +530,7 @@ body.lgm #rx-toggle{display:inline-flex!important}
 body.lgm #main .tbadge{display:none}
 body.lgm.lgro #rx-toggle{display:none!important}
 .rkrow[draggable]{cursor:grab;user-select:none;-webkit-user-select:none}.rkrow[draggable] button{cursor:pointer}.rkrow.dover{outline:2px solid var(--accent,#2a6);outline-offset:-2px}.rkrow.dragging{opacity:.5}.rkn{display:inline-block;padding:2px 8px;border:1px dashed var(--line,#8886);border-radius:6px}
+.xgrid>div{min-width:0}
 </style>
 
 <div class="app">
@@ -2794,7 +2795,7 @@ const dcCp=o=>JSON.parse(JSON.stringify(o||{}));
 const dcClone=c=>({id:c.id,name:c.name,scheme:SCHEMES[c.scheme]?c.scheme:"sheet",ov:Object.assign({},c.ov||{}),bk:JSON.parse(JSON.stringify(c.bk||{})),alt:JSON.parse(JSON.stringify(c.alt||{}))});
 function dcSnap(w){ return JSON.stringify({scheme:w.scheme,ov:w.ov,bk:w.bk,alt:w.alt}); }
 function dcHist(team){ const w=dcWork(team), snap=dcSnap(w); S.dcH=S.dcH||{}; const h=S.dcH[team]||(S.dcH[team]={u:[],r:[],cur:snap}); if(h.cur!==snap){ h.u.push(h.cur); if(h.u.length>80) h.u.shift(); h.r=[]; h.cur=snap; } return h; }
-function dcUndoRedo(dir){ const team=S.tmTeam, h=dcHist(team), from=dir<0?h.u:h.r, to=dir<0?h.r:h.u; if(!from.length) return; const w=dcWork(team); to.push(h.cur); const o=JSON.parse(from.pop()); w.scheme=o.scheme; w.ov=o.ov||{}; w.bk=o.bk||{}; w.alt=o.alt||{}; h.cur=dcSnap(w); S.tmPick=""; renderTeams(); }
+function dcUndoRedo(dir){ const team=S.tmTeam, h=dcHist(team), from=dir<0?h.u:h.r, to=dir<0?h.r:h.u; if(!from.length) return; { const lg=S._prom||[], top=lg[lg.length-1]; if(dir<0&&top&&top.team===team&&top.snap===h.cur){ lg.pop(); top.items.forEach(it=>{ const x=S.rost[it.id]; if(x) stSet(x,it.prev); }); } } const w=dcWork(team); to.push(h.cur); const o=JSON.parse(from.pop()); w.scheme=o.scheme; w.ov=o.ov||{}; w.bk=o.bk||{}; w.alt=o.alt||{}; h.cur=dcSnap(w); S.tmPick=""; renderTeams(); }
 addEventListener("keydown",e=>{ if(!(e.ctrlKey||e.metaKey)||e.altKey||!S||S.view!=="teams"||!S.tmEdit||S.tmTab!=="depth") return; const t=e.target&&e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT") return; const k=e.key.toLowerCase(); if(k==="z"){ e.preventDefault(); dcUndoRedo(e.shiftKey?1:-1); } else if(k==="y"){ e.preventDefault(); dcUndoRedo(1); } });
 function dcWork(team){ S.dc=S.dc||{}; if(!S.dc[team]){ const t=dcTeam(team), c=t.charts.find(x=>x.id===t.active); S.dc[team]=c?dcClone(c):dcEmpty(); } return S.dc[team]; }
 const dcLeague=team=>(S.dcLeague&&S.dcLeague[team])||[];
@@ -2844,14 +2845,14 @@ function pickerHtml(R){
   const g=slotGroup(A), mode=S.tmPickMode||"start", bi=mode==="b1"?0:mode==="b2"?1:-1, cur=A.m&&A.m.r, bk=w.bk[A.nk]||[];
   let cands=R.filter(x=>x.team===team&&x.m&&x.id!==A.rid&&posFits(x.m.r.position,A)).map(x=>({x,r:x.m.r,B:eff.find(n=>n.rid===x.id)}));
   if(bi<0) cands=cands.filter(c=>!c.B||slotGroup(c.B)===g);
-  cands.sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+  cands.sort((a,b)=>((rxSt(a.x)==="A"?0:1)-(rxSt(b.x)==="A"?0:1))||((mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0)));
   const tabs=[["start","Starter"],["b1","Backup 1"],["b2","Backup 2"]].map(([k,l])=>`<button class="chip" data-pm="${k}" aria-pressed="${mode===k}">${l}</button>`).join(" ");
   const head=bi<0?`<b>${esc(dcLabel(A.slot,A.unit,eff))}</b>: ${esc(cur?cur.name:A.name)}. Choose a replacement from your roster (${GROUPNAME[g]||g}). If he already starts at another spot, the two swap places.`
     :`Backup ${bi+1} for <b>${esc(dcLabel(A.slot,A.unit,eff))}</b> (${esc(cur?cur.name:A.name)}). Backups are shown on the chart but do not count in the lineup ratings.${bk[bi]?` Now: ${esc(bk[bi])}. <button class="btn" data-bclear="1">Clear</button>`:""}`;
   const btn=c=>bi<0?`<button class="btn primary" data-swap="${c.x.id}">${c.B?"Swap":"Use"}</button>`:(bk[bi]===c.x.name?'<span class="dim">Current</span>':`<button class="btn primary" data-bset="${c.x.id}">Set</button>`);
   return `<div class="panel pick"><div class="group" style="margin-bottom:6px">${tabs} <button class="btn" id="tm-pickx" style="margin-left:6px">Cancel</button></div><div class="note" style="margin-bottom:6px">${head}</div>
   <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Grade</th><th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>
-  ${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${btn(c)}</td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
+  ${cands.map(c=>`<tr><td class="name">${stBadge(c.x)}${esc(c.r.name)}<small>${esc(c.r.position)}</small></td><td class="hm dim">${c.B?esc(c.B.slot):ST_NAME[rxSt(c.x)]}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${c.r.prospect_grade==null?"–":gradeChip(c.r.prospect_grade)}</td><td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${btn(c)}</td></tr>`).join("")||'<tr><td colspan="6" class="note">No other players in this position group on the roster.</td></tr>'}</tbody></table></div></div>`; }
 async function dcImage(){
   const lgSrc=imgGet(imgKeyLogo(S.tmTeam)); let lgImg=null; if(lgSrc){ lgImg=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=lgSrc; }); }
   const R=S.rost, team=S.tmTeam; if(!R||!team) return; const w=dcWork(team), eff=effStarters(R,team), W=1000, SC=2, k=TMK(team), col=RADC[k]||RADC.other;
@@ -2946,7 +2947,7 @@ function rosterPanel(R){
   const rtabs=`<div class="group" style="margin:6px 0">${GK.map(g=>`<button class="chip" data-rgp="${g}" aria-pressed="${S.rosGrp===g}">${esc(({OL:"Offensive line",DL:"Defensive line",DB:"Defensive backs"})[g]||(GROUPNAME[g]||g).replace(/^./,c=>c.toUpperCase()))} <small>${groups[g].length}</small></button>`).join(" ")} <button class="chip" data-rgp="ALL" aria-pressed="${S.rosGrp==="ALL"}">All</button></div>`;
   const body=rtabs+GK.filter(g=>S.rosGrp==="ALL"||g===S.rosGrp).map(g=>{ const l=groups[g].sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
     return `<div class="rsgrp"><b>${esc(GROUPNAME[g]||g)}</b> <small class="dim">${l.length}</small><div class="rschips">${l.map(c=>{ const st=c.B?"Starts "+dcLabel(c.B.slot,c.B.unit,eff):(bk.get(c.r.name)||"");
-      return `<span class="dcp rsp" draggable="true" data-c="r§${c.x.id}§0" title="${esc(c.r.name)}">${esc(c.r.name)} <small class="dim">${esc(c.r.position)}</small>${!S.dnd&&mval(c.r)!=null?" "+pill(mval(c.r)):""}${st?`<small class="rst">${esc(st)}</small>`:""}</span>`; }).join("")}</div></div>`; }).join("");
+      return `<span class="dcp rsp" draggable="true" data-c="r§${c.x.id}§0" title="${esc(c.r.name)} (${ST_NAME[rxSt(c.x)]})">${stBadge(c.x)}${esc(c.r.name)} <small class="dim">${esc(c.r.position)}</small>${!S.dnd&&mval(c.r)!=null?" "+pill(mval(c.r)):""}${st?`<small class="rst">${esc(st)}</small>`:""}</span>`; }).join("")}</div></div>`; }).join("");
   return `<details class="rosbox" id="dc-rosbox" ${S.rosOpen===false?"":"open"}><summary>Roster (${L.length} players): drag a name onto a slot above</summary><div id="dc-roster">${body||'<div class="note">No players with data on this roster.</div>'}<div class="note" style="margin-top:6px">Drop a player on a starter or backup cell, on a player card on the field, or on a row in Special roles or Next up. Drop a backup or a role name back here to remove him.</div></div></details>`; }
 /* ---------- Madden-style ranked lists (QB, RB, TE, WR, CB, DT): one ordered list, the order is the rank ---------- */
 const RKG={QB:["QB"],RB:["RB"],TE:["TE"],WR:["WR"],CB:["CB","S"],DT:["DL","EDGE"]}, RKN={QB:"Quarterbacks",RB:"Running backs",TE:"Tight ends",WR:"Wide receivers",CB:"Cornerbacks",DT:"Defensive tackles"};
@@ -2960,8 +2961,8 @@ function rkModel(R,team,w,g){ w=w||dcWork(team); const eff=effStarters(R,team,w)
   while(rows.length&&!rows[rows.length-1].name) rows.pop();
   return {g,st,nx,N,M,rows,bm}; }
 function rkWrite(R,team,g,names){ const w=dcWork(team), m=rkModel(R,team,w,g), N=m.N, M=m.M;
-  m.st.forEach((n,i)=>{ w.ov[n.nk]=names[i]||"-"; });
-  m.nx.forEach((x,j)=>{ w.ov[x.nk]=names[N+j]||"-"; });
+  m.st.forEach((n,i)=>{ const cur=n.rid>=0&&R[n.rid]?R[n.rid].name:null, want=names[i]||null; if(cur!==want||w.ov[n.nk]!=null) w.ov[n.nk]=want||"-"; });
+  m.nx.forEach((x,j)=>{ const cur=x.y?x.y.name:null, want=names[N+j]||null; if(cur!==want||w.ov[x.nk]!=null||x.src!=="auto") w.ov[x.nk]=want||"-"; });
   m.st.forEach(n=>{ w.bk[n.nk]=[null,null]; });
   let lost=0; for(let t=N+M;t<names.length;t++){ const nm=names[t]; if(!nm) continue; const k=t-N-M, i=Math.floor(k/Math.max(1,N)), si=k%Math.max(1,N); if(i>1||!m.st[si]){ lost++; continue; } w.bk[m.st[si].nk][i]=nm; }
   m.st.forEach(n=>dcTrim(w,n.nk)); S.tmPick=""; if(lost) S.dcMsg="This list holds up to "+(N+M+2*N)+" players, so "+lost+" were left off."; renderTeams(); }
@@ -2980,9 +2981,9 @@ function rkDrop(srcId,dstId){ const R=S.rost, team=S.tmTeam, P=id=>{ const a=Str
   S.dcMsg="Drag a player from the roster box, or reorder with the arrows."; renderTeams(); }
 function rkPickerHtml(R){ const [,g,is]=String(S.tmPick).split(":"), idx=+is, m=rkModel(R,S.tmTeam,null,g), cur=m.rows[idx], team=S.tmTeam;
   const where=new Map(m.rows.filter(r=>r.y).map(r=>[r.y.id,g+(r.idx+1)]));
-  const cands=R.filter(x=>x.team===team&&x.m&&RKG[g].includes(x.m.r.position)).map(x=>({x,r:x.m.r,at:where.get(x.id)})).sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+  const cands=R.filter(x=>x.team===team&&x.m&&RKG[g].includes(x.m.r.position)).map(x=>({x,r:x.m.r,at:where.get(x.id)})).sort((a,b)=>((rxSt(a.x)==="A"?0:1)-(rxSt(b.x)==="A"?0:1))||((mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0)));
   return `<div class="panel pick"><div class="group" style="margin-bottom:6px"><button class="btn" id="tm-pickx">Cancel</button>${cur&&cur.name?' <button class="btn" data-rkclr="1">Remove from the list</button>':""}</div><div class="note" style="margin-bottom:6px"><b>${g}${idx+1}</b>: ${cur&&cur.r?esc(cur.r.name):"empty"}. Choose who is ${g}${idx+1}. If he is already on the list the two swap.</div>
-  <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)}</small></td><td class="hm dim">${c.at||"Not listed"}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${cur&&cur.y&&cur.y.id===c.x.id?'<span class="dim">Current</span>':`<button class="btn primary" data-rkset="${c.x.id}">${c.at?"Swap":"Use"}</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No players at this position on the roster.</td></tr>'}</tbody></table></div></div>`; }
+  <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>${cands.map(c=>`<tr><td class="name">${stBadge(c.x)}${esc(c.r.name)}<small>${esc(c.r.position)}</small></td><td class="hm dim">${c.at||"Not listed"}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${cur&&cur.y&&cur.y.id===c.x.id?'<span class="dim">Current</span>':`<button class="btn primary" data-rkset="${c.x.id}">${c.at?"Swap":"Use"}</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No players at this position on the roster.</td></tr>'}</tbody></table></div></div>`; }
 function rkTable(R,g){ const m=rkModel(R,S.tmTeam,null,g), E=!!S.tmEdit, rows=m.rows;
   const nums=r=>S.dnd?`<td class="num">${r?dch(r):"–"}</td>`:`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td><td class="num hm">${r?pv(r.proj_y3):"–"}</td>`;
   const lab=r=>g+(r.idx+1)+(r.tag&&r.kind==="s"&&r.tag.toUpperCase().replace(/[\s\-_]/g,"")!==(g+(r.idx+1))?` <small class="dim">· ${esc(r.tag)}</small>`:"");
@@ -3008,15 +3009,31 @@ function slotModel(R,team,w,g){ w=w||dcWork(team); const eff=effStarters(R,team,
   return {lists,extras}; }
 function slotTable(R,g){ const m=slotModel(R,S.tmTeam,null,g), E=!!S.tmEdit; if(!m.lists.length&&!m.extras.length) return "";
   const nums=r=>S.dnd?`<td class="num">${r?dch(r):"–"}</td>`:`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td><td class="num hm">${r?pv(r.proj_y3):"–"}</td>`;
-  const pc=(r,name)=>r?`<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>');
-  const ec=(id,r,name)=>name||r?`<td class="dcc" data-c="${id}"><span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<small class="dim">${esc(r.position)}</small>`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`;
-  const body=m.lists.map(l=>{ let k=0; return `<tr class="grp"><td colspan="6" style="background:var(--surface-2,#0001);font-weight:700;padding:6px 10px">${esc(l.label)}</td></tr>`+l.rows.map(r=>{ const filled=!!r.name; if(filled) k++;
-      const lab=filled?(k===1?`<b>${esc(l.label)}</b>`:esc(l.label)+" · "+k):'<span class="dim">–</span>', role=r.kind==="s"?"Starter":"Backup";
-      if(r.kind==="x") return `<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+r.nk?"picked":""}" ${E?`data-xk="${esc(r.nk)}" data-c="${esc(r.nk)}§x§0"`:""}><td>${lab}</td><td>${r.r?(E?`<span class="dcp" draggable="true" data-c="${esc(r.nk)}§x§0">${esc(r.r.name)}</span> <small class="dim">${esc(r.r.position)}</small>`:pc(r.r)):'<span class="dim">nobody available</span>'}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(r.r)}<td class="hm dim">${role}</td></tr>`;
+  const pc=(r,name)=>r?`${stBadge(S.rost[r._x])}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>');
+  const bd=y=>y?stBadge(y):"";
+  const pcy=(y,name)=>{ const r=y&&y.m&&y.m.r; return r?`${bd(y)}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>'); };
+  const ec=(id,y,name)=>{ const r=y&&y.m&&y.m.r; return name||r?`<td class="dcc" data-c="${id}">${bd(y)}<span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<small class="dim">${esc(r.position)}</small>`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`; };
+  const head=`<thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Yr 3</th>'}</tr></thead>`;
+  const xrow=(x,lab)=>`<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+x.nk?"picked":""}" ${E?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td>${lab}</td><td>${x.y?(E?`${bd(x.y)}<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(x.r.name)}</span> <small class="dim">${esc(x.r.position)}</small>`:pcy(x.y)):'<span class="dim">'+(x.empty?"empty":"nobody available")+"</span>"}${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(x.r)}</tr>`;
+  const boxes=m.lists.map(l=>{ let k=0; const rows=l.rows.map(r=>{ const filled=!!r.name; if(filled) k++;
+      const lab=filled?(k===1?`<b>${esc(l.label)}</b>`:esc(l.label)+" · "+k):'<span class="dim">–</span>';
+      if(r.kind==="x") return xrow(Object.assign({},r.x,{y:r.y,r:r.r}),lab);
       const id=esc(r.nk)+"§"+r.kind+"§"+r.i;
-      return `<tr><td>${lab}</td>${E?ec(id,r.r,r.name):`<td>${pc(r.r,r.name)}</td>`}${nums(r.r)}<td class="hm dim">${role}</td></tr>`; }).join(""); }).join("");
-  const ex=m.extras.length?`<tr class="grp"><td colspan="6" style="background:var(--surface-2,#0001);font-weight:700;padding:6px 10px">Extra depth (not tied to one spot)</td></tr>`+m.extras.map(x=>`<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+x.nk?"picked":""}" ${E?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td>${esc(x.label)}</td><td>${x.r?(E?`<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(x.r.name)}</span> <small class="dim">${esc(x.r.position)}</small>`:pc(x.r)):'<span class="dim">'+(x.empty?"empty":"nobody available")+"</span>"}${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(x.r)}<td class="hm dim">Backup</td></tr>`).join(""):"";
-  return `<h3 style="margin:12px 0 4px">${SLN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th class="hm">Role</th></tr></thead><tbody>${body}${ex}</tbody></table></div>`; }
+      return `<tr><td>${lab}</td>${E?ec(id,r.y,r.name):`<td>${pcy(r.y,r.name)}</td>`}${nums(r.r)}</tr>`; }).join("");
+    return `<div><h4 style="margin:8px 0 4px">${esc(l.label)}</h4><div class="tablewrap"><table>${head}<tbody>${rows}</tbody></table></div></div>`; });
+  if(m.extras.length) boxes.push(`<div><h4 style="margin:8px 0 4px">Extra depth <small class="dim">(not tied to one spot)</small></h4><div class="tablewrap"><table>${head}<tbody>${m.extras.map(x=>xrow(x,esc(x.label))).join("")}</tbody></table></div></div>`);
+  return `<h3 style="margin:12px 0 0">${SLN[g]}</h3><div class="xgrid">${boxes.join("")}</div>`; }
+function chartIds(R,team){ const w=dcWork(team), eff=effStarters(R,team,w), bm=dcMap(R,team), ids=new Set();
+  eff.forEach(n=>{ if(n.rid>=0&&R[n.rid]&&R[n.rid].m) ids.add(n.rid); (w.bk[n.nk]||[]).forEach(nm=>{ const y=nm&&bm.get(nm); if(y&&y.m) ids.add(y.id); }); });
+  xAssign(R,team,w).forEach(x=>{ if(x.y&&x.src!=="auto"&&x.y.m) ids.add(x.y.id); }); return ids; }
+function stAutoPromote(){ if(S.view!=="teams"||!S.rost||!S.rost.length||S.tmTab!=="depth") return; const team=S.tmTeam; if(S.lgMode&&S.tmTeam!==S.lgMode.mineKey&&S.tmEdit) return;
+  const ids=chartIds(S.rost,team); S._chSet=S._chSet||{}; const prev=S._chSet[team]; S._chSet[team]=ids; if(!prev||!S.tmEdit) return;
+  const items=[]; [...ids].filter(i=>!prev.has(i)).forEach(i=>{ const x=S.rost[i]; if(x&&rxSt(x)!=="A") items.push({id:i,prev:rxSt(x),name:x.m?x.m.r.name:x.name}); });
+  if(!items.length) return; items.forEach(it=>{ const x=S.rost[it.id]; if(x) stSet(x,"A"); });
+  (S._prom=S._prom||[]).push({team,snap:dcSnap(dcWork(team)),items}); if(S._prom.length>40) S._prom.shift();
+  S.dcMsg=(S.dcMsg?S.dcMsg+" ":"")+"Moved "+items.map(it=>it.name+" ("+ST_NAME[it.prev].toLowerCase()+")").join(", ")+" to Active."; }
+function stChartWarn(R){ const ids=chartIds(R,S.tmTeam), off=[...ids].map(i=>R[i]).filter(x=>x&&rxSt(x)!=="A"); if(!off.length) return "";
+  return `<div class="note" style="margin:6px 0;border-left:3px solid #e8a317;padding-left:8px">${off.length} player${off.length===1?"":"s"} on your depth chart ${off.length===1?"isn't":"aren't"} on the Active roster: ${off.slice(0,6).map(x=>stBadge(x)+esc(x.m.r.name)).join(", ")}${off.length>6?" and "+(off.length-6)+" more":""}. ${SBST.mgr?'<button class="btn" id="st-chart-act">Make them Active</button>':""}</div>`; }
 function dvLoad(){ if(S.dvOk) return; S.dvOk=1; try{ const o=JSON.parse(localStorage.getItem(DVK)||"{}"); S.tmDV=o.v||"field"; S.tmDP=o.p||""; }catch(e){ S.tmDV="field"; S.tmDP=""; } }
 function dvSave(){ try{ localStorage.setItem(DVK,JSON.stringify({v:S.tmDV,p:S.tmDP})); }catch(e){} }
 function listHtml(R){
@@ -3043,9 +3060,10 @@ function depthHtml(R){
   const part=(u,h)=>`<h3 style="margin:14px 0 4px">${u}</h3><div class="fieldwrap"><div class="field" style="height:${h}px;--tc:${tcol(TMK(S.tmTeam))||"#888"}">${u==="Special teams"?"":'<div class="los"></div>'}${depthLayout(u,list.filter(x=>x.unit===u)).map(depthNode).join("")}</div></div>`;
   dvLoad(); const V=S.tmDV||"field";
   const vbar=`<div class="group" style="margin:4px 0 8px;align-items:center"><span class="dim" style="font-size:12px">View:</span>${[["field","Field"],["list","List by position"],["roles","Special roles"]].map(([k,l])=>`<button class="chip" data-dv="${k}" aria-pressed="${V===k}">${l}</button>`).join("")}</div>`;
-  if(V==="list") return editBar(R)+vbar+listHtml(R)+rosterPanel(R);
-  if(V==="roles") return editBar(R)+vbar+rolesPanel(R)+rosterPanel(R);
-  return editBar(R)+vbar+part("Offense",560)+part("Defense",580)+part("Special teams",150)+rosterPanel(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
+  const warn=stChartWarn(R);
+  if(V==="list") return editBar(R)+warn+vbar+listHtml(R)+rosterPanel(R);
+  if(V==="roles") return editBar(R)+warn+vbar+rolesPanel(R)+rosterPanel(R);
+  return editBar(R)+warn+vbar+part("Offense",560)+part("Defense",580)+part("Special teams",150)+rosterPanel(R)+`<div class="note" style="margin-top:6px">Starters are placed by the slot labels on your sheet, or by the defensive scheme you pick in the Depth charts box. The big number is the latest actual Madden rating and Y3 is the projected Year 3 rating. Numbered names under a player are his backups. Click a player to open him. The chart scrolls sideways on a phone.</div>`;
 }
 /* ---------- depth chart bar: save, schemes, share, export ---------- */
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -3423,6 +3441,7 @@ const PGRP=[["QB","QB",["QB"]],["RB","RB",["RB"]],["WR","WR",["WR"]],["TE","TE",
 const RVK="pissRosterView.v1";
 function rvLoad(){ if(S.rvOk) return; S.rvOk=1; try{ const o=JSON.parse(localStorage.getItem(RVK)||"{}"); S.tmSort=o.sort||{k:"dc",d:1}; S.tmPos=o.pos||""; S.tmGrp=!!o.grp; }catch(e){ S.tmSort={k:"dc",d:1}; } }
 function rvSave(){ try{ localStorage.setItem(RVK,JSON.stringify({sort:S.tmSort,pos:S.tmPos,grp:S.tmGrp})); }catch(e){} }
+const stBadge=x=>{ if(!x) return ""; const v=rxSt(x), t={A:["a","●","Active roster"],P:["p","PS","Practice squad"],R:["r","○","Reserve"]}[v]; return `<span class="sti ${t[0]}" title="${t[2]}">${t[1]}</span>`; };
 const stIcon=x=>{ const v=rxSt(x), t={A:["a","●","Active roster"],P:["p","PS","Practice squad"],R:["r","○","Reserve"]}[v];
   return S.rxOn?`<button class="sti ${t[0]}" data-stc="${x.id}" title="${t[2]} (click to change)" aria-label="${t[2]}: click to change">${t[1]}</button>`:`<span class="sti ${t[0]}" title="${t[2]}">${t[1]}</span>`; };
 function rosterHtml(R){
@@ -3524,9 +3543,9 @@ function xPickerHtml(R){
   const team=S.tmTeam, w=dcWork(team), nk=S.tmPick.slice(2), X=xAssign(R,team,w).concat(roleAssign(R,team,w)).find(x=>x.nk===nk); if(!X) return "";
   const slot=slotType(X.slot), want=X.role?X.pos:[].concat(...(XPOS[slot]||[[]])), eff=effStarters(R,team,w), used=X.role?new Set():new Set(eff.map(n=>n.rid));
   const others=X.role?new Map(dcAssign(R,team)):new Map(xAssign(R,team,w).filter(x=>x.y&&x.nk!==nk).map(x=>[x.y.id,x.slot]));
-  const cands=R.filter(x=>x.team===team&&x.m&&want.includes(x.m.r.position)&&!used.has(x.id)).map(x=>({x,r:x.m.r,at:others.get(x.id)})).sort((a,b)=>(mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0));
+  const cands=R.filter(x=>x.team===team&&x.m&&want.includes(x.m.r.position)&&!used.has(x.id)).map(x=>({x,r:x.m.r,at:others.get(x.id)})).sort((a,b)=>((rxSt(a.x)==="A"?0:1)-(rxSt(b.x)==="A"?0:1))||((mval(b.r)??b.r.proj_y3??0)-(mval(a.r)??a.r.proj_y3??0)));
   return `<div class="panel pick"><div class="group" style="margin-bottom:6px"><button class="btn" id="tm-pickx">Cancel</button>${X.y?' <button class="btn" data-xclear="1">Clear this slot</button>':""}</div><div class="note" style="margin-bottom:6px"><b>${esc(X.label)}</b>: ${X.r?esc(X.r.name):"nobody"}. ${X.role?"Choose who has this role. Anyone at a fitting position can be picked, including starters.":"Choose who is next up here. If he is already next up at another spot, the two swap. Starters are not listed."}</div>
-  <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>${cands.map(c=>`<tr><td class="name">${esc(c.r.name)}<small>${esc(c.r.position)} · ${esc(c.x.unit)}</small></td><td class="hm dim">${c.at?esc(X.role?c.at.slot:c.at):(c.x.unit==="Practice squad"?"Practice squad":"Bench")}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${X.y&&X.y.id===c.x.id?'<span class="dim">Current</span>':`<button class="btn primary" data-xset="${c.x.id}">${c.at&&!X.role?"Swap":"Use"}</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No other players at this position on the roster.</td></tr>'}</tbody></table></div></div>`; }
+  <div class="tablewrap"><table><thead><tr><th>Player</th><th class="hm">Now</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Year 3</th>'}<th></th></tr></thead><tbody>${cands.map(c=>`<tr><td class="name">${stBadge(c.x)}${esc(c.r.name)}<small>${esc(c.r.position)}</small></td><td class="hm dim">${c.at?esc(X.role?c.at.slot:c.at):ST_NAME[rxSt(c.x)]}</td>${S.dnd?`<td class="num">${dch(c.r)}</td>`:`<td class="num">${mval(c.r)==null?"–":bigPill(mval(c.r))}</td><td class="num hm">${pv(c.r.proj_y3)}</td>`}<td>${X.y&&X.y.id===c.x.id?'<span class="dim">Current</span>':`<button class="btn primary" data-xset="${c.x.id}">${c.at&&!X.role?"Swap":"Use"}</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="note">No other players at this position on the roster.</td></tr>'}</tbody></table></div></div>`; }
 function xSet(nk,id){ const team=S.tmTeam, R=S.rost, w=dcWork(team), cand=R[id], cur=xAssign(R,team,w), A=cur.find(x=>x.nk===nk), B=nk.startsWith("Role|")?null:cur.find(x=>x.y&&x.y.id===id&&x.nk!==nk);
   if(B) w.ov[B.nk]=A&&A.y?A.y.name:"-";
   w.ov[nk]=cand.name; S.tmPick=""; renderTeams(); }
@@ -3638,6 +3657,7 @@ function wireTeams(h){
   q2("[data-rkclr]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); rkRemove(S.rost,g,+i); });
   q2("[data-rkmv]",b=>b.onclick=()=>{ const [g,i,d]=b.dataset.rkmv.split("§"); rkMoveBy(S.rost,g,+i,+d); });
   q2("[data-rkrm]",b=>b.onclick=()=>{ const [g,i]=b.dataset.rkrm.split("§"); rkRemove(S.rost,g,+i); });
+  const sca=document.getElementById("st-chart-act"); if(sca) sca.onclick=()=>{ [...chartIds(S.rost,S.tmTeam)].forEach(i=>{ const x=S.rost[i]; if(x&&rxSt(x)!=="A") stSet(x,"A"); }); renderTeams(); };
   q2("[data-dv]",b=>b.onclick=()=>{ S.tmDV=b.dataset.dv; S.tmPick=""; dvSave(); renderTeams(); });
   q2("[data-dpos]",b=>b.onclick=()=>{ S.tmDP=b.dataset.dpos; dvSave(); renderTeams(); });
   q2("[data-tpos]",b=>b.onclick=()=>{ S.tmPos=b.dataset.tpos; rvSave(); renderTeams(); });
@@ -4414,6 +4434,7 @@ function lgmBanner(){ const L=S.lgMode, c=lgqCur(), g=document.querySelector("#m
   g.insertAdjacentHTML("afterbegin",`<div class="lgmbar"><span><b>Private league:</b> ${esc(c?c.leagues.name:"")} \u00b7 ${mine?"your team":"viewing another team (read only)"}</span><span><button class="btn" id="lgm-back">Back to My leagues</button></span></div>`);
   const b=document.getElementById("lgm-back"); if(b) b.onclick=()=>{ lgqExit(); S.view="leagues"; render(); }; }
 { const _rt=renderTeams; renderTeams=function(){ if(S.lgMode) lgmPaint(); _rt(); if(S.lgMode) lgmBanner(); }; }
+{ const _r2=renderTeams; renderTeams=function(){ try{ stAutoPromote(); }catch(e){ console.error(e); } _r2(); }; }
 { const _dp=dcPersist; let tm=null; dcPersist=function(){ const ok=_dp(); if(S.lgMode&&S.tmTeam===S.lgMode.mineKey){ clearTimeout(tm); const lid=S.lgMode.lid, key=S.tmTeam, data=dcStore().teams[key]; tm=setTimeout(()=>{ if(!data||!sbUid()) return; lgqApi("league_depth?on_conflict=league_id,user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{league_id:lid,user_id:sbUid(),data,updated_at:new Date().toISOString()}])}).catch(e=>{ S.dcMsg="Could not save to the league: "+e.message; }); },700); } return ok; }; }
 { const _is=imgSave; imgSave=async function(key,data){ const p=String(key).split("|"), ti=p.findIndex(x=>x.startsWith(LGM)); if(ti<0||!S.lgMode) return _is(key,data);
     const kind=p[0], ak=kind==="uni"?"uni|"+p[2]:kind, t=S.lgMode.map[p[ti]]; if(!t||!["logo","info","stad","uni"].includes(kind)) throw new Error("Change the team name or colour on the My leagues page."); if(t.user_id!==sbUid()) throw new Error("Only that team's manager can change this.");
