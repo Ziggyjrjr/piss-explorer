@@ -532,6 +532,42 @@ body.lgm #main .tbadge{display:none}
 body.lgm.lgro #rx-toggle{display:none!important}
 .rkrow[draggable]{cursor:grab;user-select:none;-webkit-user-select:none}.rkrow[draggable] button{cursor:pointer}.rkrow.dover{outline:2px solid var(--accent,#2a6);outline-offset:-2px}.rkrow.dragging{opacity:.5}.rkn{display:inline-block;padding:2px 8px;border:1px dashed var(--line,#8886);border-radius:6px}
 .xgrid>div{min-width:0}.nflt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.04em;background:#3a3f4b;color:#e9e9ee;vertical-align:1px}.dccol{width:1%;white-space:nowrap}.nflbig{color:inherit}.mpb{display:inline-block;margin-left:-3px;padding:1px 6px 1px 7px;border-radius:0 6px 6px 0;font-size:10px;font-weight:700;letter-spacing:.03em;background:rgba(127,127,127,.22);color:inherit;vertical-align:middle}.pbd+.mpb{position:relative}.nflt.fa{background:#7a3b3b}.nflt.col{margin-left:0;font-size:11px}@media(min-width:701px){.nflt.mo{display:none}}.rostbl td.name{white-space:nowrap;max-width:none}.rostbl small.mpl{display:block;margin-top:3px;font-size:10px;font-weight:600;letter-spacing:.03em;opacity:.65;white-space:nowrap}.rostbl td.name .stw{margin-right:4px}.rostbl small.ps{display:flex;align-items:center;gap:6px;margin-top:3px;font-weight:400;white-space:nowrap;overflow:hidden}.rostbl small.ps .pbd{margin:0}.rostbl small.ps .mpb{margin-left:-6px}.rostbl small.ps .sch{opacity:.7;overflow:hidden;text-overflow:ellipsis;max-width:190px}.rostbl .tbadge{display:none}@media(max-width:640px){.rostbl td.name{white-space:normal}.rostbl small.ps{flex-wrap:nowrap}.rostbl small.ps .sch{max-width:62px}.rostbl td.name{min-width:130px}}.nw{white-space:nowrap}.mwarn{color:#e8a317;font-size:12px;margin-left:4px;cursor:help}.tapsel{outline:2px solid #e8a317;outline-offset:2px;border-radius:8px}a.stl{text-decoration:none}a.dgl{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}.cfm{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 8px;border:1px dashed #c0392b;border-radius:10px}.btn.danger{background:#c0392b;color:#fff;border-color:#c0392b}.spsel{font:inherit;padding:3px 6px;border-radius:8px;border:1px solid var(--line,#ccc);background:inherit;color:inherit;max-width:130px}.xcol{display:grid;grid-template-columns:1fr;gap:6px}.xcol>div{min-width:0}.xcol td.dcc[draggable]{cursor:grab}.xcol .mvc{white-space:nowrap;text-align:right;width:1%}.xcol .mvc .btn{padding:2px 8px;min-width:0}
+
+/* compact phone header */
+#hs-tog{display:none}
+@media(max-width:640px){
+ header.top{flex-wrap:wrap;gap:8px 5px;padding:10px 0 8px;align-items:center}
+ header.top h1{order:0;flex:1 1 auto;font-size:18px!important;min-width:0;white-space:nowrap;letter-spacing:0}
+ #dnd-toggle .dl{display:none}#sb-btn{max-width:104px;overflow:hidden;text-overflow:ellipsis}
+ header.top .spacer{display:none}
+ header.top>.btn{order:1;flex:none;padding:6px 7px!important;min-width:0!important;min-height:34px!important;font-size:13px;white-space:nowrap}
+ #hs-tog{display:inline-flex;align-items:center;justify-content:center}
+ header.top #secnav{order:2;flex:1 1 100%;margin:0}
+ header.top #secnav button{padding:7px 4px;flex:1 1 0;min-width:0;font-size:13px}
+ #hs-wrap{order:3;flex:1 1 100%;display:none}
+ body.hsopen #hs-wrap{display:block}
+ #load{order:4}
+}
+@media(max-width:380px){header.top h1{font-size:15px!important}header.top>.btn{padding:6px 5px!important;font-size:12px!important}header.top{gap:8px 3px}}
+
+/* roster filters collapse on phones */
+.rxft{display:none}
+@media(max-width:640px){
+ .rxft{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;margin:0 0 8px;text-align:left}
+ .rxft b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rxfb{display:none}body.rxo .rxfb{display:block}
+ .rxact{display:none!important}body.rxo .rxact{display:flex!important}
+}
+
+/* sticky headers and pinned columns on team tables */
+.tablewrap.stk{max-height:calc(100dvh - 56px);overflow:auto;overscroll-behavior:auto}
+.tablewrap.stk th{position:sticky;top:0;z-index:3}
+
+/* toast messages */
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);max-width:min(92vw,520px);z-index:95;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;line-height:1.35;box-shadow:0 10px 30px -8px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
+@media(max-width:640px){#toast{bottom:14px;width:calc(100vw - 24px);max-width:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 
 <div class="app">
@@ -567,10 +603,11 @@ body.lgm.lgro #rx-toggle{display:none!important}
     </div>
     <span class="spacer"></span>
     <div id="hs-wrap"><input type="search" id="hs-q" placeholder="Find a player…  ( / )" aria-label="Find a player" autocomplete="off"><div id="hs-res" hidden></div></div>
+    <button class="btn" id="hs-tog" title="Find a player" aria-label="Find a player" aria-pressed="false">&#128269;</button>
     <button class="btn" id="s-guide" title="Guide: what everything means" aria-label="Guide" aria-pressed="false">?</button>
     <button class="btn" id="s-settings" title="Settings" aria-label="Settings" aria-pressed="false">&#9881;</button>
     <button class="btn" id="sb-btn" aria-haspopup="dialog" aria-expanded="false" title="Sign in to save your boards and depth charts online">Sign in</button>
-    <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876; D&amp;D</button>
+    <button class="btn" id="dnd-toggle" aria-pressed="false" title="Turn D&amp;D mode on or off">&#9876;<span class="dl"> D&amp;D</span></button>
     <button class="btn" id="load" hidden>Load newer results…</button>
     <input type="file" id="file" accept=".csv,text/csv" hidden>
   </header>
@@ -1714,7 +1751,7 @@ function renderNotes(){ const N=notesLoad(); const q=(S.ntQ||"").toLowerCase(), 
   document.querySelectorAll("#main [data-nf]").forEach(b=>b.onclick=()=>{ S.ntTag=S.ntTag===b.dataset.nf?"":b.dataset.nf; re(); });
   document.querySelectorAll("#main [data-ni]").forEach(a=>a.onclick=e=>{ e.preventDefault(); openPlayer(+a.dataset.ni); });
   document.querySelectorAll("#main [data-nd]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const r=ROWS[+a.dataset.nd]; if(r&&confirm("Delete your note on "+r.name+"?")){ noteSet(r,{t:"",g:[]}); re(); } });
-  const go=$("#nt-go"); if(go) go.onclick=()=>{ const h=$("#hs-q"); if(h){ h.focus(); } };
+  const go=$("#nt-go"); if(go) go.onclick=()=>{ const h=$("#hs-q"); if(h){ document.body.classList.add("hsopen"); h.focus(); } };
   const ex=$("#nt-exp"); if(ex) ex.onclick=()=>{ const esc2=v=>'"'+String(v??"").replace(/"/g,'""')+'"'; const lines=[["Player","Position","School","Class","Tags","Note","Updated"].join(",")].concat(Object.entries(notesLoad()).map(([k,v])=>{ const r=KEYIDX[k]; return r?[r.name,r.position,r.school,r.draft_year,(v.g||[]).join("; "),v.t,new Date(v.u).toISOString().slice(0,10)].map(esc2).join(","):null; }).filter(Boolean)); const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"})); a.download="prospect_notes.csv"; document.body.appendChild(a); a.click(); a.remove(); }; }
 /* ---------- shared prospect notes ---------- */
 const NPST={msg:""}; let NPOTH=new Map(), NPLOADED=false, NPQ=new Set(), NPT=null;
@@ -1741,7 +1778,8 @@ document.addEventListener("keydown",e=>{ if(S.sel==null||e.altKey||e.ctrlKey||e.
   if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ const b=document.getElementById(e.key==="ArrowRight"?"dv-next":"dv-prev"); if(b&&!b.disabled){ e.preventDefault(); b.click(); } }
   else if(e.key==="Escape"){ closeDrawer(); } });
 /* ---------- header player search ---------- */
-(function(){ const q=document.getElementById("hs-q"), box=document.getElementById("hs-res"); if(!q||!box) return; let hits=[], cur=0, term="";
+(function(){ const q=document.getElementById("hs-q"), box=document.getElementById("hs-res"); if(!q||!box) return;
+  const tg=document.getElementById("hs-tog"); if(tg){ tg.onclick=()=>{ const on=!document.body.classList.contains("hsopen"); document.body.classList.toggle("hsopen",on); tg.setAttribute("aria-pressed",String(on)); if(on){ q.focus(); } else { q.value=""; box.hidden=true; } }; q.addEventListener("keydown",e=>{ if(e.key==="Escape"&&matchMedia("(max-width:640px)").matches){ document.body.classList.remove("hsopen"); tg.setAttribute("aria-pressed","false"); } }); } let hits=[], cur=0, term="";
   const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ");
   function find(t){ const w=norm(t).split(/\s+/).filter(Boolean); if(!w.length) return []; const out=[];
     for(const r of ROWS){ const n=norm(r.name), sc=norm(r.school); let ok=true,sco=0; for(const x of w){ if(n.includes(x)) sco+=n.startsWith(x)||n.includes(" "+x)?2:1; else if(sc.includes(x)) sco+=0.5; else { ok=false; break; } } if(ok) out.push([sco,r]); }
@@ -1763,7 +1801,7 @@ document.addEventListener("keydown",e=>{ if(S.sel==null||e.altKey||e.ctrlKey||e.
     else if(e.key==="ArrowUp"){ e.preventDefault(); if(n){ cur=(cur+n-1)%n; mark(); } }
     else if(e.key==="Enter"){ e.preventDefault(); if(n) pick(cur); else if(term.trim()) seeAll(); }
     else if(e.key==="Escape"){ done(); } };
-  document.addEventListener("keydown",e=>{ if(e.key==="/"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")&&!(document.activeElement||{}).isContentEditable){ e.preventDefault(); q.focus(); q.select(); } });
+  document.addEventListener("keydown",e=>{ if(e.key==="/"&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")&&!(document.activeElement||{}).isContentEditable){ e.preventDefault(); document.body.classList.add("hsopen"); q.focus(); q.select(); } });
 })();
 /* ---------- compare tray ---------- */
 const CMPVIEWS=["players","board","deep","value","classes"];
@@ -3145,7 +3183,7 @@ function dcBar(R){
     <button class="btn primary" id="dc-save" ${!dirty&&w.id?"disabled":""}>Save</button>${w.id?'<button class="btn" id="dc-saveas">Save as new</button>':""}${dirty?'<button class="btn" id="dc-discard">Discard changes</button>':""}${w.id?`<button class="btn" id="dc-del">${S.dcDel===w.id?"Click again to delete":"Delete"}</button>`:""}</div>
    <div class="dcrow"><button class="btn" id="dc-share">Copy share link</button><button class="btn" id="dc-expt">Export this team</button><button class="btn" id="dc-exp">Export all</button><button class="btn" id="dc-imp">Import…</button><input type="file" id="dc-file" accept=".json,application/json" hidden></div>
    ${S.dcLink?`<div class="dcrow"><input type="text" id="dc-link" readonly value="${esc(S.dcLink)}" aria-label="Share link"></div>`:""}
-   <div class="note" id="dc-msg" role="status">${esc(msg)}</div>
+   <div class="note" id="dc-msg" role="status" style="display:none"></div>${(setTimeout(()=>toast(msg),0),"")}
    <div class="note" style="margin-top:4px">The chart you pick here sets the starters used in the ratings and Team needs for this team. Charts you save are kept in this browser only. Charts under "Shared with the league" come from depth chart files on the site (one per team, such as depth_vipers.json) and can be copied with Save. Export, Import and the share link move them between devices or to a friend. A friend needs the same roster file loaded to see them. Switching the scheme refills the defense from your roster (your sheet's starters first, then the best match by position); you can then edit any slot.</div></div></details>`;
 }
 function wireDC(){
@@ -3164,7 +3202,7 @@ function wireDC(){
   const sa=q("dc-saveas"); if(sa) sa.onclick=()=>dcSave(true);
   const dd=q("dc-discard"); if(dd) dd.onclick=()=>{ delete S.dc[team]; S.tmPick=""; renderTeams(); };
   const dl=q("dc-del"); if(dl) dl.onclick=()=>{ if(S.dcDel!==w.id){ S.dcDel=w.id; renderTeams(); return; } const t=dcTeam(team); t.charts=t.charts.filter(c=>c.id!==w.id); t.active=null; S.dcDel=""; dcPersist(); delete S.dc[team]; S.dcMsg="Deleted."; renderTeams(); };
-  q("dc-share").onclick=()=>{ const l=shareLink(team); S.dcLink=l; let ok=false; try{ navigator.clipboard.writeText(l).then(()=>{ const m=q("dc-msg"); if(m) m.textContent="Link copied. Anyone with the same roster file can open it."; },()=>{}); ok=true; }catch(e){}
+  q("dc-share").onclick=()=>{ const l=shareLink(team); S.dcLink=l; let ok=false; try{ navigator.clipboard.writeText(l).then(()=>{ toast("Link copied. Anyone with the same roster file can open it."); },()=>{}); ok=true; }catch(e){}
     S.dcMsg=ok?"Share link ready (copied if your browser allows it).":"Copy the link below."; renderTeams(); setTimeout(()=>{ const i=q("dc-link"); if(i){ i.focus(); i.select(); } },30); };
   q("dc-exp").onclick=()=>dcExport(); q("dc-expt").onclick=()=>dcExport(team);
   const f=q("dc-file"); q("dc-imp").onclick=()=>f.click();
@@ -3517,7 +3555,9 @@ function rosterHtml(R){
     rows.forEach(x=>{ const p=gl(x); if(p!==last){ last=p; body+=`<tr class="grp"><td colspan="14" style="background:var(--surface-2,#0001);font-weight:700;padding:6px 10px">${esc(p)} <span class="dim">· ${cnt[p]}</span></td></tr>`; } body+=row(x); }); }
   else body=rows.map(row).join("");
   const lab=S.lgMode?"✎ Edit statuses":"✎ Edit roster";
-  return stBar(R)+`<div class="group" style="margin-bottom:8px">${posChips}</div><div class="group" style="margin-bottom:8px;align-items:center"><input id="rx-find" type="search" placeholder="Search this roster" aria-label="Search this roster" value="${esc(S.rxQ||"")}" style="width:170px"> <span class="dim" id="rx-cnt" style="align-self:center"></span><label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-grp" ${S.tmGrp?"checked":""}><span>Group by position</span></label><span style="flex:1"></span><button class="btn ${ED?"primary":""}" id="rx-toggle">${ED?"Done editing":lab}</button>${ED&&!S.lgMode?'<button class="btn" id="rx-add">+ Add player</button>':""}</div>${ED?rxPanel(R):""}${bulk}<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
+  const fsum=[({"":"All",A:"Active",P:"Practice squad",R:"Reserve"})[S.tmSt||""]||"All", S.tmPos||"All positions"].join(" · ");
+  try{ document.body.classList.toggle("rxo",!!S.rxOpen); }catch(e){}
+  return `<button class="btn rxft" id="rx-ft" aria-expanded="${!!S.rxOpen}">Filters: <b>${esc(fsum)}</b><span class="rxar">${S.rxOpen?"&#9652;":"&#9662;"}</span></button><div class="rxfb">`+stBar(R)+`<div class="group" style="margin-bottom:8px">${posChips}</div></div><div class="group" style="margin-bottom:8px;align-items:center"><input id="rx-find" type="search" placeholder="Search this roster" aria-label="Search this roster" value="${esc(S.rxQ||"")}" style="width:170px"> <span class="dim" id="rx-cnt" style="align-self:center"></span><label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-grp" ${S.tmGrp?"checked":""}><span>Group by position</span></label><span style="flex:1"></span><button class="btn ${ED?"primary":""}" id="rx-toggle">${ED?"Done editing":lab}</button>${ED&&!S.lgMode?'<button class="btn" id="rx-add">+ Add player</button>':""}</div>${ED?rxPanel(R):""}${bulk}<div class="note" style="margin-bottom:6px">${rows.length} players. <label class="chk" style="display:inline-flex"><input type="checkbox" id="tm-rev" ${S.tmRev?"checked":""}><span>Show only rows to double-check (${nrev})</span></label></div>
    <div class="tablewrap"><table class="rostbl"><thead><tr>${cb?'<th><input type="checkbox" id="st-all" aria-label="Select all shown"></th>':""}${th("dc","Position","dccol","Where he is in the active depth chart: a starting slot, a next-up slot, a backup (B1 or B2), or the bench")}${th("name","Player")}${th("nfl","NFL","hm","Current NFL team")}${S.dnd?'<th>Race / class</th><th class="num primary" title="Level from the latest Madden overall (prospect grade if none)">Level</th>'+th("grade","Grade","num")+th("draft","Draft","hm","Draft class and the real draft slot (round and overall pick). Undrafted players and the next class show the consensus board rank instead"):th("mad","Madden","num primary","Latest actual Madden overall")+th("y1","Rookie","num hm")+th("y2","Year 2","num hm")+th("y3","Year 3","num","Projected Madden in year 3")+th("grade","Prospect grade","num","Grade from the draft prospect rating")+th("draft","Draft","hm","Draft class and the real draft slot (round and overall pick). Undrafted players and the next class show the consensus board rank instead")}${ED&&!S.lgMode?"<th></th>":""}</tr></thead><tbody>
    ${body||'<tr><td colspan="14" class="note">Nothing here.</td></tr>'}</tbody></table></div>`;
 }
@@ -3592,7 +3632,7 @@ function overviewHtml(R,teams,stats){
 }
 function activeLine(R){
   const team=S.tmTeam, w=dcWork(team), dirty=dcDirty(team), msg=S.dcMsg||""; S.dcMsg="";
-  return `<div class="note" style="margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center">Active depth chart: <select id="dc-qsel" aria-label="Active depth chart">${dcOpts(team,w)}</select>${dirty?'<span class="dcflag">Unsaved changes</span>':""}<button class="btn" data-tab="depth">Open depth chart</button>${msg?`<span>${esc(msg)}</span>`:""}</div>`;
+  return `<div class="note rxact" style="margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center">Active depth chart: <select id="dc-qsel" aria-label="Active depth chart">${dcOpts(team,w)}</select>${dirty?'<span class="dcflag">Unsaved changes</span>':""}<button class="btn" data-tab="depth">Open depth chart</button>${(msg&&setTimeout(()=>toast(msg),0),"")}</div>`;
 }
 function renderTeams(){
   rosterInit(); const R=S.rost;
@@ -3683,8 +3723,10 @@ function wireDcDnD(){
   document.querySelectorAll("#main .xcol td.dcc:not(.dce)").forEach(td=>{ const id=td.dataset.c; td.draggable=true; td.ondragstart=e=>{ if(e.target.closest&&e.target.closest("button")) return; e.dataTransfer.setData("text/plain",id); e.dataTransfer.effectAllowed="move"; S._dcDrag=id; td.classList.add("dragging"); }; td.ondragend=()=>{ S._dcDrag=null; td.classList.remove("dragging"); document.querySelectorAll(".dover").forEach(x=>x.classList.remove("dover")); }; });
   const rb=document.getElementById("dc-rosbox"); if(rb){ rb.ondragover=e=>{ if(S._dcDrag&&!String(S._dcDrag).startsWith("r§")){ e.preventDefault(); rb.classList.add("dover"); } }; rb.ondragleave=()=>rb.classList.remove("dover"); rb.ondrop=e=>{ e.preventDefault(); rb.classList.remove("dover"); const src=S._dcDrag; S._dcDrag=null; if(src&&!String(src).startsWith("r§")) dcDrop(src,"ROSTER"); }; }
   const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
+function toast(msg){ if(!msg) return; let t=document.getElementById("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.setAttribute("aria-live","polite"); t.onclick=()=>t.classList.remove("on"); document.body.appendChild(t); } t.textContent=msg; void t.offsetWidth; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),Math.min(10000,2600+String(msg).length*45)); }
+function stkInit(){ document.querySelectorAll("#main .tablewrap").forEach(w=>{ const t=w.querySelector(":scope>table.rostbl"); if(t&&t.tHead) w.classList.add("stk"); }); }
 function wireTeams(h){
-  $("#main").innerHTML=h; wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
+  $("#main").innerHTML=h; try{ stkInit(); }catch(e){} wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
   document.querySelectorAll("#main tr[data-t]").forEach(tr=>tr.onclick=()=>{S.tmTeam=tr.dataset.t;S.tmPick="";S.dcLink="";renderTeams();});
   document.querySelectorAll("#main tr[data-su]").forEach(tr=>tr.onclick=()=>{S.tmOpen=S.tmOpen===tr.dataset.su?"":tr.dataset.su;renderTeams();});
   document.querySelectorAll("#main .chip[data-tst]").forEach(b=>b.onclick=()=>{S.tmSt=b.dataset.tst;renderTeams();});
@@ -3703,6 +3745,7 @@ function wireTeams(h){
   q2("[data-grost]",a=>a.onclick=e=>{ e.preventDefault(); const x=S.rost[+a.dataset.grost], p=x&&x.m?x.m.r.position:"", g=PGRP.find(g=>g[2].includes(p)); S.tmPos=g?g[0]:""; rvSave(); S.tmTab="roster"; S.tmPick=""; try{localStorage.setItem("pissTeamTab.v1","roster");}catch(_){} renderTeams(); window.scrollTo({top:0}); });
   q2("[data-dpos]",b=>b.onclick=()=>{ S.tmDP=b.dataset.dpos; dvSave(); renderTeams(); });
   q2("[data-tpos]",b=>b.onclick=()=>{ S.tmPos=b.dataset.tpos; rvSave(); renderTeams(); });
+  { const ft=$("#rx-ft"); if(ft) ft.onclick=()=>{ S.rxOpen=!S.rxOpen; document.body.classList.toggle("rxo",!!S.rxOpen); ft.setAttribute("aria-expanded",String(!!S.rxOpen)); const ar=ft.querySelector(".rxar"); if(ar) ar.innerHTML=S.rxOpen?"&#9652;":"&#9662;"; }; }
   q2("th[data-sk]",h=>h.onclick=()=>{ const k=h.dataset.sk, c=S.tmSort||{k:"dc",d:1}; S.tmSort=c.k===k?(k==="dc"?{k:"dc",d:1}:{k,d:-c.d}):{k,d:["name","pos","st","cons","dc","cls","nfl","draft"].includes(k)?1:-1}; rvSave(); renderTeams(); });
   const gp=document.getElementById("tm-grp"); if(gp) gp.onchange=()=>{ S.tmGrp=gp.checked; rvSave(); renderTeams(); };
   q2("[data-stc]",b=>b.onclick=e=>{ e.stopPropagation(); const x=S.rost[+b.dataset.stc]; if(!x) return; stSet(x,{A:"P",P:"R",R:"A"}[rxSt(x)]); renderTeams(); });
@@ -4011,7 +4054,7 @@ applySet(getSet());
 function dndPresetSync(){ const sel=$("#f-preset"); if(!sel) return; const has=[...sel.options].some(o=>o.value==="dnd");
   if(S.dnd&&!has){ const o=document.createElement("option"); o.value="dnd"; o.textContent="D&D character"; sel.insertBefore(o,sel.firstChild); } else if(!S.dnd&&has){ [...sel.options].find(o=>o.value==="dnd").remove(); }
   sel.value=S.preset==="dnd"&&!S.dnd?"proj":S.preset; }
-function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876; D&amp;D on":"&#9876; D&amp;D"; } S.dnd=!!on; if(on&&S.preset!=="dnd"){ S.presetBefore=S.preset; S.preset="dnd"; if(S.sortKey==="madden_ovr") S.sortKey="consensus_rank"; } if(!on&&S.preset==="dnd"){ S.preset=S.presetBefore||"proj"; } dndPresetSync(); }
+function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876;<span class=\"dl\"> D&amp;D on</span>":"&#9876;<span class=\"dl\"> D&amp;D</span>"; } S.dnd=!!on; if(on&&S.preset!=="dnd"){ S.presetBefore=S.preset; S.preset="dnd"; if(S.sortKey==="madden_ovr") S.sortKey="consensus_rank"; } if(!on&&S.preset==="dnd"){ S.preset=S.presetBefore||"proj"; } dndPresetSync(); }
 dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){ return false; } })());
 $("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
 function renderSettings(){ const c=getSet();
