@@ -530,7 +530,7 @@ body.lgm #rx-toggle{display:inline-flex!important}
 body.lgm #main .tbadge{display:none}
 body.lgm.lgro #rx-toggle{display:none!important}
 .rkrow[draggable]{cursor:grab;user-select:none;-webkit-user-select:none}.rkrow[draggable] button{cursor:pointer}.rkrow.dover{outline:2px solid var(--accent,#2a6);outline-offset:-2px}.rkrow.dragging{opacity:.5}.rkn{display:inline-block;padding:2px 8px;border:1px dashed var(--line,#8886);border-radius:6px}
-.xgrid>div{min-width:0}
+.xgrid>div{min-width:0}.xcol{display:grid;grid-template-columns:1fr;gap:6px}.xcol>div{min-width:0}.xcol td.dcc[draggable]{cursor:grab}.xcol .mvc{white-space:nowrap;text-align:right;width:1%}.xcol .mvc .btn{padding:2px 8px;min-width:0}
 </style>
 
 <div class="app">
@@ -3014,16 +3014,18 @@ function slotTable(R,g){ const m=slotModel(R,S.tmTeam,null,g), E=!!S.tmEdit; if(
   const bd=y=>y?stBadge(y):"";
   const pcy=(y,name)=>{ const r=y&&y.m&&y.m.r; return r?`${bd(y)}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>'); };
   const ec=(id,y,name)=>{ const r=y&&y.m&&y.m.r; return name||r?`<td class="dcc" data-c="${id}">${bd(y)}<span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<small class="dim">${esc(r.position)}</small>`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`; };
-  const head=`<thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Yr 3</th>'}</tr></thead>`;
-  const xrow=(x,lab)=>`<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+x.nk?"picked":""}" ${E?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td>${lab}</td><td>${x.y?(E?`${bd(x.y)}<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(x.r.name)}</span> <small class="dim">${esc(x.r.position)}</small>`:pcy(x.y)):'<span class="dim">'+(x.empty?"empty":"nobody available")+"</span>"}${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(x.r)}</tr>`;
-  const boxes=m.lists.map(l=>{ let k=0; const rows=l.rows.map(r=>{ const filled=!!r.name; if(filled) k++;
+  const head=`<thead><tr><th>Depth</th><th>Player</th>${S.dnd?'<th class="num">Character</th>':'<th class="num">Madden</th><th class="num hm">Yr 3</th>'}${E?"<th></th>":""}</tr></thead>`;
+  const rid=r=>r.kind==="x"?esc(r.nk)+"§x§0":esc(r.nk)+"§"+r.kind+"§"+r.i;
+  const mvc=(r,j,rs)=>{ if(!E) return ""; if(!r.name) return "<td></td>"; const up=j>0&&rs[j-1].name, dn=j<rs.length-1&&rs[j+1].name; return `<td class="mvc"><button class="btn" data-sw="${rid(r)}@@${up?rid(rs[j-1]):""}" ${up?"":"disabled"} aria-label="Move up">▲</button> <button class="btn" data-sw="${dn?rid(rs[j+1]):""}@@${rid(r)}" ${dn?"":"disabled"} aria-label="Move down">▼</button>${r.kind==="b"?` <button class="btn" data-sw="${rid(r)}@@ROSTER" aria-label="Remove">✕</button>`:""}</td>`; };
+  const xrow=(x,lab,mv)=>`<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+x.nk?"picked":""}" ${E?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td>${lab}</td><td>${x.y?(E?`${bd(x.y)}<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(x.r.name)}</span> <small class="dim">${esc(x.r.position)}</small>`:pcy(x.y)):'<span class="dim">'+(x.empty?"empty":"nobody available")+"</span>"}${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(x.r)}${mv||(E?"<td></td>":"")}</tr>`;
+  const boxes=m.lists.map(l=>{ let k=0; const rows=l.rows.map((r,j)=>{ const filled=!!r.name; if(filled) k++;
       const lab=filled?(k===1?`<b>${esc(l.label)}</b>`:esc(l.label)+" · "+k):'<span class="dim">–</span>';
-      if(r.kind==="x") return xrow(Object.assign({},r.x,{y:r.y,r:r.r}),lab);
+      if(r.kind==="x") return xrow(Object.assign({},r.x,{y:r.y,r:r.r}),lab,mvc(r,j,l.rows));
       const id=esc(r.nk)+"§"+r.kind+"§"+r.i;
-      return `<tr><td>${lab}</td>${E?ec(id,r.y,r.name):`<td>${pcy(r.y,r.name)}</td>`}${nums(r.r)}</tr>`; }).join("");
+      return `<tr><td>${lab}</td>${E?ec(id,r.y,r.name):`<td>${pcy(r.y,r.name)}</td>`}${nums(r.r)}${mvc(r,j,l.rows)}</tr>`; }).join("");
     return `<div><h4 style="margin:8px 0 4px">${esc(l.label)}</h4><div class="tablewrap"><table>${head}<tbody>${rows}</tbody></table></div></div>`; });
   if(m.extras.length) boxes.push(`<div><h4 style="margin:8px 0 4px">Extra depth <small class="dim">(not tied to one spot)</small></h4><div class="tablewrap"><table>${head}<tbody>${m.extras.map(x=>xrow(x,esc(x.label))).join("")}</tbody></table></div></div>`);
-  return `<h3 style="margin:12px 0 0">${SLN[g]}</h3><div class="xgrid">${boxes.join("")}</div>`; }
+  return `<h3 style="margin:12px 0 0">${SLN[g]}</h3><div class="xcol">${boxes.join("")}</div>`; }
 function chartIds(R,team){ const w=dcWork(team), eff=effStarters(R,team,w), bm=dcMap(R,team), ids=new Set();
   eff.forEach(n=>{ if(n.rid>=0&&R[n.rid]&&R[n.rid].m) ids.add(n.rid); (w.bk[n.nk]||[]).forEach(nm=>{ const y=nm&&bm.get(nm); if(y&&y.m) ids.add(y.id); }); });
   xAssign(R,team,w).forEach(x=>{ if(x.y&&x.src!=="auto"&&x.y.m) ids.add(x.y.id); }); return ids; }
@@ -3644,6 +3646,7 @@ function wireDcDnD(){
     }
     if(el.classList.contains("dcc")) el.onclick=()=>{ const [nk,kind,i]=id.split("§"); S.tmPick=nk; S.tmPickMode=kind==="s"?"start":(+i===0?"b1":"b2"); renderTeams(); setTimeout(()=>{ const p=document.querySelector("#main .pick"); if(p) p.scrollIntoView({block:"center",behavior:"smooth"}); },30); };
   });
+  document.querySelectorAll("#main .xcol td.dcc:not(.dce)").forEach(td=>{ const id=td.dataset.c; td.draggable=true; td.ondragstart=e=>{ if(e.target.closest&&e.target.closest("button")) return; e.dataTransfer.setData("text/plain",id); e.dataTransfer.effectAllowed="move"; S._dcDrag=id; td.classList.add("dragging"); }; td.ondragend=()=>{ S._dcDrag=null; td.classList.remove("dragging"); document.querySelectorAll(".dover").forEach(x=>x.classList.remove("dover")); }; });
   const rb=document.getElementById("dc-rosbox"); if(rb){ rb.ondragover=e=>{ if(S._dcDrag&&!String(S._dcDrag).startsWith("r§")){ e.preventDefault(); rb.classList.add("dover"); } }; rb.ondragleave=()=>rb.classList.remove("dover"); rb.ondrop=e=>{ e.preventDefault(); rb.classList.remove("dover"); const src=S._dcDrag; S._dcDrag=null; if(src&&!String(src).startsWith("r§")) dcDrop(src,"ROSTER"); }; }
   const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
 function wireTeams(h){
@@ -3657,6 +3660,7 @@ function wireTeams(h){
   q2("[data-rkset]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); const x=S.rost[+b.dataset.rkset]; if(x) rkSetAt(S.rost,g,+i,x.name); });
   q2("[data-rkclr]",b=>b.onclick=()=>{ const [,g,i]=String(S.tmPick).split(":"); rkRemove(S.rost,g,+i); });
   q2("[data-rkmv]",b=>b.onclick=()=>{ const [g,i,d]=b.dataset.rkmv.split("§"); rkMoveBy(S.rost,g,+i,+d); });
+  q2("[data-sw]",b=>b.onclick=e=>{ e.stopPropagation(); const [a,c]=b.dataset.sw.split("@@"); if(a&&c) dcDrop(a,c); });
   q2("[data-rkrm]",b=>b.onclick=()=>{ const [g,i]=b.dataset.rkrm.split("§"); rkRemove(S.rost,g,+i); });
   const sca=document.getElementById("st-chart-act"); if(sca) sca.onclick=()=>{ [...chartIds(S.rost,S.tmTeam)].forEach(i=>{ const x=S.rost[i]; if(x&&rxSt(x)!=="A") stSet(x,"A"); }); renderTeams(); };
   q2("[data-dv]",b=>b.onclick=()=>{ S.tmDV=b.dataset.dv; S.tmPick=""; dvSave(); renderTeams(); });
