@@ -568,6 +568,25 @@ body.lgm.lgro #rx-toggle{display:none!important}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;cursor:pointer}
 @media(max-width:640px){#toast{bottom:14px;width:calc(100vw - 24px);max-width:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* player cell: name on top, position + NFL team underneath */
+.psub{display:block;margin-top:2px;line-height:1.2}
+.psub .nflt{margin-left:0}.psub small+.nflt{margin-left:6px}
+@media(max-width:640px){
+ .tablewrap td .tgt,.tablewrap td .dcp{font-size:15px;line-height:1.2}
+ .tablewrap td .psub small{font-size:12px}
+}
+
+@media(max-width:640px){
+ .tablewrap th.num{white-space:normal;line-height:1.1;vertical-align:bottom;width:1%}
+ .tablewrap td.num{width:1%;white-space:nowrap}
+ .tablewrap td.dim{font-size:13px}
+ .tablewrap .rkrow .btn{padding:3px 5px!important;min-width:0!important;min-height:30px!important;font-size:12px}
+ .tablewrap .rkrow td:last-child{padding-left:2px;padding-right:2px}
+ .tablewrap table:not(.rostbl) th.num,.tablewrap table:not(.rostbl) td.num{padding-left:3px;padding-right:3px}
+ .tablewrap th.num[title^="Grade"]{max-width:64px}
+ .tablewrap td .tgt,.tablewrap td .dcp{word-break:normal;overflow-wrap:normal;hyphens:none}
+}
 </style>
 
 <div class="app">
@@ -3051,12 +3070,12 @@ function rkTable(R,g){ const m=rkModel(R,S.tmTeam,null,g), E=!!S.tmEdit, rows=m.
   const spot=r=>{ let t=String(r.tag||"").trim(); if(!t) return ""; t=t.replace(/^(WR|TE|RB|QB|DT|CB)[\s\-_]*/i,""); if(/^\d*$/.test(t)) return ""; if(/^(SL|SLOT)$/i.test(t)||/^\d*\s*slot$/i.test(t)) return "Slot"; return t.toUpperCase()===t&&t.length<=2?t:t; };
   const role=r=>r.kind==="s"?"Starter":"Backup", W=dcWork(S.tmTeam), spOv=r=>r.name&&W.sp?W.sp[r.name]:undefined, spShow=r=>{ const o=spOv(r); return o?(o==="-"?"":o):spot(r); };
   const spCell=r=>{ const op=SPOPT[g]; if(!E||!r.name||!op) return `<td class="dim">${esc(spShow(r))}</td>`; const o=spOv(r), a=spot(r); return `<td><select class="spsel" data-sp="${esc(r.name)}" aria-label="Spot for ${esc(r.name)}"><option value="">Auto${a?" ("+esc(a)+")":""}</option>${op.map(v=>`<option ${o===v?"selected":""}>${v}</option>`).join("")}<option value="-" ${o==="-"?"selected":""}>None</option></select></td>`; };
-  const body=rows.map(r=>{ const id="rk§"+g+"§"+r.idx, nm=r.r?esc(r.r.name):(r.name?esc(r.name)+' <small class="nodata">no data</small>':""), pos=r.r?` <small class="dim">${esc(r.r.position)}</small>${nflChip(r.r,"mo")}`:"";
+  const hasSp=(E&&!!SPOPT[g])||rows.some(r=>spShow(r)), body=rows.map(r=>{ const id="rk§"+g+"§"+r.idx, nm=r.r?esc(r.r.name):(r.name?esc(r.name)+' <small class="nodata">no data</small>':""), pos=r.r?`<span class="psub"><small class="dim">${esc(r.r.position)}</small>${nflChip(r.r,"mo")}</span>`:"";
     const cell=E?(r.name?`<td class="rkc" data-rk="${id}">${r.y?stBadge(r.y):""}<span class="rkn">${nm}</span>${pos}</td>`:`<td class="rkc dce" data-rk="${id}"><span class="dim">+ Add</span></td>`):`<td>${r&&r.r?`${r.y?stLinked(r.y):""}<a href="#" class="tgt" data-pi="${r.r._i}">${nm}</a>${pos}`:(r.name?nm:'<span class="dim">'+(r.kind==="x"?"nobody available":"empty")+"</span>")}${r.auto?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>`;
     const mv=E&&r.name?`<td style="white-space:nowrap"><button class="btn" data-rkmv="${g}§${r.idx}§-1" ${r.idx?"":"disabled"} aria-label="Move up">▲</button> <button class="btn" data-rkmv="${g}§${r.idx}§1" ${r.idx<rows.length-1?"":"disabled"} aria-label="Move down">▼</button> <button class="btn" data-rkrm="${g}§${r.idx}" aria-label="Remove">✕</button></td>`:(E?"<td></td>":"");
-    return `<tr class="${E?"rkrow":""}" ${E?`data-c="${id}" ${r.name?'draggable="true" title="Drag to reorder"':""}`:""}><td><b>${lab(r)}</b></td>${spCell(r)}${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
-  const cap=m.N+m.M+2*m.N, full=rows.length>=cap, add=E&&full?`<tr><td colspan="12" class="note">This list is full (${cap} players). Remove someone to add another.</td></tr>`:E?`<tr class="rkrow" data-c="rk§${g}§${rows.length}"><td class="dim">${g}${rows.length+1}</td><td></td><td class="rkc dce" data-rk="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td>${dcBlank()}<td class="hm"></td><td></td></tr>`:"";
-  return `<h3 style="margin:12px 0 4px">${RKN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Rank</th><th title="The job on your roster sheet, like X, Z or Slot">Spot</th><th>Player</th>${dcCols()}<th class="hm">Role</th>${E?"<th></th>":""}</tr></thead><tbody>${body}${add}</tbody></table></div>`; }
+    return `<tr class="${E?"rkrow":""}" ${E?`data-c="${id}" ${r.name?'draggable="true" title="Drag to reorder"':""}`:""}><td><b>${lab(r)}</b></td>${hasSp?spCell(r):""}${cell}${nums(r.r)}<td class="hm dim">${role(r)}</td>${mv}</tr>`; }).join("");
+  const cap=m.N+m.M+2*m.N, full=rows.length>=cap, add=E&&full?`<tr><td colspan="12" class="note">This list is full (${cap} players). Remove someone to add another.</td></tr>`:E?`<tr class="rkrow" data-c="rk§${g}§${rows.length}"><td class="dim">${g}${rows.length+1}</td>${hasSp?"<td></td>":""}<td class="rkc dce" data-rk="rk§${g}§${rows.length}"><span class="dim">+ Add player</span></td>${dcBlank()}<td class="hm"></td><td></td></tr>`:"";
+  return `<h3 style="margin:12px 0 4px">${RKN[g]}</h3><div class="tablewrap"><table><thead><tr><th>Rank</th>${hasSp?'<th title="The job on your roster sheet, like X, Z or Slot">Spot</th>':""}<th>Player</th>${dcCols()}<th class="hm">Role</th>${E?"<th></th>":""}</tr></thead><tbody>${body}${add}</tbody></table></div>`; }
 /* ---------- per-spot depth lists for OL, EDGE, LB, S: each starting spot has its own starter and backups ---------- */
 const SLG=["OL","EDGE","LB","S"], SLN={OL:"Offensive line",EDGE:"Edge rushers",LB:"Linebackers",S:"Safeties"};
 const slN=x=>String(x).toUpperCase().replace(/[\s\-_]/g,"");
@@ -3072,10 +3091,10 @@ function slotModel(R,team,w,g){ w=w||dcWork(team); const eff=effStarters(R,team,
   return {lists,extras}; }
 function slotTable(R,g){ const m=slotModel(R,S.tmTeam,null,g), E=!!S.tmEdit; if(!m.lists.length&&!m.extras.length) return "";
   const nums=dcTds;
-  const pc=(r,name)=>r?`${stLinked(S.rost[r._x])}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>');
+  const pc=(r,name)=>r?`${stLinked(S.rost[r._x])}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a><span class="psub"><small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}</span>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>');
   const bd=y=>y?stLinked(y):"";
-  const pcy=(y,name)=>{ const r=y&&y.m&&y.m.r; return r?`${bd(y)}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a> <small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>'); };
-  const ec=(id,y,name)=>{ const r=y&&y.m&&y.m.r; return name||r?`<td class="dcc" data-c="${id}">${bd(y)}<span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`; };
+  const pcy=(y,name)=>{ const r=y&&y.m&&y.m.r; return r?`${bd(y)}<a href="#" class="tgt" data-pi="${r._i}">${esc(r.name)}</a><span class="psub"><small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}</span>`:(name?esc(name)+' <small class="nodata">no data</small>':'<span class="dim">–</span>'); };
+  const ec=(id,y,name)=>{ const r=y&&y.m&&y.m.r; return name||r?`<td class="dcc" data-c="${id}">${bd(y)}<span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<span class="psub"><small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}</span>`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`; };
   const head=`<thead><tr><th>Depth</th><th>Player</th>${dcCols()}${E?"<th></th>":""}</tr></thead>`;
   const rid=r=>r.kind==="x"?esc(r.nk)+"§x§0":esc(r.nk)+"§"+r.kind+"§"+r.i;
   const mvc=(r,j,rs)=>{ if(!E) return ""; if(!r.name) return "<td></td>"; const up=j>0&&rs[j-1].name, dn=j<rs.length-1&&rs[j+1].name; return `<td class="mvc"><button class="btn" data-sw="${rid(r)}@@${up?rid(rs[j-1]):""}" ${up?"":"disabled"} aria-label="Move up">▲</button> <button class="btn" data-sw="${dn?rid(rs[j+1]):""}@@${rid(r)}" ${dn?"":"disabled"} aria-label="Move down">▼</button>${r.kind==="b"?` <button class="btn" data-sw="${rid(r)}@@ROSTER" aria-label="Remove">✕</button>`:""}</td>`; };
@@ -3111,7 +3130,7 @@ function listHtml(R){
   const chips=`<div class="group" style="margin:6px 0 10px"><button class="chip" data-dpos="" aria-pressed="${!S.tmDP}">All</button>${DVG.map(g=>{ const nm=new Set(); g[2].forEach(k=>{ if(!G[k]) return; G[k].st.forEach(n=>{ if(n.rid>=0&&R[n.rid]) nm.add(R[n.rid].name); }); G[k].nx.forEach(x=>{ if(x.y) nm.add(x.y.name); }); G[k].bk.forEach(b=>{ if(b.nm) nm.add(b.nm); }); }); const n=nm.size; return n?`<button class="chip" data-dpos="${g[0]}" aria-pressed="${S.tmDP===g[0]}">${g[1]} ${n}</button>`:""; }).join("")}</div>`;
   const pcell=(r,name)=>r?`${E?"":`<a href="#" class="tgt" data-pi="${r._i}">`}${esc(r.name)}${E?"":"</a>"} <small class="dim">${esc(r.position)}</small>`:(name?`${esc(name)} <small class="nodata">no data</small>`:'<span class="dim">–</span>');
   const nums=r=>S.dnd?`<td class="num">${r?dch(r):"–"}</td>`:`<td class="num">${r&&mval(r)!=null?bigPill(mval(r)):"–"}</td><td class="num hm">${r?pv(r.proj_y3):"–"}</td>`;
-  const cell=(id,r,name)=>E?(name||r?`<td class="dcc" data-c="${id}"><span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`):`<td>${pcell(r,name)}</td>`;
+  const cell=(id,r,name)=>E?(name||r?`<td class="dcc" data-c="${id}"><span class="dcp" draggable="true" data-c="${id}">${esc(r?r.name:name)}</span> ${r?`<span class="psub"><small class="dim">${esc(r.position)}</small>${nflChip(r,"mo")}</span>`:""}</td>`:`<td class="dcc dce" data-c="${id}"><span class="dim">+ Add</span></td>`):`<td>${pcell(r,name)}</td>`;
   const tbl=k=>{ const g=G[k]; if(!g) return ""; let n=g.st.length; const rows=[];
     g.st.forEach(nd=>{ const r=nd.m&&nd.m.r, id=esc(nd.nk)+"§s§0", nm=r?r.name:(nd.rid>=0&&R[nd.rid]?R[nd.rid].name:null); rows.push(`<tr><td><b>${esc(dcLabel(nd.slot,nd.unit,eff))}</b></td>${cell(id,r,nm)}${nums(r)}<td class="hm dim">Starter</td></tr>`); });
     g.nx.forEach(x=>{ n++; const lab=k+n, r=x.r; rows.push(`<tr class="${E?"clickrow":""} ${E&&S.tmPick==="x:"+x.nk?"picked":""}" ${E?`data-xk="${esc(x.nk)}" data-c="${esc(x.nk)}§x§0"`:""}><td>${esc(lab)}</td><td>${r?(E?`<span class="dcp" draggable="true" data-c="${esc(x.nk)}§x§0">${esc(r.name)}</span> <small class="dim">${esc(r.position)}</small>`:pcell(r)):'<span class="dim">'+(x.empty?"empty":"nobody available")+"</span>"}${x.src==="auto"?' <small class="dim" title="Filled automatically with the best player not already used">auto</small>':""}</td>${nums(r)}<td class="hm dim">Backup</td></tr>`); });
