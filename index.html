@@ -650,6 +650,18 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-bottom-width
  body:has(#layer aside.drawer) .scrim{background:transparent;pointer-events:none}
  aside.drawer{box-shadow:-8px 0 24px -14px rgba(0,0,0,.45);border-left:1px solid var(--line)}
 }
+
+/* owner badges, since-visit list, compact rows, back to top */
+.tbadge.mine{outline:2px solid var(--accent);outline-offset:1px}
+.sinceul{margin:0;padding-left:18px;line-height:1.7}
+body.compact table td,body.compact table th{padding-top:3px!important;padding-bottom:3px!important}
+body.compact .bigpill,body.compact td .pill{font-size:13px!important;padding:1px 7px!important;min-width:0!important;line-height:1.25!important}
+body.compact td.name small{display:inline!important;margin-left:6px}
+body.compact #main td{line-height:1.2}
+body.compact .tablewrap td .psub{display:inline;margin-left:6px}
+#totop{position:fixed;right:14px;bottom:18px;z-index:70;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:20px;box-shadow:0 6px 16px -6px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .18s;cursor:pointer}
+#totop.on{opacity:1;pointer-events:auto}
+@media(max-width:640px){#totop{bottom:calc(78px + env(safe-area-inset-bottom));right:10px;width:38px;height:38px}}
 </style>
 
 <div class="app">
@@ -1025,7 +1037,8 @@ function gbMark(r,sleeper){ const g=r.gb_gap; if(g==null) return ""; const ok=sl
 function olFor(r){ const x=flagsFor(r), pts=[]; if(x.model) pts.push([1,"▲ Model sleeper"]); if(x.skill) pts.push([1,"★ Elite skill"]); if(x.reach) pts.push([1,"⇧ Reached"]); if(x.all) pts.push([1,"◆ All-around"]); if(x.bust) pts.push([-1,"▼ Bust risk"]); if(x.low) pts.push([-1,"⚠ Low production"]); if(x.fall) pts.push([-1,"⇩ Fell"]);
   const s=pts.reduce((a,q)=>a+q[0],0); return {s,pts,lv:s>=2?2:s<=-2?-2:s}; }
 const OLN={"2":"Strong upside","1":"Upside","-1":"Caution","-2":"High risk"}, OLC={"2":"olc2","1":"olc1","-1":"olcm1","-2":"olcm2"}, OLT={"2":"olg2","1":"olg1","-1":"olr1","-2":"olr2"};
-function olChip(r){ try{ const o=olFor(r); if(!o.lv) return ""; return `<span class="stag olc ${OLC[o.lv]}" title="Outlook ${o.s>0?"+":""}${o.s}: ${esc(o.pts.map(q=>(q[0]>0?"+1 ":"-1 ")+q[1]).join(", "))}">${OLN[o.lv]}</span>`; }catch(e){ return ""; } }
+function olChipBase(r){ try{ const o=olFor(r); if(!o.lv) return ""; return `<span class="stag olc ${OLC[o.lv]}" title="Outlook ${o.s>0?"+":""}${o.s}: ${esc(o.pts.map(q=>(q[0]>0?"+1 ":"-1 ")+q[1]).join(", "))}">${OLN[o.lv]}</span>`; }catch(e){ return ""; } }
+function olChip(r){ return olChipBase(r); }
 const aaTag=r=>{ try{ return flagsFor(r).all?'<span class="stag sg" title="Board top 64, with PFF position grade and RAS both in the top 30% of his position">◆ All-around</span>':""; }catch(e){ return ""; } };
 function tintBtn(){ return `<button class="chip" id="ol-t" aria-pressed="${tintOn()}" title="Tint rows gold (upside) or red (caution) by Outlook rating">Row tint</button>`; }
 function wireTint(){ const t=$("#ol-t"); if(t) t.onclick=()=>{ S.tint=!tintOn(); try{ localStorage.setItem("pissTint.v1",S.tint?"1":"0"); }catch(e){} render(); }; }
@@ -1971,11 +1984,16 @@ function homeRoomsCard(){ if(!sbSess()) return `<div class="panel"><h3 style="ma
   const L=S.rm.list; if(L===null) return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3><div class="dim">Loading…</div></div>`;
   const open=L.filter(x=>x.status!=="done").slice(0,4);
   return `<div class="panel"><h3 style="margin-top:0">Shared mock drafts</h3>${open.length?`<div class="tablewrap"><table><tbody>${open.map(x=>`<tr><td><b>${esc(x.title)}</b> <small class="dim">${esc(x.cls||"")} class</small></td><td>${x.status==="live"?'<span class="stag sb">In progress</span>':'<span class="stag sm">Lobby</span>'}</td><td><button class="btn primary" data-hroom="${x.id}">Open</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="note">No drafts are open right now.</p>'}<div class="btnrow" style="margin-top:6px"><button class="btn" data-hgm="room">${open.length?"All rooms":"Start a shared draft"}</button></div></div>`; }
+const EVK="pissEvents.v1", VSK="pissVisit.v1";
+function evLog(text,ts){ try{ const a=JSON.parse(localStorage.getItem(EVK)||"[]"); if(a.some(e=>e.t===text&&Math.abs(e.ts-ts)<1000)) return; a.push({ts:ts||Date.now(),t:text}); localStorage.setItem(EVK,JSON.stringify(a.slice(-40))); }catch(e){} }
+function visitInit(){ try{ const now=Date.now(), v=JSON.parse(localStorage.getItem(VSK)||"{}"); let prev=v.prev||0; if(!v.seen||now-v.seen>30*60*1000) prev=v.seen||0; S.prevVisit=prev; if(S.dataDate){ const old=v.data||""; if(old&&old!==S.dataDate) evLog("Results file updated "+new Date(S.dataDate).toLocaleDateString(undefined,{month:"short",day:"numeric"}),now); } localStorage.setItem(VSK,JSON.stringify({seen:now,prev,data:S.dataDate||v.data||""})); }catch(e){} }
+function sinceCard(){ try{ const p=S.prevVisit||0; if(!p) return ""; const a=JSON.parse(localStorage.getItem(EVK)||"[]").filter(e=>e.ts>p).sort((x,y)=>y.ts-x.ts); if(!a.length) return ""; const d=new Date(p).toLocaleDateString(undefined,{month:"short",day:"numeric"}); return `<div class="panel" style="margin:10px 0"><h3 style="margin:0 0 6px">Since your last visit <small class="dim">(${d})</small></h3><ul class="sinceul">${a.slice(0,6).map(e=>`<li>${esc(e.t)} <small class="dim">${new Date(e.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</small></li>`).join("")}</ul></div>`; }catch(e){ return ""; } }
 function renderHome(){
   const last=homeLast(), b=curBoard(), tabL=last&&last.view==="teams"?((TMTABS.find(t=>t[0]===last.tab)||[])[1]||""):last&&last.view==="league"?((LGTABS.find(t=>t[0]===last.tab)||[])[1]||""):"";
   const tiles=[["players","Players","Search, filter and sort every prospect"],["deep","Deep dive","Stack filters on any stat"],["board","Big board","Rank a class your way"],["mine","My boards","Your own lists and notes"],["notes","Notes","Your notes on prospects"],["mock","Mock draft","Solo, or live with the managers"],["teams","PSL","Rosters, depth charts, needs"],["league","League","Seasons, stats, draft history"]];
   const s=sbSess(), nm=s?String(s.email||"").split("@")[0]:"";
   $("#main").innerHTML=`<div class="guide" style="max-width:1200px"><h2 class="pslh homeh" style="margin-top:6px">${nm?"Welcome back, "+esc(nm):"Welcome"}<img class="psllogo" src="${PSL_LOGO}" alt="PSL logo"></h2>
+   ${sinceCard()}
    ${homeTeamCard()}
    ${homeLeagueStrip()}
    <div class="hgrid">${homeRoomsCard()}<div class="panel"><h3 style="margin-top:0">Your boards</h3>${b?`<div><b>${esc(b.name)}</b> <small class="dim">${b.items.length} player${b.items.length===1?"":"s"}</small></div><div class="btnrow"><button class="btn" data-hg="mine">Open my boards</button></div>`:'<p class="note">You have no boards yet. Add players to a board from any player\'s detail panel.</p><div class="btnrow"><button class="btn" data-hg="mine">Make a board</button></div>'}</div>${last?`<div class="panel"><h3 style="margin-top:0">Pick up where you left off</h3><p class="note" style="margin-top:0">${esc(VIEWNAME[last.view])}${tabL?" \u00b7 "+esc(tabL):""}</p><div class="btnrow"><button class="btn primary" id="h-last">Continue</button></div></div>`:""}</div>
@@ -3433,10 +3451,10 @@ async function rxPush(){ const s=sbSess(); if(!s||!SBST.mgr) return; const E=rxG
   const r=await sbAuthed("/rest/v1/shared_depth?on_conflict=team",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
   if(!r.ok) throw new Error(await r.text()); const M2=rxMeta(); ts.forEach(t=>{ if(M2[t]&&M2[t].ts===M[t].ts) M2[t].dirty=0; }); rxMetaPut(M2); }
 async function rxSync(){ const s=sbSess(); if(!s) return false;
-  const r=await sbAuthed("/rest/v1/shared_depth?select=team,value,client_ts&team=like.RX*"); if(!r.ok) return false;
+  const r=await sbAuthed("/rest/v1/shared_depth?select=team,value,client_ts,updated_by&team=like.RX*"); if(!r.ok) return false;
   const remote=await r.json(), E=rxGet(), M=rxMeta(); let changed=false;
   for(const x of remote){ let v; try{ v=JSON.parse(x.value); }catch(e){ continue; } if(!v||!v.team) continue; const m=M[v.team]||(M[v.team]={ts:0,dirty:0});
-    if(+x.client_ts>(m.ts||0)){ E[v.team]=v; m.ts=+x.client_ts; m.dirty=0; changed=true; } }
+    if(+x.client_ts>(m.ts||0)){ E[v.team]=v; m.ts=+x.client_ts; m.dirty=0; changed=true; if(x.updated_by&&x.updated_by!==(s.email||"")) evLog("Roster changes for "+v.team+" by "+String(x.updated_by).split("@")[0],+x.client_ts); } }
   if(changed){ rxPut(E); rxMetaPut(M); rxRebuild(); }
   try{ await rxPush(); }catch(e){} return changed; }
 function rxFind(x){ const E=rxGet()[x.team]||{}; return E; }
@@ -3810,7 +3828,8 @@ function wireDcDnD(){
   const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
 function toast(msg){ if(!msg) return; let t=document.getElementById("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.setAttribute("aria-live","polite"); t.onclick=()=>t.classList.remove("on"); document.body.appendChild(t); } t.textContent=msg; void t.offsetWidth; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),Math.min(10000,2600+String(msg).length*45)); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".symtog"); if(!b) return; const m=b.closest("#meta"); const on=!m.classList.contains("legopen"); m.classList.toggle("legopen",on); b.setAttribute("aria-expanded",String(on)); });
-function footPaint(n){ const f=document.getElementById("foot"); if(!f) return; let d=""; try{ if(S.dataDate){ const t=new Date(S.dataDate); if(!isNaN(t)) d=t.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); } }catch(e){} f.innerHTML=`<span>${d?"Results updated "+d+" \u00b7 ":""}${(n||0).toLocaleString()} players</span> <button type="button" class="linkbtn" id="foot-rl">Refresh data</button><span class="kbhint">Shortcuts: <kbd>/</kbd> search · <kbd>1</kbd>-<kbd>5</kbd> sections · <kbd>J</kbd>/<kbd>K</kbd> or <kbd>\u2190</kbd>/<kbd>\u2192</kbd> next/previous player · <kbd>?</kbd> guide</span>`; const b=document.getElementById("foot-rl"); if(b) b.onclick=()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l=>Promise.all(l.map(x=>x.update()))).finally(()=>location.reload()); else location.reload(); }catch(e){ location.reload(); } }; }
+function footPaint(n){ const f=document.getElementById("foot"); if(!f) return; let d=""; try{ if(S.dataDate){ const t=new Date(S.dataDate); if(!isNaN(t)) d=t.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); } }catch(e){} f.innerHTML=`<span>${d?"Results updated "+d+" \u00b7 ":""}${(n||0).toLocaleString()} players</span> <button type="button" class="linkbtn" id="foot-rl">Refresh data</button><button type="button" class="linkbtn" id="foot-dn">${document.body.classList.contains("compact")?"Comfortable rows":"Compact rows"}</button><span class="kbhint">Shortcuts: <kbd>/</kbd> search · <kbd>1</kbd>-<kbd>5</kbd> sections · <kbd>J</kbd>/<kbd>K</kbd> or <kbd>\u2190</kbd>/<kbd>\u2192</kbd> next/previous player · <kbd>?</kbd> guide</span>`; const dn=document.getElementById("foot-dn"); if(dn) dn.onclick=()=>{ const on=!document.body.classList.contains("compact"); document.body.classList.toggle("compact",on); try{ localStorage.setItem("pissDensity.v1",on?"compact":""); }catch(e){} dn.textContent=on?"Comfortable rows":"Compact rows"; };
+  const b=document.getElementById("foot-rl"); if(b) b.onclick=()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l=>Promise.all(l.map(x=>x.update()))).finally(()=>location.reload()); else location.reload(); }catch(e){ location.reload(); } }; }
 (function(){ let x0=0,y0=0,t0=0,ok=false; document.addEventListener("touchstart",e=>{ const d=e.target.closest&&e.target.closest("aside.drawer"); ok=!!d&&e.touches.length===1&&!e.target.closest(".tablewrap,input,select,textarea,.scrollx,[data-noswipe]"); if(ok){ x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); } },{passive:true});
  document.addEventListener("touchend",e=>{ if(!ok) return; ok=false; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; if(Math.abs(dx)<70||Math.abs(dy)>45||Math.abs(dx)<Math.abs(dy)*2||Date.now()-t0>700) return; const b=document.getElementById(dx<0?"dv-next":"dv-prev"); if(b&&!b.disabled) b.click(); },{passive:true}); })();
 document.addEventListener("keydown",e=>{ if(e.altKey||e.ctrlKey||e.metaKey) return; const a=document.activeElement||{}; if(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"")||a.isContentEditable) return;
@@ -3818,6 +3837,8 @@ document.addEventListener("keydown",e=>{ if(e.altKey||e.ctrlKey||e.metaKey) retu
   if(S.sel!=null) return;
   if(e.key==="?"){ e.preventDefault(); const g=document.getElementById("s-guide"); if(g) g.click(); return; }
   const k={"1":"s-home","2":"s-players","3":"s-draft","4":"s-psl","5":"s-lg"}[e.key]; if(k){ const b=document.getElementById(k); if(b){ e.preventDefault(); b.click(); } } });
+try{ if(localStorage.getItem("pissDensity.v1")==="compact") document.body.classList.add("compact"); }catch(e){}
+(function(){ const b=document.createElement("button"); b.id="totop"; b.type="button"; b.setAttribute("aria-label","Back to top"); b.textContent="\u2191"; b.onclick=()=>window.scrollTo({top:0,behavior:"smooth"}); document.body.appendChild(b); let t=0; addEventListener("scroll",()=>{ if(t) return; t=setTimeout(()=>{ t=0; b.classList.toggle("on",scrollY>1100); },120); },{passive:true}); })();
 function stkInit(){ document.querySelectorAll("#main .tablewrap").forEach(w=>{ const t=w.querySelector(":scope>table.rostbl"); if(t&&t.tHead) w.classList.add("stk"); }); }
 function wireTeams(h){
   $("#main").innerHTML=h; try{ stkInit(); }catch(e){} wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
@@ -4195,7 +4216,7 @@ function markRostered(){ cmpMark(); try{ decorateHeaders(); teamNote(); shMark()
   if(!getSet().hl) return; const m=rosterOwners(); if(!m||!m.size) return;
   document.querySelectorAll("#main [data-i]").forEach(el=>{ const o=m.get(+el.dataset.i); if(!o||el.classList.contains("fn")||el.classList.contains("tm")) return;
     el.classList.add("tm","tm-"+o.key); el.title=(el.title?el.title+" · ":"")+o.team;
-    const nm=el.querySelector(".name,.nm"); if(nm&&!nm.querySelector(".tbadge")){ const bd=`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(tabbr(o.key)||o.team.slice(0,3).toUpperCase())}</span>`; const sm=nm.querySelector("small"); if(sm) sm.insertAdjacentHTML("beforebegin",bd); else nm.insertAdjacentHTML("beforeend",bd); } });
+    const nm=el.querySelector(".name,.nm"); if(nm&&!nm.querySelector(".tbadge")){ const mine=o.team===homeMyTeam(), bd=`<span class="tbadge tb-${o.key}${mine?" mine":""}" title="${esc(o.team)}${mine?" (your team)":""}">${esc(tabbr(o.key)||o.team.slice(0,3).toUpperCase())}</span>`; const sm=nm.querySelector("small"); if(sm) sm.insertAdjacentHTML("beforebegin",bd); else nm.insertAdjacentHTML("beforeend",bd); } });
   document.querySelectorAll("#main .pn[data-o]").forEach(el=>{ const o=m.get(+el.dataset.o); if(o&&!el.querySelector(".tbadge")) el.insertAdjacentHTML("beforeend",`<span class="tbadge tb-${o.key}" title="${esc(o.team)}">${esc(tabbr(o.key))}</span>`); });
   }catch(e){} }
 let mkT=0; const mkObs=new MutationObserver(()=>{ if(mkT) return; mkT=requestAnimationFrame(()=>{ mkT=0; mkObs.disconnect(); markRostered(); mkObs.observe($("#main"),{childList:true,subtree:true}); }); });
@@ -4712,7 +4733,7 @@ $("#file").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new 
 S.shareIn=shareParse(); leagueInit(); sdInit(); sbInit();
 fetch("piss_results.csv",{cache:"no-cache"}).then(r=>{ if(!r.ok) throw new Error(r.status); try{ S.dataDate=r.headers.get("last-modified")||""; }catch(e){} return r.text(); })
   .then(t=>{ const rows=toRows(t); Promise.all(["depth_charts.json","depth_vipers.json","depth_bengals.json","depth_lions.json"].map(f=>fetch(f).then(r=>r.ok?r.text():null).catch(()=>null))).then(a=>{ S.dcLeague={}; a.forEach(t=>{ if(t) dcLeagueLoad(t); }); if(S.view==="teams"&&S.rost&&!S.tmEdit) render(); });
-    prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; footPaint(rows.length); rosterInit(); if(S.shareIn){ if(S.rost) { applyShare(); } else S.view="teams"; } if(!S.shareIn||!S.rost) render();
+    prepare(rows); $("#stamp").textContent=`${rows.length.toLocaleString()} players · built-in results`; footPaint(rows.length); visitInit(); rosterInit(); if(S.shareIn){ if(S.rost) { applyShare(); } else S.view="teams"; } if(!S.shareIn||!S.rost) render();
     fetch("rosters.csv",{cache:"no-cache"}).then(r=>r.ok?r.text():null).then(t=>{ if(!t) return; rosterInit(); if(S.rost&&S.rost.length) return; try{ S.rost=rosterLoad(t); S.rostShared=true; if(S.shareIn) applyShare(); else render(); }catch(e){} }).catch(()=>{}); })
   .catch(()=>{ $("#main").innerHTML='<div class="empty">Could not load the built-in results. Use “Load newer results…” and choose your piss_results.csv.</div>'; });
 })();
