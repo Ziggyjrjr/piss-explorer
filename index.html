@@ -646,8 +646,8 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-bottom-width
 @media(min-width:900px){.kbhint{display:block}}
 /* docked player card on wide screens: the list stays usable beside it */
 @media(min-width:1280px){
- body:has(#layer aside.drawer) .app{max-width:none;margin:0;width:calc(100vw - 580px)}
- body:has(#layer aside.drawer) .scrim{background:transparent;pointer-events:none}
+ html:not(.nodock) body:has(#layer aside.drawer) .app{max-width:none;margin:0;width:calc(100vw - 580px)}
+ html:not(.nodock) body:has(#layer aside.drawer) .scrim{background:transparent;pointer-events:none}
  aside.drawer{box-shadow:-8px 0 24px -14px rgba(0,0,0,.45);border-left:1px solid var(--line)}
 }
 
@@ -669,6 +669,13 @@ body.compact .tablewrap td .psub{display:inline;margin-left:6px}
 #pvcard .pvr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--line)}#pvcard .pvr span:first-child{color:var(--muted);font-size:12px}
 #pvcard .pvf{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
 @media (hover:none){#main td.name{-webkit-touch-callout:none}}
+html.nf-sb .stag.sm,html.nf-sb .stag.sb,html.nf-sb .fsy.fm,html.nf-sb .fsy.fb{display:none!important}
+html.nf-gb .gbb,html.nf-gb .stag.gbs,html.nf-gb .stag.gbd{display:none!important}
+html.nf-rf .stag.rf,html.nf-rf .fsy.fr,html.nf-rf .fsy.ff2{display:none!important}
+html.nf-lr .fwk,html.nf-lr .stag[title="Low reliability at this position"]{display:none!important}
+html.nobtt #totop{display:none!important}
+html.txt-l body{zoom:1.12}html.txt-x body{zoom:1.25}
+.setgrid{display:grid;gap:6px;margin-bottom:10px}
 </style>
 
 <div class="app">
@@ -1994,7 +2001,7 @@ function homeRoomsCard(){ if(!sbSess()) return `<div class="panel"><h3 style="ma
 const EVK="pissEvents.v1", VSK="pissVisit.v1";
 function evLog(text,ts){ try{ const a=JSON.parse(localStorage.getItem(EVK)||"[]"); if(a.some(e=>e.t===text&&Math.abs(e.ts-ts)<1000)) return; a.push({ts:ts||Date.now(),t:text}); localStorage.setItem(EVK,JSON.stringify(a.slice(-40))); }catch(e){} }
 function visitInit(){ try{ const now=Date.now(), v=JSON.parse(localStorage.getItem(VSK)||"{}"); let prev=v.prev||0; if(!v.seen||now-v.seen>30*60*1000) prev=v.seen||0; S.prevVisit=prev; if(S.dataDate){ const old=v.data||""; if(old&&old!==S.dataDate) evLog("Results file updated "+new Date(S.dataDate).toLocaleDateString(undefined,{month:"short",day:"numeric"}),now); } localStorage.setItem(VSK,JSON.stringify({seen:now,prev,data:S.dataDate||v.data||""})); }catch(e){} }
-function sinceCard(){ try{ const p=S.prevVisit||0; if(!p) return ""; const a=JSON.parse(localStorage.getItem(EVK)||"[]").filter(e=>e.ts>p).sort((x,y)=>y.ts-x.ts); if(!a.length) return ""; const d=new Date(p).toLocaleDateString(undefined,{month:"short",day:"numeric"}); return `<div class="panel" style="margin:10px 0"><h3 style="margin:0 0 6px">Since your last visit <small class="dim">(${d})</small></h3><ul class="sinceul">${a.slice(0,6).map(e=>`<li>${esc(e.t)} <small class="dim">${new Date(e.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</small></li>`).join("")}</ul></div>`; }catch(e){ return ""; } }
+function sinceCard(){ try{ if(getSet().sv===false) return ""; const p=S.prevVisit||0; if(!p) return ""; const a=JSON.parse(localStorage.getItem(EVK)||"[]").filter(e=>e.ts>p).sort((x,y)=>y.ts-x.ts); if(!a.length) return ""; const d=new Date(p).toLocaleDateString(undefined,{month:"short",day:"numeric"}); return `<div class="panel" style="margin:10px 0"><h3 style="margin:0 0 6px">Since your last visit <small class="dim">(${d})</small></h3><ul class="sinceul">${a.slice(0,6).map(e=>`<li>${esc(e.t)} <small class="dim">${new Date(e.ts).toLocaleDateString(undefined,{month:"short",day:"numeric"})}</small></li>`).join("")}</ul></div>`; }catch(e){ return ""; } }
 function renderHome(){
   const last=homeLast(), b=curBoard(), tabL=last&&last.view==="teams"?((TMTABS.find(t=>t[0]===last.tab)||[])[1]||""):last&&last.view==="league"?((LGTABS.find(t=>t[0]===last.tab)||[])[1]||""):"";
   const tiles=[["players","Players","Search, filter and sort every prospect"],["deep","Deep dive","Stack filters on any stat"],["board","Big board","Rank a class your way"],["mine","My boards","Your own lists and notes"],["notes","Notes","Your notes on prospects"],["mock","Mock draft","Solo, or live with the managers"],["teams","PSL","Rosters, depth charts, needs"],["league","League","Seasons, stats, draft history"]];
@@ -2819,7 +2826,7 @@ function flagsFor(r){ const f=flagCache(), g=f.gap.get(r._i), out={model:null,bu
   const p=f.pb[r.position]; if(r.consensus_rank!=null&&r.consensus_rank<=64&&p&&p.n>=6&&f.ys.length) out.ctx={n:p.n,b:p.b,all:f.bad/f.tot,yrs:f.ys[0]+"-"+String(f.ys[f.ys.length-1]).slice(2)};
   return out; }
 function gbChip(r,sl){ const g=r.gb_gap; if(g==null) return ""; const ok=sl?g>0:g<=0; return ok?'<span class="stag gbs" title="Goodberry also rates him on the same side of the board as the model">Goodberry agrees</span>':'<span class="stag gbd" title="Goodberry does not back the flag">Goodberry differs</span>'; }
-function flagChips(r){ const x=flagsFor(r); return olChip(r)+(x.all?'<span class="stag sg">◆ All-around</span>':"")+(x.model?'<span class="stag sm"'+(x.weak?' style="opacity:.55" title="Low reliability at this position"':'')+'>'+'▲ Model sleeper'+'</span>'+gbChip(r,true):"")+(x.skill?'<span class="stag ss">★ Elite skill</span>':"")+(x.bust?'<span class="stag sb"'+(x.weak?' style="opacity:.55" title="Low reliability at this position"':'')+'>'+'▼ Bust risk'+'</span>'+gbChip(r,false):"")+(x.reach?'<span class="stag ss">⇧ Reached</span>':"")+(x.fall?'<span class="stag sn">⇩ Fell</span>':"")+(x.low?'<span class="stag sp">⚠ Low production</span>':""); }
+function flagChips(r){ const x=flagsFor(r); return olChip(r)+(x.all?'<span class="stag sg">◆ All-around</span>':"")+(x.model?'<span class="stag sm"'+(x.weak?' style="opacity:.55" title="Low reliability at this position"':'')+'>'+'▲ Model sleeper'+'</span>'+gbChip(r,true):"")+(x.skill?'<span class="stag ss">★ Elite skill</span>':"")+(x.bust?'<span class="stag sb"'+(x.weak?' style="opacity:.55" title="Low reliability at this position"':'')+'>'+'▼ Bust risk'+'</span>'+gbChip(r,false):"")+(x.reach?'<span class="stag ss rf">⇧ Reached</span>':"")+(x.fall?'<span class="stag sn rf">⇩ Fell</span>':"")+(x.low?'<span class="stag sp">⚠ Low production</span>':""); }
 function gbLine(r,sl){ const g=r.gb_gap; if(g==null) return ""; const ok=sl?g>0:g<=0;
   return ` <b>Goodberry ${ok?"agrees":"does not agree"}.</b> ${sl?(ok?"It also rates him higher than the board does.":"It rates him at or below the board."):(ok?"It also rates him at or below the board.":"It rates him higher than the board does, so treat this bust flag as weaker.")} In the 2022-26 classes, ${sl?"this has not separated sleepers clearly: they beat expectations by about 2.2 rating points when Goodberry agreed (50 players) and 2.9 when it did not (20 players).":(ok?"bust flags Goodberry agreed with missed expectations by about 1.8 points (135 players), against 0.5 when it disagreed (170 players).":"bust flags Goodberry disagreed with missed by only about 0.5 points (170 players), against 1.8 when it agreed (135 players).")} <i>On projections the model never saw the gap was smaller (about 1.8 against 1.2) and not statistically clear, so treat this as promising, not proven.</i>`; }
 function gbSection(r){ if(r.gb_score==null) return ""; const g=r.gb_gap, rel=g==null?"":(g>=0.3?"more than":g<=-0.3?"less than":"about the same as");
@@ -3880,7 +3887,7 @@ function footPaint(n){ const f=document.getElementById("foot"); if(!f) return; l
   const b=document.getElementById("foot-rl"); if(b) b.onclick=()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l=>Promise.all(l.map(x=>x.update()))).finally(()=>location.reload()); else location.reload(); }catch(e){ location.reload(); } }; }
 (function(){ let x0=0,y0=0,t0=0,ok=false; document.addEventListener("touchstart",e=>{ const d=e.target.closest&&e.target.closest("aside.drawer"); ok=!!d&&e.touches.length===1&&!e.target.closest(".tablewrap,input,select,textarea,.scrollx,[data-noswipe]"); if(ok){ x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); } },{passive:true});
  document.addEventListener("touchend",e=>{ if(!ok) return; ok=false; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; if(Math.abs(dx)<70||Math.abs(dy)>45||Math.abs(dx)<Math.abs(dy)*2||Date.now()-t0>700) return; const b=document.getElementById(dx<0?"dv-next":"dv-prev"); if(b&&!b.disabled) b.click(); },{passive:true}); })();
-document.addEventListener("keydown",e=>{ if(e.altKey||e.ctrlKey||e.metaKey) return; const a=document.activeElement||{}; if(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"")||a.isContentEditable) return;
+document.addEventListener("keydown",e=>{ if(e.altKey||e.ctrlKey||e.metaKey||getSet().kb===false) return; const a=document.activeElement||{}; if(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"")||a.isContentEditable) return;
   if(S.sel!=null&&(e.key==="j"||e.key==="k")){ const b=document.getElementById(e.key==="j"?"dv-next":"dv-prev"); if(b&&!b.disabled){ e.preventDefault(); b.click(); } return; }
   if(S.sel!=null) return;
   if(e.key==="?"){ e.preventDefault(); const g=document.getElementById("s-guide"); if(g) g.click(); return; }
@@ -4240,10 +4247,17 @@ const THEMES=[
  {id:"office",name:"Office",d:"Clean gray and blue, like a spreadsheet.",sw:["#0f6cbd", "#4aa0f0", "#1b1a19", "#f3f2f1"]},
  {id:"sunset",name:"Sunset",d:"Magenta and coral over warm cream.",sw:["#be185d", "#ff6f8f", "#1b0b16", "#fbf1ee"]},
  {id:"mono",name:"Newsprint",d:"Black, white and gray.",sw:["#111111", "#f2f2f2", "#0d0d0d", "#f4f4f2"]}];
-function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false,dens:o.dens==="compact"?"compact":"comfy",pv:o.pv!==false}; }catch(e){ return {team:"lions",mode:"auto",hl:true,dens:"comfy",pv:true}; } }
-function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); if(o.dens==="compact") el.setAttribute("data-dens","compact"); else el.removeAttribute("data-dens"); }
+const SETDEF={team:"lions",mode:"auto",hl:true,dens:"comfy",pv:true,sv:true,fsb:true,fgb:true,frf:true,flr:true,dock:true,kb:true,btt:true,txt:"n",start:"home",cls:""};
+function getSet(){ let o={}; try{ o=JSON.parse(localStorage.getItem(SETK)||"{}")||{}; }catch(e){}
+  const b=k=>o[k]!==false, pick=(k,a)=>a.includes(o[k])?o[k]:SETDEF[k];
+  return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:b("hl"),dens:o.dens==="compact"?"compact":"comfy",pv:b("pv"),
+    sv:b("sv"),fsb:b("fsb"),fgb:b("fgb"),frf:b("frf"),flr:b("flr"),dock:b("dock"),kb:b("kb"),btt:b("btt"),txt:pick("txt",["n","l","x"]),start:pick("start",["home","players","draft","psl","leagues"]),
+    cls:/^(all|20\d\d)$/.test(o.cls||"")?o.cls:""}; }
+function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); if(o.dens==="compact") el.setAttribute("data-dens","compact"); else el.removeAttribute("data-dens");
+  const T=(c,on)=>el.classList.toggle(c,!!on); T("nf-sb",o.fsb===false); T("nf-gb",o.fgb===false); T("nf-rf",o.frf===false); T("nf-lr",o.flr===false); T("nodock",o.dock===false); T("nobtt",o.btt===false); T("txt-l",o.txt==="l"); T("txt-x",o.txt==="x"); }
 function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
 applySet(getSet());
+{ const st=getSet(); if(st.cls) S.cls=st.cls; if(st.start!=="home"&&!/^#(p|dc)=/.test(location.hash||"")){ const v={players:"players",draft:"board",psl:"teams",leagues:"leagues"}[st.start]; if(v) S.view=v; } }
 function dndPresetSync(){ const sel=$("#f-preset"); if(!sel) return; const has=[...sel.options].some(o=>o.value==="dnd");
   if(S.dnd&&!has){ const o=document.createElement("option"); o.value="dnd"; o.textContent="D&D character"; sel.insertBefore(o,sel.firstChild); } else if(!S.dnd&&has){ [...sel.options].find(o=>o.value==="dnd").remove(); }
   sel.value=S.preset==="dnd"&&!S.dnd?"proj":S.preset; }
@@ -4259,9 +4273,14 @@ function renderSettings(){ const c=getSet();
    <h3>Results file</h3><p class="note" style="margin:0 0 6px">The site shows the built-in results. If you have run the pipeline again, load the newer <b>piss_results.csv</b> here. It is used in this browser only.</p><button class="btn" id="st-load" style="margin-bottom:12px">Load newer results…</button>
    <h3>Table spacing</h3><div class="group" style="margin-bottom:4px">${[["comfy","Comfortable"],["compact","Compact"]].map(([k,l])=>`<button class="chip" data-dn="${k}" aria-pressed="${k===c.dens}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 12px">Compact fits more rows on screen, which helps on a phone.</p>
    <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
-   <h3>Player preview</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-pv" ${c.pv?"checked":""}><span>Show a quick preview card when I hover a player name (on a phone: press and hold)</span></label></div>
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the PSL tab.</div>
-   <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choice is remembered in this browser only.</div></div>`;
+   <h3>Start page</h3><div class="group" style="margin-bottom:6px"><label for="st-start" class="note" style="margin:0">Open the site on</label><select id="st-start">${[["home","Home"],["players","Players (browse)"],["draft","Draft (big board)"],["psl","PSL (teams)"],["leagues","Leagues"]].map(([k,l])=>`<option value="${k}" ${c.start===k?"selected":""}>${l}</option>`).join("")}</select><label for="st-cls" class="note" style="margin:0 0 0 10px">Players class</label><select id="st-cls"><option value="" ${c.cls===""?"selected":""}>Newest class</option>${[2027,2026,2025,2024,2023,2022,2021,2020].map(y=>`<option value="${y}" ${c.cls===String(y)?"selected":""}>${y}</option>`).join("")}<option value="all" ${c.cls==="all"?"selected":""}>All classes</option></select></div>
+   <h3>What to show</h3><div class="setgrid">${[["sv","Home: the \"Since your last visit\" card"],["fsb","Model sleeper and bust-risk flags"],["flr","Those flags for QB, RB and TE too (they are low reliability)"],["frf","Reached and fell tags"],["fgb","Goodberry berries and \"Goodberry agrees/differs\" chips"]].map(([k,l])=>`<label class="chk"><input type="checkbox" data-stg="${k}" ${c[k]?"checked":""}><span>${l}</span></label>`).join("")}</div>
+   <h3>Behavior</h3><div class="setgrid">${[["dock","On wide screens, dock the player card beside the list (off: it opens over the page)"],["btt","Back-to-top button"],["kb","Keyboard shortcuts (J/K next and previous player, 1 to 5 for the main tabs, ? for help)"]].map(([k,l])=>`<label class="chk"><input type="checkbox" data-stg="${k}" ${c[k]?"checked":""}><span>${l}</span></label>`).join("")}</div>
+   <h3>Text size</h3><div class="group" style="margin-bottom:10px">${[["n","Normal"],["l","Larger"],["x","Largest"]].map(([k,l])=>`<button class="chip" data-tx="${k}" aria-pressed="${k===c.txt}">${l}</button>`).join("")}</div>
+   <h3>Reset</h3><div class="group" style="margin-bottom:6px"><button class="btn" id="st-reset">Reset all settings</button></div><p class="note" style="margin-top:0">Puts every setting on this page back to its default. When you are signed in, your settings are saved to your account and follow you to your other devices.</p>
+   <h3>Player preview</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-pv" ${c.pv?"checked":""}><span>Show a quick preview card when I hover a player name (on a phone: press and hold)</span></label></div>
+   <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choices are saved in this browser, and to your account when you are signed in.</div></div>`;
   document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
   document.querySelectorAll("#th-ed [data-thc]").forEach(inp=>{ const t=THEMES.find(x=>x.id===getSet().team)||THEMES[0];
     inp.oninput=()=>{ const ed=thEdGet(), cur=thSw(t).slice(); cur[+inp.dataset.thc]=inp.value; ed[t.id]=cur; try{ localStorage.setItem(THEDK,JSON.stringify(ed)); }catch(e){} thApply(); const sw=document.querySelector('.thc[data-th="'+t.id+'"] .sw'); if(sw) sw.innerHTML=cur.map(x=>`<i style="background:${x}"></i>`).join(""); const rb=$("#th-reset"); if(rb) rb.disabled=false; }; });
@@ -4270,6 +4289,10 @@ function renderSettings(){ const c=getSet();
   { const sl=$("#st-load"); if(sl) sl.onclick=()=>$("#file").click(); }
   document.querySelectorAll("#main [data-dn]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.dens=b.dataset.dn; saveSet(o); renderSettings(); });
   const hb=$("#st-hl"); if(hb) hb.onchange=()=>{ const o=getSet(); o.hl=hb.checked; saveSet(o); };
+  document.querySelectorAll("#main [data-stg]").forEach(i=>i.onchange=()=>{ const o=getSet(); o[i.dataset.stg]=i.checked; saveSet(o); });
+  document.querySelectorAll("#main [data-tx]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.txt=b.dataset.tx; saveSet(o); renderSettings(); });
+  { const a=$("#st-start"); if(a) a.onchange=()=>{ const o=getSet(); o.start=a.value; saveSet(o); }; const b=$("#st-cls"); if(b) b.onchange=()=>{ const o=getSet(); o.cls=b.value; saveSet(o); }; }
+  { const r=$("#st-reset"); if(r) r.onclick=()=>{ if(!confirm("Reset all settings to their defaults?")) return; try{ localStorage.removeItem(SETK); }catch(e){} applySet(getSet()); renderSettings(); toast("Settings reset"); }; }
   const pvb=$("#st-pv"); if(pvb) pvb.onchange=()=>{ const o=getSet(); o.pv=pvb.checked; saveSet(o); pvHide(); };
   document.querySelectorAll("#main [data-md]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.mode=b.dataset.md; saveSet(o); renderSettings(); }); }
 function emp(t,h,btn){ return `<div class="empty"><b>${t}</b>${h?`<p>${h}</p>`:""}${btn?`<div class="btnrow">${btn}</div>`:""}</div>`; }
