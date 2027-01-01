@@ -676,6 +676,14 @@ html.nf-lr .fwk,html.nf-lr .stag[title="Low reliability at this position"]{displ
 html.nobtt #totop{display:none!important}
 html.txt-l body{zoom:1.12}html.txt-x body{zoom:1.25}
 .setgrid{display:grid;gap:6px;margin-bottom:10px}
+details.setgrp{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:0 0 10px}
+details.setgrp>summary{cursor:pointer;list-style:none;padding:12px 14px;font-family:var(--font-head);font-weight:700;font-size:19px;text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:center;justify-content:space-between;min-height:44px}
+details.setgrp>summary::-webkit-details-marker{display:none}
+details.setgrp>summary::after{content:"\25BE";color:var(--muted);font-size:16px;transition:transform .15s}
+details.setgrp:not([open])>summary::after{transform:rotate(-90deg)}
+details.setgrp[open]>summary{border-bottom:1px solid var(--line)}
+details.setgrp>.setbody{padding:4px 14px 12px}
+details.setgrp .setbody>h3:first-child{margin-top:10px}
 </style>
 
 <div class="app">
@@ -4264,23 +4272,36 @@ function dndPresetSync(){ const sel=$("#f-preset"); if(!sel) return; const has=[
 function dndApply(on){ const el=document.documentElement; if(on) el.setAttribute("data-dnd","on"); else el.removeAttribute("data-dnd"); const b=$("#dnd-toggle"); if(b){ b.setAttribute("aria-pressed",String(!!on)); b.innerHTML=on?"&#9876;<span class=\"dl\"> D&amp;D on</span>":"&#9876;<span class=\"dl\"> D&amp;D</span>"; } S.dnd=!!on; if(on&&S.preset!=="dnd"){ S.presetBefore=S.preset; S.preset="dnd"; if(S.sortKey==="madden_ovr") S.sortKey="consensus_rank"; } if(!on&&S.preset==="dnd"){ S.preset=S.presetBefore||"proj"; } dndPresetSync(); }
 dndApply((()=>{ try{ return localStorage.getItem("pissDnd.v1")==="1"; }catch(e){ return false; } })());
 $("#dnd-toggle").onclick=()=>{ const on=!S.dnd; dndApply(on); try{ localStorage.setItem("pissDnd.v1",on?"1":"0"); }catch(e){} render(); };
+function setGrp(id,title,dflt,body){ let o={}; try{ o=JSON.parse(localStorage.getItem("pissSetOpen.v1")||"{}")||{}; }catch(e){} const open=o[id]===undefined?dflt:!!o[id];
+  return `<details class="setgrp" data-g="${id}" ${open?"open":""}><summary>${title}</summary><div class="setbody">${body}</div></details>`; }
 function renderSettings(){ const c=getSet();
   $("#main").innerHTML=`<div class="guide" style="max-width:900px"><h2 style="margin-top:6px">Settings</h2>
+   ${setGrp("app","Appearance",true,`
    <h3>Color theme</h3><p class="note" style="margin:0 0 8px">The first three are your teams. The rest are just for looks. Every theme has a light and a dark version (see below).</p><div class="thm">${THEMES.map(t=>`<button class="thc" data-th="${t.id}" aria-pressed="${t.id===c.team}"><div class="sw">${thSw(t).map(x=>`<i style="background:${x}"></i>`).join("")}</div><b>${t.name}</b><span class="d">${t.d}</span></button>`).join("")}</div>
    ${(()=>{ const t=THEMES.find(x=>x.id===c.team)||THEMES[0], e=thSw(t), edited=thEdOk(thEdGet()[t.id]); return `<div class="panel" id="th-ed" style="margin:12px 0"><h3 style="margin-top:0">Edit the colors of ${esc(t.name)}</h3><p class="note" style="margin-top:0">Change the four colors this theme is built from. The whole site updates as you pick. Saved for you only.</p><div class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${[["Accent, light mode"],["Accent, dark mode"],["Background, dark mode"],["Background, light mode"]].map(([l],i)=>`<div><label for="th-c${i}">${l}</label><input type="color" id="th-c${i}" data-thc="${i}" value="${e[i]}" style="width:100%;height:38px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"></div>`).join("")}</div><div class="btnrow" style="margin-top:10px"><button class="btn" id="th-reset" ${edited?"":"disabled"}>Reset this theme</button></div></div>`; })()}
-   ${sbSettingsHtml()}
    <h3>Light or dark</h3><div class="group" style="margin-bottom:10px">${[["auto","Match my device"],["light","Light"],["dark","Dark"]].map(([k,l])=>`<button class="chip" data-md="${k}" aria-pressed="${k===c.mode}">${l}</button>`).join("")}</div>
-   <h3>Results file</h3><p class="note" style="margin:0 0 6px">The site shows the built-in results. If you have run the pipeline again, load the newer <b>piss_results.csv</b> here. It is used in this browser only.</p><button class="btn" id="st-load" style="margin-bottom:12px">Load newer results…</button>
+   <h3>Text size</h3><div class="group" style="margin-bottom:10px">${[["n","Normal"],["l","Larger"],["x","Largest"]].map(([k,l])=>`<button class="chip" data-tx="${k}" aria-pressed="${k===c.txt}">${l}</button>`).join("")}</div>
    <h3>Table spacing</h3><div class="group" style="margin-bottom:4px">${[["comfy","Comfortable"],["compact","Compact"]].map(([k,l])=>`<button class="chip" data-dn="${k}" aria-pressed="${k===c.dens}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 12px">Compact fits more rows on screen, which helps on a phone.</p>
+   `)}
+   ${setGrp("home","Start page and highlights",false,`
+   <h3>Start page</h3><div class="group" style="margin-bottom:6px"><label for="st-start" class="note" style="margin:0">Open the site on</label><select id="st-start">${[["home","Home"],["players","Players (browse)"],["draft","Draft (big board)"],["psl","PSL (teams)"],["leagues","Leagues"]].map(([k,l])=>`<option value="${k}" ${c.start===k?"selected":""}>${l}</option>`).join("")}</select><label for="st-cls" class="note" style="margin:0 0 0 10px">Players class</label><select id="st-cls"><option value="" ${c.cls===""?"selected":""}>Newest class</option>${[2027,2026,2025,2024,2023,2022,2021,2020].map(y=>`<option value="${y}" ${c.cls===String(y)?"selected":""}>${y}</option>`).join("")}<option value="all" ${c.cls==="all"?"selected":""}>All classes</option></select></div>
    <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the PSL tab.</div>
-   <h3>Start page</h3><div class="group" style="margin-bottom:6px"><label for="st-start" class="note" style="margin:0">Open the site on</label><select id="st-start">${[["home","Home"],["players","Players (browse)"],["draft","Draft (big board)"],["psl","PSL (teams)"],["leagues","Leagues"]].map(([k,l])=>`<option value="${k}" ${c.start===k?"selected":""}>${l}</option>`).join("")}</select><label for="st-cls" class="note" style="margin:0 0 0 10px">Players class</label><select id="st-cls"><option value="" ${c.cls===""?"selected":""}>Newest class</option>${[2027,2026,2025,2024,2023,2022,2021,2020].map(y=>`<option value="${y}" ${c.cls===String(y)?"selected":""}>${y}</option>`).join("")}<option value="all" ${c.cls==="all"?"selected":""}>All classes</option></select></div>
+   `)}
+   ${setGrp("flags","Flags and chips",false,`
    <h3>What to show</h3><div class="setgrid">${[["sv","Home: the \"Since your last visit\" card"],["fsb","Model sleeper and bust-risk flags"],["flr","Those flags for QB, RB and TE too (they are low reliability)"],["frf","Reached and fell tags"],["fgb","Goodberry berries and \"Goodberry agrees/differs\" chips"]].map(([k,l])=>`<label class="chk"><input type="checkbox" data-stg="${k}" ${c[k]?"checked":""}><span>${l}</span></label>`).join("")}</div>
+   `)}
+   ${setGrp("beh","Behavior and previews",false,`
    <h3>Behavior</h3><div class="setgrid">${[["dock","On wide screens, dock the player card beside the list (off: it opens over the page)"],["btt","Back-to-top button"],["kb","Keyboard shortcuts (J/K next and previous player, 1 to 5 for the main tabs, ? for help)"]].map(([k,l])=>`<label class="chk"><input type="checkbox" data-stg="${k}" ${c[k]?"checked":""}><span>${l}</span></label>`).join("")}</div>
-   <h3>Text size</h3><div class="group" style="margin-bottom:10px">${[["n","Normal"],["l","Larger"],["x","Largest"]].map(([k,l])=>`<button class="chip" data-tx="${k}" aria-pressed="${k===c.txt}">${l}</button>`).join("")}</div>
-   <h3>Reset</h3><div class="group" style="margin-bottom:6px"><button class="btn" id="st-reset">Reset all settings</button></div><p class="note" style="margin-top:0">Puts every setting on this page back to its default. When you are signed in, your settings are saved to your account and follow you to your other devices.</p>
    <h3>Player preview</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-pv" ${c.pv?"checked":""}><span>Show a quick preview card when I hover a player name (on a phone: press and hold)</span></label></div>
+   `)}
+   ${setGrp("acct","Account and data",true,`
+   ${sbSettingsHtml()}
+   <h3>Results file</h3><p class="note" style="margin:0 0 6px">The site shows the built-in results. If you have run the pipeline again, load the newer <b>piss_results.csv</b> here. It is used in this browser only.</p><button class="btn" id="st-load" style="margin-bottom:12px">Load newer results…</button>
+   <h3>Reset</h3><div class="group" style="margin-bottom:6px"><button class="btn" id="st-reset">Reset all settings</button></div><p class="note" style="margin-top:0">Puts every setting on this page back to its default. When you are signed in, your settings are saved to your account and follow you to your other devices.</p>
+   `)}
    <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choices are saved in this browser, and to your account when you are signed in.</div></div>`;
+  document.querySelectorAll("#main details.setgrp").forEach(d=>d.ontoggle=()=>{ let o={}; try{ o=JSON.parse(localStorage.getItem("pissSetOpen.v1")||"{}")||{}; }catch(e){} o[d.dataset.g]=d.open; try{ localStorage.setItem("pissSetOpen.v1",JSON.stringify(o)); }catch(e){} });
   document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
   document.querySelectorAll("#th-ed [data-thc]").forEach(inp=>{ const t=THEMES.find(x=>x.id===getSet().team)||THEMES[0];
     inp.oninput=()=>{ const ed=thEdGet(), cur=thSw(t).slice(); cur[+inp.dataset.thc]=inp.value; ed[t.id]=cur; try{ localStorage.setItem(THEDK,JSON.stringify(ed)); }catch(e){} thApply(); const sw=document.querySelector('.thc[data-th="'+t.id+'"] .sw'); if(sw) sw.innerHTML=cur.map(x=>`<i style="background:${x}"></i>`).join(""); const rb=$("#th-reset"); if(rb) rb.disabled=false; }; });
