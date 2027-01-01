@@ -664,6 +664,11 @@ body.compact .tablewrap td .psub{display:inline;margin-left:6px}
 @media(max-width:640px){#totop{bottom:calc(78px + env(safe-area-inset-bottom));right:10px;width:38px;height:38px}}
 .cmpt td,.cmpt th{white-space:normal!important;overflow-wrap:anywhere;min-width:0}.cmpt tr.grp td{letter-spacing:.04em;line-height:1.3}.cmpt .stag,.cmpt .olnum{display:block;margin:2px auto;max-width:100%;white-space:normal;text-align:center}.cmpt .cmtop{display:block;font-size:11px;font-weight:400;margin-top:1px}
 @media (max-width:640px){.cmpt tr.grp td{font-size:10.5px}.cmpt td:first-child{overflow-wrap:break-word;hyphens:auto}}
+#pvcard{position:fixed;z-index:120;width:250px;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:10px 12px;pointer-events:none;font-size:13px}
+#pvcard .pvh{margin-bottom:6px}#pvcard .pvh b{display:block;font-family:var(--font-head);font-size:18px;text-transform:uppercase;line-height:1.1}#pvcard .pvh small{color:var(--muted);font-size:12px}
+#pvcard .pvr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--line)}#pvcard .pvr span:first-child{color:var(--muted);font-size:12px}
+#pvcard .pvf{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px}
+@media (hover:none){#main td.name{-webkit-touch-callout:none}}
 </style>
 
 <div class="app">
@@ -2415,6 +2420,14 @@ function cmpSw(P){ const pos=P[0].position, pools=swPools().by, out=[];
     const lab=(col==="grade_slope"?"Grade trend":(SWNAME[col]||col)).replace(/^./,c=>c.toUpperCase())+(lower?" (lower = better)":"");
     out.push([lab,r=>{ const x=info(r); if(!x) return '<span class="dim">–</span>'; const top=Math.max(1,Math.round((1-x.pct)*100)); return (col==="grade_slope"?(x.v>=0?"+":"")+x.v.toFixed(1)+" a year":SWFMT[fmt](x.v).replace(/ grade$| of attempts$/,""))+`<small class="dim cmtop">top ${top}%</small>`; },r=>{ const x=info(r); return x?Math.round(x.pct*1000)/1000:null; },1]); }
   return out; }
+let PPC={n:-1,by:{}};
+function posPct(r,col,lower){ if(PPC.n!==ROWS.length){ PPC={n:ROWS.length,by:{}}; } const k=col+"|"+r.position; let a=PPC.by[k];
+  if(!a){ a=[]; for(const x of ROWS){ if(x.position!==r.position) continue; const v=+x[col]; if(x[col]==null||x[col]===""||isNaN(v)||(col==="ras"&&v<=0)) continue; a.push(v); } a.sort((p,q)=>p-q); PPC.by[k]=a; }
+  const v=+r[col]; if(r[col]==null||r[col]===""||isNaN(v)||(col==="ras"&&v<=0)||a.length<30) return null;
+  let lo=0,hi=a.length; while(lo<hi){ const m=(lo+hi)>>1; if(a[m]<v) lo=m+1; else hi=m; } let lo2=lo; while(lo2<a.length&&a[lo2]===v) lo2++;
+  let p=((lo+lo2)/2)/a.length; if(lower) p=1-p; return Math.round(p*100); }
+function cmpPctRows(){ const mk=(lab,col,lower)=>[lab,r=>{ const p=posPct(r,col,lower); return p==null?'<span class="dim">–</span>':ordn(p)+' <small class="dim">pct</small>'; },r=>posPct(r,col,lower),1];
+  return [mk("Prospect grade","prospect_grade"),mk("CRAPS score","craps_score"),mk("PFF position grade","pos_grade"),mk("RAS","ras"),mk("40-yard dash (faster = higher)","40yd",true),mk("Draft rank (better = higher)","consensus_rank",true)]; }
 function renderCompare(){
   S.cmp=S.cmp.filter(i=>ROWS[i]); const P=S.cmp.map(i=>ROWS[i]);
   const q=S.cmpQ.trim().toLowerCase();
@@ -2435,6 +2448,7 @@ function renderCompare(){
    ["Expected Y3",r=>nf(r.exp_y3),r=>r.exp_y3,1],
    ["Band (Y3)",r=>r.band_y3?`${esc(r.band_y3)} <span class="dim">${pc(r.band_conf_y3)}</span>`:"–"],
    ["Stays in game",r=>pc(r.p_stay_y3),r=>r.p_stay_y3,1],["Trajectory",r=>r.trajectory?esc(r.trajectory):"–"],
+   ...(!same&&P.length>1?[{g:"Versus his own position (percentile among all players at that position; higher is better)"},...cmpPctRows()]:[]),
    {g:"Inputs"+(same?"":" (* same position only)")},
    ["CRAPS",r=>hs(r.craps_score,T_CRAPS),r=>r.craps_score,1,1],["PFF position grade",r=>hs(r.pos_grade,T_GRADE),r=>r.pos_grade,1,1],
    ["Rank score",r=>hs(r.rank_score,T_RANKS),r=>r.rank_score,1],["RAS",r=>hs(r.ras,T_RAS,2),r=>r.ras,1,1],
@@ -2452,15 +2466,36 @@ function renderCompare(){
     t+=`<tr><td>${lab}${sp&&!same?' <span class="sp">*</span>':""}</td>${P.map(r=>`<td class="${best!=null&&val(r)===best?"best":""}">${f(r)}</td>`).join("")}</tr>`; }
   t+=`</tbody></table></div>`;
   h+=`<div class="legend">${P.map((r,k)=>`<span><i style="background:${CMP_COL[k]};border-radius:${CMP_SHAPE[k]==="circle"?"50%":"0"}"></i>${esc(r.name)}</span>`).join("")}</div><div class="panel">${cmpChart(P)}</div>`;
-  h+=t+(same?"":'<div class="note">* These players play different positions. Compare them with the projection rows (prospect grade and Year 1-3 ratings). CRAPS, position grade, RAS and 40 time mean different things at different positions, so no best value is marked there. Detailed scouting stats show up when every player compared plays the same position.</div>')+`<div class="note">The shaded cell is the best value in that row. For consensus rank and 40-yard time, lower is better.</div><button class="btn" id="cm-clear" style="margin-top:10px">Clear all</button></div>`;
+  h+=t+(same?"":'<div class="note">* These players play different positions. Compare them with the projection rows (prospect grade and Year 1-3 ratings). CRAPS, position grade, RAS and 40 time mean different things at different positions, so no best value is marked there. The percentile rows near the top compare each player with others at his own position, so they work across positions. Detailed scouting stats show up when every player compared plays the same position.</div>')+`<div class="note">The shaded cell is the best value in that row. For consensus rank and 40-yard time, lower is better.</div><div class="btnrow" style="margin-top:10px"><button class="btn" id="cm-img" title="Save this comparison as a picture you can share">Download image</button><button class="btn" id="cm-clear">Clear all</button></div></div>`;
   $("#main").innerHTML=h; wireCompare();
 }
+function cmpImage(){ const tb=document.querySelector("#main .cmpt"); if(!tb) return; const P=S.cmp.map(i=>ROWS[i]).filter(Boolean); if(!P.length) return;
+  const txt=el=>{ const c=el.cloneNode(true); c.querySelectorAll(".rm").forEach(x=>x.remove()); c.querySelectorAll("span,small,i,button,b").forEach(x=>x.append(" ")); return c.textContent.replace(/\s+/g," ").trim(); };
+  const rows=[...tb.querySelectorAll("tbody tr")].map(tr=>tr.classList.contains("grp")?{g:txt(tr.firstElementChild)}:{l:txt(tr.firstElementChild),v:[...tr.children].slice(1).map(td=>({t:txt(td),b:td.classList.contains("best")}))});
+  const SC=2, LW=210, CW=P.length===1?300:P.length===2?250:220, PAD=16, W=PAD*2+LW+CW*P.length, FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', COLS=["#b9542b","#2f6d9e","#4c8a43"];
+  const m=document.createElement("canvas").getContext("2d"); const wrap=(t,w,f)=>{ m.font=f; const out=[]; let line=""; for(const wd of String(t).split(" ")){ const tt=line?line+" "+wd:wd; if(m.measureText(tt).width>w&&line){ out.push(line); line=wd; } else line=tt; } if(line) out.push(line); return out.length?out:[""]; };
+  const F1="400 13px "+FONT, F2="700 13px "+FONT, LH=17;
+  const lay=rows.map(r=>r.g?{h:28}:{h:Math.max(28,Math.max(...[wrap(r.l,LW-14,F1),...r.v.map(c=>wrap(c.t,CW-14,c.b?F2:F1))].map(a=>a.length))*LH+10)});
+  const HEAD=96, FOOT=30, H=HEAD+lay.reduce((a,x)=>a+x.h,0)+FOOT;
+  const cv=document.createElement("canvas"); cv.width=W*SC; cv.height=H*SC; const c=cv.getContext("2d"); c.scale(SC,SC); c.textBaseline="alphabetic";
+  c.fillStyle="#f4f1e8"; c.fillRect(0,0,W,H); c.fillStyle="#1d2430"; c.fillRect(0,0,W,6);
+  c.font="700 22px "+FONT; c.fillStyle="#1d2430"; c.fillText("Player comparison",PAD,34);
+  P.forEach((r,k)=>{ const x=PAD+LW+CW*k; c.fillStyle=COLS[k]; c.fillRect(x+6,48,CW-12,3); c.fillStyle="#1d2430"; c.font="700 17px "+FONT; const nm=wrap(r.name,CW-14,c.font)[0]; c.fillText(nm,x+8,70); c.fillStyle="#5a6470"; c.font="400 12px "+FONT; c.fillText((r.position+" · "+(r.school||"")+" · "+r.draft_year).slice(0,40),x+8,88); });
+  let y=HEAD; rows.forEach((r,i)=>{ const h=lay[i].h;
+    if(r.g){ c.fillStyle="#e7e2d3"; c.fillRect(PAD,y,W-PAD*2,h); c.fillStyle="#5a6470"; c.font="700 11px "+FONT; c.fillText(r.g.toUpperCase().slice(0,110),PAD+8,y+18); }
+    else { c.strokeStyle="#ddd7c6"; c.lineWidth=1; c.beginPath(); c.moveTo(PAD,y+h-.5); c.lineTo(W-PAD,y+h-.5); c.stroke();
+      c.fillStyle="#5a6470"; c.font=F1; wrap(r.l,LW-14,F1).forEach((ln,j)=>c.fillText(ln,PAD+8,y+19+j*LH));
+      r.v.forEach((cell,k)=>{ const x=PAD+LW+CW*k; if(cell.b){ c.fillStyle="rgba(185,84,43,.16)"; c.fillRect(x+2,y+1,CW-4,h-2); } c.fillStyle="#1d2430"; c.font=cell.b?F2:F1; wrap(cell.t,CW-14,c.font).forEach((ln,j)=>c.fillText(ln,x+8,y+19+j*LH)); }); }
+    y+=h; });
+  c.fillStyle="#5a6470"; c.font="400 11px "+FONT; c.fillText("Shaded = best value in the row. Made with PISS Explorer, "+new Date().toLocaleDateString(),PAD,H-11);
+  cv.toBlob(b=>{ if(!b) return; const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="compare_"+P.map(r=>r.name.replace(/[^a-z0-9]+/gi,"_").toLowerCase()).join("_vs_")+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast("Image saved"); },"image/png"); }
 function wireCompare(){
   const q=$("#cm-q"); if(q) q.oninput=e=>{ S.cmpQ=e.target.value; const p=e.target.selectionStart; renderCompare(); const q2=$("#cm-q"); if(q2){q2.focus(); q2.setSelectionRange(p,p);} };
   document.querySelectorAll("#main button[data-a]").forEach(b=>b.onclick=()=>{ cmpToggle(+b.dataset.a); S.cmpQ=""; renderCompare(); });
   document.querySelectorAll("#main button[data-r]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); cmpToggle(+b.dataset.r); renderCompare(); });
   document.querySelectorAll("#main .pn[data-o]").forEach(b=>b.onclick=()=>openPlayer(+b.dataset.o));
   const c=$("#cm-clear"); if(c) c.onclick=()=>{S.cmp=[];renderCompare();};
+  const im=$("#cm-img"); if(im) im.onclick=cmpImage;
 }
 
 /* ---------- class overview ---------- */
@@ -3474,7 +3509,7 @@ function rxFind(x){ const E=rxGet()[x.team]||{}; return E; }
 function rxRemove(x){ rxEdit(x.team,e=>{ if(x.aid){ e.add=e.add.filter(a=>a.aid!==x.aid); } else { if(!e.rem.includes(x.name)) e.rem.push(x.name); delete e.mv[x.name]; delete e.ln[x.name]; delete e.ov[x.name]; } }); }
 function rxMove(x,unit){ rxEdit(x.team,e=>{ e.st=e.st||{}; if(unit==="Practice squad") e.st[rxStKey(x)]="P"; else if(rxSt(x)==="P") delete e.st[rxStKey(x)]; if(x.aid){ const a=e.add.find(a=>a.aid===x.aid); if(a) a.unit=unit; } else e.mv[x.name]=unit; }); }
 function rxActs(x){ const un=x.unit==="Other"?"Offense":x.unit;
-  return `<td class="rxa" onclick="event.stopPropagation()" style="white-space:nowrap"><select data-rxmv="${x.id}" aria-label="Move ${esc(x.name)}"><option value="">Move…</option>${RXUNITS.filter(u=>u!==x.unit).map(u=>`<option>${u}</option>`).join("")}</select> ${x.m?`<select data-rxpos="${x.id}" aria-label="Position for ${esc(x.name)}" title="Change the position this roster uses for ${esc(x.name)}"><option value="">Position${x.po?": "+esc(x.po):""}…</option>${RXPOS.filter(p=>p!==x.m.r.position).map(p=>`<option>${p}</option>`).join("")}${x.po?'<option value="__reset">Back to original</option>':""}</select> `:""}${x.m&&!x.man?`<button class="btn" data-rxrate="${x.id}">Rating</button> `:""}<button class="btn" data-rxfix="${x.id}">${x.man?"Edit":x.m?"Link":"Fix link"}</button> <button class="btn" data-rxdel="${x.id}">Remove</button></td>`; }
+  return `<td class="rxa" onclick="event.stopPropagation()" style="white-space:nowrap"><select data-rxmv="${x.id}" aria-label="Move ${esc(x.name)}"><option value="">Move…</option>${RXUNITS.filter(u=>u!==x.unit).map(u=>`<option>${u}</option>`).join("")}</select> ${x.m?`<select data-rxpos="${x.id}" aria-label="Position for ${esc(x.name)}" title="Change the position this roster uses for ${esc(x.name)}"><option value="">Position${x.po?": "+esc(x.po):""}…</option>${RXPOS.filter(p=>p!==x.m.r.position).map(p=>`<option>${p}</option>`).join("")}${x.po?'<option value="__reset">Back to original</option>':""}</select> `:""}${x.m&&!x.man?`<button class="btn" data-rxrate="${x.id}" title="Override his Madden overall rating (used in this team's numbers)">Set rating</button> `:""}<button class="btn" data-rxfix="${x.id}" title="${x.man?"Edit the player you entered by hand":x.m?"Link this roster name to a different player in the results":"This roster name was not matched. Find the right player in the results"}">${x.man?"Edit":x.m?"Change player":"Find player"}</button> <button class="btn" data-rxdel="${x.id}">Remove</button></td>`; }
 function rxPosOpts(sel){ return RXPOS.map(p=>`<option ${p===sel?"selected":""}>${p}</option>`).join(""); }
 function rxFormHtml(sp,unit){ sp=sp||{}; const f=(id,l,v,w,ph)=>`<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">${l}<input id="${id}" value="${esc(v==null?"":v)}" ${ph?`placeholder="${ph}"`:""} style="width:${w}px"></label>`;
   return `<div class="group" style="align-items:flex-end;gap:8px">${f("rx-n","Name",sp.name,170)}<label class="rxf" style="display:flex;flex-direction:column;font-size:12px;gap:2px">Position<select id="rx-p">${rxPosOpts(sp.pos)}</select></label>${f("rx-y","Draft year",sp.year,70)}${f("rx-s","College",sp.school,130)}${f("rx-a","Age",sp.age,50)}${f("rx-o","Madden overall",sp.ovr,70)}</div>
@@ -3490,10 +3525,10 @@ function rxResults(q,owners){ q=q.trim().toLowerCase(); if(q.length<2) return '<
 function rxPanel(R){ const d=S.rxDlg; const msg=S.rxMsg?`<div class="note" style="margin-bottom:6px">${esc(S.rxMsg)}</div>`:""; S.rxMsg="";
   const share=sbSess()&&SBST.mgr?"Changes are shared with the other managers.":"Changes are saved in this browser only (sign in as a manager to share them).";
   if(!d&&S.lgMode) return `<div class="note" style="margin-bottom:8px">Tick players, then use the buttons to move them to Active, Practice squad or Reserve. You can also click the symbol next to a name to cycle its status. ${msg}</div>`;
-  if(!d) return `<div class="note" style="margin-bottom:8px">Edit mode: use Move, Link or Remove on a row, or add a player. ${share}</div>${msg}`;
+  if(!d) return `<div class="note" style="margin-bottom:8px">Edit mode. On each row: <b>Move</b> changes his unit, <b>Position</b> changes his position, <b>Set rating</b> overrides his Madden overall, <b>Change player</b> (or <b>Find player</b> when he was not matched) links the roster name to the right player in the results, and <b>Remove</b> drops him. ${share}</div>${msg}`;
   if(d.k==="add"||d.k==="fix"){ const x=d.k==="fix"?S.rost[d.id]:null; if(d.k==="fix"&&!x){ S.rxDlg=null; return ""; }
     const t=d.tab||"find";
-    return `<div class="panel" id="rx-dlg" style="margin-bottom:10px"><h3 style="margin:0 0 6px">${d.k==="add"?"Add a player to "+esc(S.tmTeam):"Fix link for "+esc(x.name)}</h3>${msg}
+    return `<div class="panel" id="rx-dlg" style="margin-bottom:10px"><h3 style="margin:0 0 6px">${d.k==="add"?"Add a player to "+esc(S.tmTeam):"Find the right player for "+esc(x.name)}</h3>${msg}
      <div class="group" style="margin-bottom:8px"><button class="chip" data-rxt="find" aria-pressed="${t==="find"}">${d.k==="add"?"Find a prospect":"Link to a prospect"}</button><button class="chip" data-rxt="new" aria-pressed="${t==="new"}">${d.k==="add"?"Create player":"Enter a rating by hand"}</button></div>
      ${t==="find"?`<input id="rx-q" placeholder="Search prospects by name" value="${esc(d.q!=null?d.q:(x?x.name:""))}" style="width:260px"><div id="rx-res" style="margin-top:6px">${rxResults(d.q!=null?d.q:(x?x.name:""),rosterOwners())}</div>`
       :`${rxFormHtml(d.sp||(x?{name:x.name,year:x.year,pos:(x.m&&x.m.r.position)||"WR"}:{}),x?x.unit:(S.tmUnit!=="All"?S.tmUnit:"Offense"))}<div style="margin-top:8px"><button class="btn primary" id="rx-save">${d.k==="add"?"Add player":"Save"}</button></div><div class="note" style="margin-top:6px">Manual players count in team averages, needs and grades. Leave the year 1 to 3 boxes empty if you do not have projections.</div>`}
@@ -3852,6 +3887,36 @@ document.addEventListener("keydown",e=>{ if(e.altKey||e.ctrlKey||e.metaKey) retu
   const k={"1":"s-home","2":"s-players","3":"s-draft","4":"s-psl","5":"s-lg"}[e.key]; if(k){ const b=document.getElementById(k); if(b){ e.preventDefault(); b.click(); } } });
 try{ if(localStorage.getItem("pissDensity.v1")==="compact") document.body.classList.add("compact"); }catch(e){}
 (function(){ const b=document.createElement("button"); b.id="totop"; b.type="button"; b.setAttribute("aria-label","Back to top"); b.textContent="\u2191"; b.onclick=()=>window.scrollTo({top:0,behavior:"smooth"}); document.body.appendChild(b); let t=0; addEventListener("scroll",()=>{ if(t) return; t=setTimeout(()=>{ t=0; b.classList.toggle("on",scrollY>1100); },120); },{passive:true}); })();
+/* ---------- quick preview card (hover on desktop, press-and-hold on touch; Settings can turn it off) ---------- */
+let PVT=null, PVI=-1, PVLP=0;
+function pvHide(){ clearTimeout(PVT); PVT=null; PVI=-1; const e=document.getElementById("pvcard"); if(e) e.remove(); }
+function pvShow(i,x,y){ const r=ROWS[i]; if(!r||!getSet().pv) return; pvHide(); PVI=i;
+  const d=document.createElement("div"); d.id="pvcard"; d.setAttribute("role","tooltip");
+  d.innerHTML=`<div class="pvh"><b>${esc(r.name)}</b><small>${esc(r.position)} · ${esc(r.school||"")} · ${r.draft_year}</small></div>
+   <div class="pvr"><span>Prospect grade</span>${gradeChip(r.prospect_grade)}</div>
+   <div class="pvr"><span>Year-3 projection</span>${r.proj_y3!=null?bigPill(r.proj_y3):'<span class="dim">–</span>'}</div>
+   <div class="pvr"><span>Consensus rank</span><b>${r.consensus_rank??"–"}</b></div>
+   <div class="pvr"><span>Draft</span><b>${esc(draftTxt(r))}</b></div>
+   ${r.madden_ovr!=null?`<div class="pvr"><span>Madden now</span><b>${Math.round(r.madden_ovr)}</b></div>`:""}
+   ${(()=>{ try{ return flagChips(r)?`<div class="pvf">${flagChips(r)}</div>`:""; }catch(e){ return ""; } })()}`;
+  document.body.appendChild(d);
+  const w=d.offsetWidth, h=d.offsetHeight, vw=innerWidth, vh=innerHeight;
+  let left=Math.min(Math.max(8,x+14),vw-w-8), top=y+18; if(top+h>vh-8) top=Math.max(8,y-h-14);
+  d.style.left=left+"px"; d.style.top=top+"px"; }
+(function(){
+  const nameCell=t=>{ const td=t&&t.closest&&t.closest("#main td.name"); if(!td) return null; const tr=td.closest("tr[data-i]"); return tr?{td,i:+tr.dataset.i}:null; };
+  const fine=matchMedia("(hover:hover) and (pointer:fine)");
+  document.addEventListener("mouseover",e=>{ if(!fine.matches||!getSet().pv) return; const n=nameCell(e.target); if(!n){ if(PVI>=0&&!e.target.closest("#pvcard")) pvHide(); return; } if(n.i===PVI) return; clearTimeout(PVT); const x=e.clientX,y=e.clientY; PVT=setTimeout(()=>pvShow(n.i,x,y),380); });
+  document.addEventListener("mouseout",e=>{ if(!fine.matches) return; if(nameCell(e.target)&&!nameCell(e.relatedTarget)) pvHide(); });
+  document.addEventListener("scroll",pvHide,true); document.addEventListener("keydown",e=>{ if(e.key==="Escape") pvHide(); });
+  document.addEventListener("click",()=>{ if(!PVLP) pvHide(); },true);
+  let tx=0,ty=0;
+  document.addEventListener("touchstart",e=>{ if(fine.matches||!getSet().pv) return; const n=nameCell(e.target); if(!n) return; const t=e.touches[0]; tx=t.clientX; ty=t.clientY; clearTimeout(PVT); PVT=setTimeout(()=>{ PVLP=Date.now(); pvShow(n.i,tx-60,ty-10); if(navigator.vibrate) try{ navigator.vibrate(12); }catch(_){} },550); },{passive:true});
+  document.addEventListener("touchmove",e=>{ const t=e.touches[0]; if(PVT&&Math.abs(t.clientX-tx)+Math.abs(t.clientY-ty)>10){ clearTimeout(PVT); PVT=null; } },{passive:true});
+  document.addEventListener("touchend",()=>{ clearTimeout(PVT); PVT=null; if(PVLP){ setTimeout(()=>{ PVLP=0; },450); setTimeout(pvHide,2500); } },{passive:true});
+  document.addEventListener("contextmenu",e=>{ if(!fine.matches&&getSet().pv&&nameCell(e.target)) e.preventDefault(); });
+  document.addEventListener("click",e=>{ if(PVLP&&Date.now()-PVLP<900&&nameCell(e.target)){ e.stopPropagation(); e.preventDefault(); } },true);
+})();
 function stkInit(){ document.querySelectorAll("#main .tablewrap").forEach(w=>{ const t=w.querySelector(":scope>table.rostbl"); if(t&&t.tHead) w.classList.add("stk"); }); }
 function wireTeams(h){
   $("#main").innerHTML=h; try{ stkInit(); }catch(e){} wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
@@ -4175,7 +4240,7 @@ const THEMES=[
  {id:"office",name:"Office",d:"Clean gray and blue, like a spreadsheet.",sw:["#0f6cbd", "#4aa0f0", "#1b1a19", "#f3f2f1"]},
  {id:"sunset",name:"Sunset",d:"Magenta and coral over warm cream.",sw:["#be185d", "#ff6f8f", "#1b0b16", "#fbf1ee"]},
  {id:"mono",name:"Newsprint",d:"Black, white and gray.",sw:["#111111", "#f2f2f2", "#0d0d0d", "#f4f4f2"]}];
-function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false,dens:o.dens==="compact"?"compact":"comfy"}; }catch(e){ return {team:"lions",mode:"auto",hl:true,dens:"comfy"}; } }
+function getSet(){ try{ const o=JSON.parse(localStorage.getItem(SETK)||"{}"); return {team:THEMES.some(t=>t.id===o.team)?o.team:"lions",mode:["auto","light","dark"].includes(o.mode)?o.mode:"auto",hl:o.hl!==false,dens:o.dens==="compact"?"compact":"comfy",pv:o.pv!==false}; }catch(e){ return {team:"lions",mode:"auto",hl:true,dens:"comfy",pv:true}; } }
 function applySet(o){ const el=document.documentElement; if(o.team==="vipers") el.removeAttribute("data-team"); else el.setAttribute("data-team",o.team); if(o.mode==="auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme",o.mode); if(o.dens==="compact") el.setAttribute("data-dens","compact"); else el.removeAttribute("data-dens"); }
 function saveSet(o){ try{ localStorage.setItem(SETK,JSON.stringify(o)); }catch(e){} applySet(o); }
 applySet(getSet());
@@ -4194,6 +4259,7 @@ function renderSettings(){ const c=getSet();
    <h3>Results file</h3><p class="note" style="margin:0 0 6px">The site shows the built-in results. If you have run the pipeline again, load the newer <b>piss_results.csv</b> here. It is used in this browser only.</p><button class="btn" id="st-load" style="margin-bottom:12px">Load newer results…</button>
    <h3>Table spacing</h3><div class="group" style="margin-bottom:4px">${[["comfy","Comfortable"],["compact","Compact"]].map(([k,l])=>`<button class="chip" data-dn="${k}" aria-pressed="${k===c.dens}">${l}</button>`).join("")}</div><p class="note" style="margin:0 0 12px">Compact fits more rows on screen, which helps on a phone.</p>
    <h3>Roster highlights</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-hl" ${c.hl?"checked":""}><span>Highlight players who are on your league rosters, in their team's color, on every tab</span></label></div>
+   <h3>Player preview</h3><div class="group" style="margin-bottom:6px"><label class="chk"><input type="checkbox" id="st-pv" ${c.pv?"checked":""}><span>Show a quick preview card when I hover a player name (on a phone: press and hold)</span></label></div>
    <div class="note" style="margin-bottom:12px"><span class="tbadge tb-vipers">VIP</span> Da Vindow Vipers &nbsp; <span class="tbadge tb-bengals">BEN</span> The Bengalorians &nbsp; <span class="tbadge tb-lions">20M</span> 20th Maine Lions. This needs your roster file imported on the PSL tab.</div>
    <div class="note">Rating colors (green for high, red for low) keep their meaning in every theme so scores read the same. Your choice is remembered in this browser only.</div></div>`;
   document.querySelectorAll("#main [data-th]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.team=b.dataset.th; saveSet(o); renderSettings(); });
@@ -4204,6 +4270,7 @@ function renderSettings(){ const c=getSet();
   { const sl=$("#st-load"); if(sl) sl.onclick=()=>$("#file").click(); }
   document.querySelectorAll("#main [data-dn]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.dens=b.dataset.dn; saveSet(o); renderSettings(); });
   const hb=$("#st-hl"); if(hb) hb.onchange=()=>{ const o=getSet(); o.hl=hb.checked; saveSet(o); };
+  const pvb=$("#st-pv"); if(pvb) pvb.onchange=()=>{ const o=getSet(); o.pv=pvb.checked; saveSet(o); pvHide(); };
   document.querySelectorAll("#main [data-md]").forEach(b=>b.onclick=()=>{ const o=getSet(); o.mode=b.dataset.md; saveSet(o); renderSettings(); }); }
 function emp(t,h,btn){ return `<div class="empty"><b>${t}</b>${h?`<p>${h}</p>`:""}${btn?`<div class="btnrow">${btn}</div>`:""}</div>`; }
 const TMK=n=>{ n=String(n||"").toLowerCase(); return /vindow|viper/.test(n)?"vipers":/bengal/.test(n)?"bengals":/maine|lion/.test(n)?"lions":"other"; };
