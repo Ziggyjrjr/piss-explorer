@@ -684,6 +684,15 @@ details.setgrp:not([open])>summary::after{transform:rotate(-90deg)}
 details.setgrp[open]>summary{border-bottom:1px solid var(--line)}
 details.setgrp>.setbody{padding:4px 14px 12px}
 details.setgrp .setbody>h3:first-child{margin-top:10px}
+#updbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:130;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,560px);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px -8px rgba(0,0,0,.5)}
+#updbar .btn{padding:4px 12px}
+#wnlayer{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:14px}
+#wnlayer .wnbox{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;max-width:560px;width:100%;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 20px 60px -10px rgba(0,0,0,.5)}
+#wnlayer .wnhd{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--font-head);font-size:20px;text-transform:uppercase}
+#wnlayer .wnbd{padding:6px 18px 16px;overflow:auto;font-size:14px;line-height:1.45}
+#wnlayer h4{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+#wnlayer ul{margin:0;padding-left:18px}#wnlayer li{margin:4px 0}
+@media(max-width:640px){#updbar{top:auto;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 24px)}}
 </style>
 
 <div class="app">
@@ -3891,7 +3900,7 @@ function wireDcDnD(){
   const rx=document.getElementById("dc-rosbox"); if(rx) rx.ontoggle=()=>{ S.rosOpen=rx.open; }; }
 function toast(msg){ if(!msg) return; let t=document.getElementById("toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status"); t.setAttribute("aria-live","polite"); t.onclick=()=>t.classList.remove("on"); document.body.appendChild(t); } t.textContent=msg; void t.offsetWidth; t.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("on"),Math.min(10000,2600+String(msg).length*45)); }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest(".symtog"); if(!b) return; const m=b.closest("#meta"); const on=!m.classList.contains("legopen"); m.classList.toggle("legopen",on); b.setAttribute("aria-expanded",String(on)); });
-function footPaint(n){ const f=document.getElementById("foot"); if(!f) return; let d=""; try{ if(S.dataDate){ const t=new Date(S.dataDate); if(!isNaN(t)) d=t.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); } }catch(e){} f.innerHTML=`<span>${d?"Results updated "+d+" \u00b7 ":""}${(n||0).toLocaleString()} players</span> <button type="button" class="linkbtn" id="foot-rl">Refresh data</button><button type="button" class="linkbtn" id="foot-dn">${document.body.classList.contains("compact")?"Comfortable rows":"Compact rows"}</button><span class="kbhint">Shortcuts: <kbd>/</kbd> search · <kbd>1</kbd>-<kbd>5</kbd> sections · <kbd>J</kbd>/<kbd>K</kbd> or <kbd>\u2190</kbd>/<kbd>\u2192</kbd> next/previous player · <kbd>?</kbd> guide</span>`; const dn=document.getElementById("foot-dn"); if(dn) dn.onclick=()=>{ const on=!document.body.classList.contains("compact"); document.body.classList.toggle("compact",on); try{ localStorage.setItem("pissDensity.v1",on?"compact":""); }catch(e){} dn.textContent=on?"Comfortable rows":"Compact rows"; };
+function footPaint(n){ const f=document.getElementById("foot"); if(!f) return; let d=""; try{ if(S.dataDate){ const t=new Date(S.dataDate); if(!isNaN(t)) d=t.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}); } }catch(e){} f.innerHTML=`<span>${d?"Results updated "+d+" \u00b7 ":""}${(n||0).toLocaleString()} players</span> <button type="button" class="linkbtn" id="foot-rl">Refresh data</button><button type="button" class="linkbtn" id="foot-wn">What\u2019s new</button><button type="button" class="linkbtn" id="foot-dn">${document.body.classList.contains("compact")?"Comfortable rows":"Compact rows"}</button><span class="kbhint">Shortcuts: <kbd>/</kbd> search · <kbd>1</kbd>-<kbd>5</kbd> sections · <kbd>J</kbd>/<kbd>K</kbd> or <kbd>\u2190</kbd>/<kbd>\u2192</kbd> next/previous player · <kbd>?</kbd> guide</span>`; const wn=document.getElementById("foot-wn"); if(wn) wn.onclick=()=>wnShow(true); const dn=document.getElementById("foot-dn"); if(dn) dn.onclick=()=>{ const on=!document.body.classList.contains("compact"); document.body.classList.toggle("compact",on); try{ localStorage.setItem("pissDensity.v1",on?"compact":""); }catch(e){} dn.textContent=on?"Comfortable rows":"Compact rows"; };
   const b=document.getElementById("foot-rl"); if(b) b.onclick=()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l=>Promise.all(l.map(x=>x.update()))).finally(()=>location.reload()); else location.reload(); }catch(e){ location.reload(); } }; }
 (function(){ let x0=0,y0=0,t0=0,ok=false; document.addEventListener("touchstart",e=>{ const d=e.target.closest&&e.target.closest("aside.drawer"); ok=!!d&&e.touches.length===1&&!e.target.closest(".tablewrap,input,select,textarea,.scrollx,[data-noswipe]"); if(ok){ x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); } },{passive:true});
  document.addEventListener("touchend",e=>{ if(!ok) return; ok=false; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; if(Math.abs(dx)<70||Math.abs(dy)>45||Math.abs(dx)<Math.abs(dy)*2||Date.now()-t0>700) return; const b=document.getElementById(dx<0?"dv-next":"dv-prev"); if(b&&!b.disabled) b.click(); },{passive:true}); })();
@@ -3932,6 +3941,32 @@ function pvShow(i,x,y){ const r=ROWS[i]; if(!r||!getSet().pv) return; pvHide(); 
   document.addEventListener("contextmenu",e=>{ if(!fine.matches&&getSet().pv&&nameCell(e.target)) e.preventDefault(); });
   document.addEventListener("click",e=>{ if(PVLP&&Date.now()-PVLP<900&&nameCell(e.target)){ e.stopPropagation(); e.preventDefault(); } },true);
 })();
+/* ---------- app version: update banner + "What's new" ---------- */
+const APP_VER="2027-01-01.1";
+const CHANGELOG=[
+ {v:"2027-01-01.1",d:"Jan 1, 2027",t:["A bar now tells you when a new version of the site is ready, with a Refresh button. No more hard refreshes.","This \"What's new\" list, also linked at the bottom of every page."]},
+ {v:"2026-12-31.2",d:"Dec 31, 2026",t:["Settings are now grouped into sections you can open and close, and the site remembers what you left open.","New settings: the page and class to open on, turning off sleeper/bust, reached/fell and Goodberry chips, docked player card, back-to-top, keyboard shortcuts, larger text, and Reset all settings. They follow your account when you sign in.","Hover a player name (or press and hold on a phone) for a quick preview card. You can turn it off in Settings."]},
+ {v:"2026-12-31.1",d:"Dec 31, 2026",t:["Compare now shows detailed scouting stats when all the players share a position, with where each one ranks at that position.","Compare across positions: new percentile rows compare each player with others at his own position.","Compare has a Download image button that saves the table as a picture.","Roster edit buttons are clearer: Set rating, Change player / Find player, with a note explaining each one.","Refreshed results: new PFF stats and the new 2027 consensus board (999 players)."]},
+ {v:"2026-12-28",d:"Late December 2026",t:["You can change a player's position on a roster (for example WR to HB).","Home has a \"Since your last visit\" card. There is a compact rows option, a back-to-top button, and a ring around your own team's badge.","League owners can add a league logo.","Phone layout cleanup: a bottom tab bar, a one-row header, collapsible roster filters, sticky table headers and Madden plus Prospect grades on depth charts.","On wide screens the player card docks beside the list. Swipe left or right on a phone to change player. Keyboard shortcuts: J and K, 1 to 5, ? for the guide."]}
+];
+function wnHtml(list){ return list.map(e=>`<h4>${esc(e.d)}</h4><ul>${e.t.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join(""); }
+function wnClose(){ const e=document.getElementById("wnlayer"); if(e) e.remove(); try{ localStorage.setItem("pissSeenVer.v1",APP_VER); }catch(_){} }
+function wnShow(all){ let seen=""; try{ seen=localStorage.getItem("pissSeenVer.v1")||""; }catch(_){}
+  let list=CHANGELOG; if(!all){ const k=CHANGELOG.findIndex(e=>e.v===seen); list=k<0?CHANGELOG.slice(0,2):CHANGELOG.slice(0,k); if(!list.length) return; }
+  const old=document.getElementById("wnlayer"); if(old) old.remove();
+  const d=document.createElement("div"); d.id="wnlayer"; d.innerHTML=`<div class="wnbox" role="dialog" aria-modal="true" aria-label="What's new"><div class="wnhd"><b>What's new</b><button class="btn" id="wn-x" aria-label="Close">Close</button></div><div class="wnbd">${wnHtml(all?CHANGELOG:list)}</div></div>`;
+  d.addEventListener("click",e=>{ if(e.target===d) wnClose(); }); document.body.appendChild(d); const x=document.getElementById("wn-x"); x.onclick=wnClose; x.focus(); }
+function updBar(){ if(document.getElementById("updbar")) return; const d=document.createElement("div"); d.id="updbar"; d.setAttribute("role","status");
+  d.innerHTML=`<span>A new version of the site is ready.</span><button class="btn" id="upd-go">Refresh</button><button class="btn" id="upd-no" aria-label="Dismiss">Later</button>`; document.body.appendChild(d);
+  document.getElementById("upd-no").onclick=()=>d.remove();
+  document.getElementById("upd-go").onclick=()=>{ try{ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(l=>Promise.all(l.map(x=>x.update()))).finally(()=>location.reload()); else location.reload(); }catch(e){ location.reload(); } }; }
+let UPDT=0;
+async function updChk(force){ if(Date.now()-UPDT<(force?0:10*60*1000)||document.getElementById("updbar")||navigator.onLine===false) return; UPDT=Date.now();
+  try{ const r=await fetch(location.pathname,{cache:"no-store"}); if(!r.ok) return; const t=await r.text(); const m=t.match(/const APP_VER="([^"]+)"/); if(m&&m[1]!==APP_VER) updBar(); }catch(e){} }
+(function(){ let RET=false; try{ RET=!!localStorage.getItem("pissVisit.v1"); }catch(_){} setTimeout(()=>updChk(true),45000); setInterval(()=>updChk(false),30*60*1000); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") updChk(false); });
+  addEventListener("online",()=>updChk(false));
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.getElementById("wnlayer")) wnClose(); });
+  setTimeout(()=>{ try{ let seen=localStorage.getItem("pissSeenVer.v1"); if(!seen){ if(RET) localStorage.setItem("pissSeenVer.v1","2026-12-31.2"); else { localStorage.setItem("pissSeenVer.v1",APP_VER); return; } seen="2026-12-31.2"; } if(seen!==APP_VER) wnShow(false); }catch(e){} },2500); })();
 function stkInit(){ document.querySelectorAll("#main .tablewrap").forEach(w=>{ const t=w.querySelector(":scope>table.rostbl"); if(t&&t.tHead) w.classList.add("stk"); }); }
 function wireTeams(h){
   $("#main").innerHTML=h; try{ stkInit(); }catch(e){} wireTeamsLoad(); try{ wireLogo(S.tmTeam,renderTeams); }catch(e){} try{ if(S.tmEdit) wireDcDnD(); }catch(e){}
